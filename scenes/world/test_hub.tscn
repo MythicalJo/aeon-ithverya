@@ -1,0 +1,136 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/test_hub.gd" id="1_hub_script"]
+[ext_resource type="PackedScene" path="res://scenes/world/player.tscn" id="2_player_scene"]
+[ext_resource type="PackedScene" path="res://scenes/world/npc.tscn" id="3_npc_scene"]
+[ext_resource type="Script" path="res://scenes/world/obstacle_prop.gd" id="4_prop_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="5_dialogue_scene"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
+size = Vector2(640, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
+size = Vector2(16, 400)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
+size = Vector2(22, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar"]
+size = Vector2(20, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_monolith"]
+size = Vector2(28, 12)
+
+[node name="TestHub" type="Node2D"]
+script = ExtResource("1_hub_script")
+
+[node name="FloorLayer" type="Node2D" parent="."]
+z_index = -10
+
+[node name="FloorRect" type="ColorRect" parent="FloorLayer"]
+offset_right = 640.0
+offset_bottom = 400.0
+color = Color(0.2, 0.22, 0.26, 1)
+
+[node name="CenterRug" type="ColorRect" parent="FloorLayer"]
+offset_left = 200.0
+offset_top = 136.0
+offset_right = 440.0
+offset_bottom = 264.0
+color = Color(0.25, 0.24, 0.33, 1)
+
+[node name="WallVisualTop" type="ColorRect" parent="FloorLayer"]
+offset_right = 640.0
+offset_bottom = 16.0
+color = Color(0.11, 0.12, 0.16, 1)
+
+[node name="WallVisualBottom" type="ColorRect" parent="FloorLayer"]
+offset_top = 384.0
+offset_right = 640.0
+offset_bottom = 400.0
+color = Color(0.11, 0.12, 0.16, 1)
+
+[node name="WallVisualLeft" type="ColorRect" parent="FloorLayer"]
+offset_right = 16.0
+offset_bottom = 400.0
+color = Color(0.11, 0.12, 0.16, 1)
+
+[node name="WallVisualRight" type="ColorRect" parent="FloorLayer"]
+offset_left = 624.0
+offset_right = 640.0
+offset_bottom = 400.0
+color = Color(0.11, 0.12, 0.16, 1)
+
+[node name="PerimeterWalls" type="StaticBody2D" parent="."]
+
+[node name="TopWall" type="CollisionShape2D" parent="PerimeterWalls"]
+position = Vector2(320, 8)
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="BottomWall" type="CollisionShape2D" parent="PerimeterWalls"]
+position = Vector2(320, 392)
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="LeftWall" type="CollisionShape2D" parent="PerimeterWalls"]
+position = Vector2(8, 200)
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="RightWall" type="CollisionShape2D" parent="PerimeterWalls"]
+position = Vector2(632, 200)
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="YSortRoot" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSortRoot" instance=ExtResource("2_player_scene")]
+position = Vector2(240, 212)
+
+[node name="ArchivistMira" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+position = Vector2(372, 196)
+
+[node name="Crate" type="StaticBody2D" parent="YSortRoot"]
+position = Vector2(304, 248)
+script = ExtResource("4_prop_script")
+prop_size = Vector2i(24, 24)
+top_face_height = 10
+fill_color = Color(0.54, 0.36, 0.22, 1)
+top_color = Color(0.72, 0.52, 0.32, 1)
+outline_color = Color(0.16, 0.11, 0.08, 1)
+
+[node name="Sprite" type="Sprite2D" parent="YSortRoot/Crate"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/Crate"]
+position = Vector2(0, -5)
+shape = SubResource("RectangleShape2D_crate")
+
+[node name="StonePillarLeft" type="StaticBody2D" parent="YSortRoot"]
+position = Vector2(180, 170)
+script = ExtResource("4_prop_script")
+prop_size = Vector2i(22, 40)
+top_face_height = 10
+fill_color = Color(0.42, 0.46, 0.54, 1)
+top_color = Color(0.6, 0.65, 0.74, 1)
+outline_color = Color(0.14, 0.16, 0.22, 1)
+
+[node name="Sprite" type="Sprite2D" parent="YSortRoot/StonePillarLeft"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/StonePillarLeft"]
+position = Vector2(0, -5)
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="StonePillarRight" type="StaticBody2D" parent="YSortRoot"]
+position = Vector2(460, 170)
+script = ExtResource("4_prop_script")
+prop_size = Vector2i(30, 44)
+top_face_height = 12
+fill_color = Color(0.38, 0.43, 0.52, 1)
+top_color = Color(0.56, 0.62, 0.72, 1)
+outline_color = Color(0.14, 0.16, 0.22, 1)
+
+[node name="Sprite" type="Sprite2D" parent="YSortRoot/StonePillarRight"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/StonePillarRight"]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_monolith")
+
+[node name="DialogueBox" parent="." instance=ExtResource("5_dialogue_scene")]
