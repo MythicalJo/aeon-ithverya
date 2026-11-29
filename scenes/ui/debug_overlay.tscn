@@ -60,3 +60,9 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.95, 0.78, 1)
 theme_override_font_sizes/font_size = 8
 text = "Flags:"
+
+[node name="HotkeysLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.92, 1)
+theme_override_font_sizes/font_size = 7
+text = "[F2] Battle  [F3] Spawn Slime"

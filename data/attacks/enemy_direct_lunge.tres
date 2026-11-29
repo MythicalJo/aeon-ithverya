@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyMoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/EnemyMoveData.gd" id="1_enemy_move_data"]
+
+[resource]
+script = ExtResource("1_enemy_move_data")
+move_name = "Crimson Burst"
+attack_tier = 1
+base_power = 14
+telegraph_duration = 0.78
+telegraph_color = Color(0.92, 0.22, 0.72, 1)
+telegraph_label = "SPECIAL!"
+lunge_duration = 0.3
+hit_count = 1
+counter_staggers_enemy = true

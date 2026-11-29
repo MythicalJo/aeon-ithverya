@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="1_attack_data"]
+
+[resource]
+script = ExtResource("1_attack_data")
+move_name = "Jump Strike"
+category = 0
+required_class_tag = ""
+base_power = 12
+sp_cost = 0
+command_type = 0
+approach_duration = 0.48
+excellent_window = 0.06
+good_window = 0.13
+max_chain_hits = 2
+requires_bond_rank = 0
+action_input = &"combat_action_a"
+sp_gain = 3
+excellent_multiplier = 1.5
+good_multiplier = 1.25
+miss_multiplier = 1.0
+bounce_duration = 0.44
+charge_low_duration = 0.55
+charge_peak_duration = 0.22
+charge_overcharge_grace = 0.35
+applies_stagger = false
+prompt_hint = "Press [Z/Space] right on impact! Excellent chains a bounce! (+3 SP)"

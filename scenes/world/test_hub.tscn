@@ -1,10 +1,11 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/test_hub.gd" id="1_hub_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/player.tscn" id="2_player_scene"]
 [ext_resource type="PackedScene" path="res://scenes/world/npc.tscn" id="3_npc_scene"]
 [ext_resource type="Script" path="res://scenes/world/obstacle_prop.gd" id="4_prop_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="5_dialogue_scene"]
+[ext_resource type="PackedScene" path="res://scenes/world/overworld_enemy.tscn" id="6_enemy_scene"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(640, 16)
@@ -87,6 +88,9 @@ position = Vector2(240, 212)
 
 [node name="ArchivistMira" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
 position = Vector2(372, 196)
+
+[node name="SlimeSentinel" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]
+position = Vector2(448, 256)
 
 [node name="Crate" type="StaticBody2D" parent="YSortRoot"]
 position = Vector2(304, 248)

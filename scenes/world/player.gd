@@ -3,9 +3,14 @@ extends CharacterBody2D
 ## 8-directional top-down player controller with procedural placeholder sprite
 ## and dialogue movement lock.
 
-@export var move_speed: float = 105.0
-@export var acceleration: float = 1200.0
-@export var friction: float = 1400.0
+@export_group("Movement")
+@export_range(20.0, 400.0, 5.0) var move_speed: float = 105.0
+@export_range(100.0, 4000.0, 50.0) var acceleration: float = 1200.0
+@export_range(100.0, 4000.0, 50.0) var friction: float = 1400.0
+
+@export_group("Camera")
+@export var camera_smoothing_enabled: bool = true
+@export_range(1.0, 30.0, 0.5) var camera_smoothing_speed: float = 8.0
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _camera: Camera2D = $Camera2D
@@ -14,6 +19,9 @@ extends CharacterBody2D
 func _ready() -> void:
 	add_to_group("player")
 	_sprite.texture = _create_placeholder_texture()
+	if _camera != null:
+		_camera.position_smoothing_enabled = camera_smoothing_enabled
+		_camera.position_smoothing_speed = camera_smoothing_speed
 
 
 func set_camera_limits(bounds: Rect2i) -> void:
@@ -23,8 +31,13 @@ func set_camera_limits(bounds: Rect2i) -> void:
 	_camera.limit_bottom = bounds.position.y + bounds.size.y
 
 
+func snap_camera() -> void:
+	if _camera != null:
+		_camera.reset_smoothing()
+
+
 func _physics_process(delta: float) -> void:
-	if GameState.is_in_dialogue:
+	if GameState.is_in_dialogue or GameState.is_in_battle:
 		velocity = Vector2.ZERO
 		return
 

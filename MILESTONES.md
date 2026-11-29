@@ -11,10 +11,10 @@ Build one pillar per milestone. Playtest and commit to Git after every completed
 - [x] Add a persistent **Debug Overlay** (toggleable with F1) showing current Chapter, Time Phase, Bonding Points, and active Story Flags.
 
 ## Milestone 2: Mario & Luigi Interactive Combat (Standalone Arena)
-- [ ] Build a battle scene triggered by touching an enemy placeholder (or a debug hotkey).
-- [ ] Implement turn order + basic menu (`Attack`, `Skill`, `Item`).
-- [ ] **Offense Action Command:** Pressing Action during a timed window boosts damage (`Miss` / `Good` / `Excellent`).
-- [ ] **Defense Action Command:** Enemy displays a clear telegraph (color flash + wind-up delay), then attacks. Player can time a **Jump/Dodge** (avoid damage) or **Counter** (reflect damage).
+- [x] Build a battle scene triggered by touching an enemy placeholder (or a debug hotkey).
+- [x] Implement turn order + basic menu (`Attack`, `Skill`, `Item`).
+- [x] **Offense Action Command:** Pressing Action during a timed window boosts damage (`Miss` / `Good` / `Excellent`).
+- [x] **Defense Action Command:** Enemy displays a clear telegraph (color flash + wind-up delay), then attacks. Player can time a **Jump/Dodge** (avoid damage) or **Counter** (reflect damage).
 
 ## Milestone 3: Fallout-Style Choice & Consequence Core
 - [ ] Upgrade dialogue system to support branching choices that write to `FlagManager`.

@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="CombatConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/CombatConfig.gd" id="1_combat_config"]
+
+[resource]
+script = ExtResource("1_combat_config")
+dodge_perfect_window = 0.065
+dodge_good_window = 0.15
+parry_perfect_window = 0.045
+parry_good_window = 0.105
+dodge_whiff_lockout = 0.5
+parry_whiff_lockout = 0.6
+whiff_motion_duration = 0.16
+regular_dodge_perfect_reduction = 1.0
+regular_dodge_good_reduction = 0.75
+regular_parry_perfect_reduction = 0.8
+regular_parry_good_reduction = 0.45
+special_guard_perfect_reduction = 0.85
+special_guard_good_reduction = 0.6
+special_parry_perfect_reduction = 0.5
+special_parry_good_reduction = 0.25
+regular_parry_perfect_counter_mult = 0.8
+regular_parry_good_counter_mult = 0.35
+special_parry_perfect_counter_mult = 0.9
+special_parry_good_counter_mult = 0.4
+timed_strike_excellent_mult = 1.5
+timed_strike_good_mult = 1.25
+timed_strike_miss_mult = 1.0
+charge_peak_excellent_mult = 1.6
+charge_early_good_mult = 1.15
+charge_overcharge_miss_mult = 0.75
+armor_break_damage_mult = 1.2
+reflex_boost_window_bonus = 0.04
+empower_next_damage_mult = 1.35
+empower_next_window_bonus = 0.03
+sp_battery_regen_amount = 8
+sp_battery_damage_scale = 0.85
+ally_cover_damage_scale = 0.8
+hitstop_good = 0.05
+hitstop_excellent = 0.09
+camera_shake_strength = 4.0
+camera_shake_duration = 0.16
+camera_zoom_punch = 0.035
+battle_start_delay = 0.55
+resolve_damage_delay = 0.45
+player_return_duration = 0.3
+hammer_swing_duration = 0.2
+enemy_return_duration = 0.32
+dodge_hop_duration = 0.34
+dodge_hop_height = 42.0
