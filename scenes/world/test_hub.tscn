@@ -12,19 +12,19 @@
 [ext_resource type="PackedScene" path="res://scenes/world/chapter_portal.tscn" id="10_portal_scene"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
-size = Vector2(640, 16)
+size = Vector2(960, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
-size = Vector2(16, 400)
+size = Vector2(32, 640)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
-size = Vector2(22, 10)
+size = Vector2(28, 14)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar"]
-size = Vector2(20, 10)
+size = Vector2(28, 14)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_monolith"]
-size = Vector2(28, 12)
+size = Vector2(44, 16)
 
 [node name="TestHub" type="Node2D"]
 script = ExtResource("1_hub_script")
@@ -33,68 +33,68 @@ script = ExtResource("1_hub_script")
 z_index = -10
 
 [node name="FloorRect" type="ColorRect" parent="FloorLayer"]
-offset_right = 640.0
-offset_bottom = 400.0
+offset_right = 960.0
+offset_bottom = 640.0
 color = Color(0.2, 0.22, 0.26, 1)
 
 [node name="CenterRug" type="ColorRect" parent="FloorLayer"]
-offset_left = 200.0
-offset_top = 136.0
-offset_right = 440.0
-offset_bottom = 264.0
+offset_left = 320.0
+offset_top = 224.0
+offset_right = 640.0
+offset_bottom = 416.0
 color = Color(0.25, 0.24, 0.33, 1)
 
 [node name="WallVisualTop" type="ColorRect" parent="FloorLayer"]
-offset_right = 640.0
-offset_bottom = 16.0
+offset_right = 960.0
+offset_bottom = 32.0
 color = Color(0.11, 0.12, 0.16, 1)
 
 [node name="WallVisualBottom" type="ColorRect" parent="FloorLayer"]
-offset_top = 384.0
-offset_right = 640.0
-offset_bottom = 400.0
+offset_top = 608.0
+offset_right = 960.0
+offset_bottom = 640.0
 color = Color(0.11, 0.12, 0.16, 1)
 
 [node name="WallVisualLeft" type="ColorRect" parent="FloorLayer"]
-offset_right = 16.0
-offset_bottom = 400.0
+offset_right = 32.0
+offset_bottom = 640.0
 color = Color(0.11, 0.12, 0.16, 1)
 
 [node name="WallVisualRight" type="ColorRect" parent="FloorLayer"]
-offset_left = 624.0
-offset_right = 640.0
-offset_bottom = 400.0
+offset_left = 928.0
+offset_right = 960.0
+offset_bottom = 640.0
 color = Color(0.11, 0.12, 0.16, 1)
 
 [node name="PerimeterWalls" type="StaticBody2D" parent="."]
 
 [node name="TopWall" type="CollisionShape2D" parent="PerimeterWalls"]
-position = Vector2(320, 8)
+position = Vector2(480, 16)
 shape = SubResource("RectangleShape2D_wall_h")
 
 [node name="BottomWall" type="CollisionShape2D" parent="PerimeterWalls"]
-position = Vector2(320, 392)
+position = Vector2(480, 624)
 shape = SubResource("RectangleShape2D_wall_h")
 
 [node name="LeftWall" type="CollisionShape2D" parent="PerimeterWalls"]
-position = Vector2(8, 200)
+position = Vector2(16, 320)
 shape = SubResource("RectangleShape2D_wall_v")
 
 [node name="RightWall" type="CollisionShape2D" parent="PerimeterWalls"]
-position = Vector2(632, 200)
+position = Vector2(944, 320)
 shape = SubResource("RectangleShape2D_wall_v")
 
 [node name="YSortRoot" type="Node2D" parent="."]
 y_sort_enabled = true
 
 [node name="Player" parent="YSortRoot" instance=ExtResource("2_player_scene")]
-position = Vector2(240, 212)
+position = Vector2(384, 352)
 
 [node name="ArchivistMira" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
-position = Vector2(372, 196)
+position = Vector2(560, 320)
 
 [node name="Guide" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
-position = Vector2(240, 144)
+position = Vector2(384, 224)
 npc_name = "Guide (Quiz)"
 dialogue_id = "intro_quiz"
 hair_color = Color(0.88, 0.84, 0.72, 1)
@@ -103,7 +103,7 @@ trim_color = Color(0.56, 0.92, 0.72, 1)
 sash_color = Color(0.94, 0.82, 0.36, 1)
 
 [node name="IggyNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
-position = Vector2(142, 246)
+position = Vector2(224, 416)
 npc_name = "{name:hero_6a}"
 dialogue_id = "ally_a"
 hair_color = Color(0.32, 0.18, 0.14, 1)
@@ -113,7 +113,7 @@ sash_color = Color(0.96, 0.78, 0.3, 1)
 linked_ally_id = "hero_6a"
 
 [node name="SophNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
-position = Vector2(222, 290)
+position = Vector2(352, 496)
 npc_name = "{name:hero_6b}"
 dialogue_id = "ally_b"
 hair_color = Color(0.86, 0.84, 0.94, 1)
@@ -123,7 +123,7 @@ sash_color = Color(0.42, 0.92, 0.98, 1)
 linked_ally_id = "hero_6b"
 
 [node name="GlennNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
-position = Vector2(316, 138)
+position = Vector2(480, 208)
 npc_name = "{name:hero_3}"
 dialogue_id = "brawler_hub"
 hair_color = Color(0.24, 0.14, 0.12, 1)
@@ -135,7 +135,7 @@ bond_character_id = "hero_3"
 show_bond_status_tag = true
 
 [node name="KeiraNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
-position = Vector2(390, 138)
+position = Vector2(608, 208)
 npc_name = "{name:hero_2}"
 dialogue_id = "striker_hub"
 hair_color = Color(0.14, 0.22, 0.18, 1)
@@ -147,22 +147,22 @@ bond_character_id = "hero_2"
 show_bond_status_tag = true
 
 [node name="RestPoint" parent="YSortRoot" instance=ExtResource("9_rest_point_scene")]
-position = Vector2(116, 192)
+position = Vector2(176, 304)
 
 [node name="ChapterExitGate" parent="YSortRoot" instance=ExtResource("10_portal_scene")]
-position = Vector2(320, 62)
+position = Vector2(480, 112)
 portal_name = "Chapter 1 Exit (Finale)"
 dialogue_id = "chapter_1_exit"
 prompt_text = "[E] Advance"
 
 [node name="SlimeSentinel" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]
-position = Vector2(448, 256)
+position = Vector2(688, 416)
 
 [node name="Crate" type="StaticBody2D" parent="YSortRoot"]
-position = Vector2(304, 248)
+position = Vector2(464, 416)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(24, 24)
-top_face_height = 10
+prop_size = Vector2i(32, 32)
+top_face_height = 14
 fill_color = Color(0.54, 0.36, 0.22, 1)
 top_color = Color(0.72, 0.52, 0.32, 1)
 outline_color = Color(0.16, 0.11, 0.08, 1)
@@ -170,14 +170,14 @@ outline_color = Color(0.16, 0.11, 0.08, 1)
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/Crate"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/Crate"]
-position = Vector2(0, -5)
+position = Vector2(0, -7)
 shape = SubResource("RectangleShape2D_crate")
 
 [node name="StonePillarLeft" type="StaticBody2D" parent="YSortRoot"]
-position = Vector2(180, 170)
+position = Vector2(272, 272)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(22, 40)
-top_face_height = 10
+prop_size = Vector2i(32, 64)
+top_face_height = 18
 fill_color = Color(0.42, 0.46, 0.54, 1)
 top_color = Color(0.6, 0.65, 0.74, 1)
 outline_color = Color(0.14, 0.16, 0.22, 1)
@@ -185,14 +185,14 @@ outline_color = Color(0.14, 0.16, 0.22, 1)
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/StonePillarLeft"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/StonePillarLeft"]
-position = Vector2(0, -5)
+position = Vector2(0, -7)
 shape = SubResource("RectangleShape2D_pillar")
 
 [node name="StonePillarRight" type="StaticBody2D" parent="YSortRoot"]
-position = Vector2(460, 170)
+position = Vector2(688, 272)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(30, 44)
-top_face_height = 12
+prop_size = Vector2i(48, 72)
+top_face_height = 20
 fill_color = Color(0.38, 0.43, 0.52, 1)
 top_color = Color(0.56, 0.62, 0.72, 1)
 outline_color = Color(0.14, 0.16, 0.22, 1)
@@ -200,7 +200,7 @@ outline_color = Color(0.14, 0.16, 0.22, 1)
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/StonePillarRight"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/StonePillarRight"]
-position = Vector2(0, -6)
+position = Vector2(0, -8)
 shape = SubResource("RectangleShape2D_monolith")
 
 [node name="CalendarHUD" parent="." instance=ExtResource("8_calendar_hud_scene")]

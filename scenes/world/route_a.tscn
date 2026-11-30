@@ -10,13 +10,13 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/party_menu.tscn" id="8_party_menu_scene"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
-size = Vector2(540, 16)
+size = Vector2(800, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
-size = Vector2(16, 320)
+size = Vector2(32, 480)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar"]
-size = Vector2(22, 10)
+size = Vector2(28, 14)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sign"]
 content_margin_left = 10.0
@@ -32,111 +32,111 @@ border_color = Color(0.98, 0.72, 0.32, 1)
 
 [node name="RouteA" type="Node2D"]
 script = ExtResource("1_route_script")
-room_bounds = Rect2i(0, 0, 540, 320)
+room_bounds = Rect2i(0, 0, 800, 480)
 
 [node name="FloorLayer" type="Node2D" parent="."]
 z_index = -10
 
 [node name="FloorRect" type="ColorRect" parent="FloorLayer"]
-offset_right = 540.0
-offset_bottom = 320.0
+offset_right = 800.0
+offset_bottom = 480.0
 color = Color(0.32, 0.18, 0.17, 1)
 
 [node name="CenterCarpet" type="ColorRect" parent="FloorLayer"]
-offset_left = 148.0
-offset_top = 92.0
-offset_right = 392.0
-offset_bottom = 248.0
+offset_left = 224.0
+offset_top = 144.0
+offset_right = 576.0
+offset_bottom = 368.0
 color = Color(0.44, 0.2, 0.19, 1)
 
 [node name="GoldTrimTop" type="ColorRect" parent="FloorLayer"]
-offset_left = 148.0
-offset_top = 92.0
-offset_right = 392.0
-offset_bottom = 96.0
+offset_left = 224.0
+offset_top = 144.0
+offset_right = 576.0
+offset_bottom = 148.0
 color = Color(0.88, 0.66, 0.28, 0.85)
 
 [node name="GoldTrimBottom" type="ColorRect" parent="FloorLayer"]
-offset_left = 148.0
-offset_top = 244.0
-offset_right = 392.0
-offset_bottom = 248.0
+offset_left = 224.0
+offset_top = 364.0
+offset_right = 576.0
+offset_bottom = 368.0
 color = Color(0.88, 0.66, 0.28, 0.85)
 
 [node name="WallVisualTop" type="ColorRect" parent="FloorLayer"]
-offset_right = 540.0
-offset_bottom = 16.0
+offset_right = 800.0
+offset_bottom = 32.0
 color = Color(0.18, 0.09, 0.1, 1)
 
 [node name="WallVisualBottom" type="ColorRect" parent="FloorLayer"]
-offset_top = 304.0
-offset_right = 540.0
-offset_bottom = 320.0
+offset_top = 448.0
+offset_right = 800.0
+offset_bottom = 480.0
 color = Color(0.18, 0.09, 0.1, 1)
 
 [node name="WallVisualLeft" type="ColorRect" parent="FloorLayer"]
-offset_right = 16.0
-offset_bottom = 320.0
+offset_right = 32.0
+offset_bottom = 480.0
 color = Color(0.18, 0.09, 0.1, 1)
 
 [node name="WallVisualRight" type="ColorRect" parent="FloorLayer"]
-offset_left = 524.0
-offset_right = 540.0
-offset_bottom = 320.0
+offset_left = 768.0
+offset_right = 800.0
+offset_bottom = 480.0
 color = Color(0.18, 0.09, 0.1, 1)
 
 [node name="RouteBanner" type="PanelContainer" parent="FloorLayer"]
-offset_left = 136.0
-offset_top = 26.0
-offset_right = 404.0
-offset_bottom = 66.0
+offset_left = 200.0
+offset_top = 44.0
+offset_right = 600.0
+offset_bottom = 96.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_sign")
 
 [node name="VBox" type="VBoxContainer" parent="FloorLayer/RouteBanner"]
 layout_mode = 2
-theme_override_constants/separation = 1
+theme_override_constants/separation = 2
 
 [node name="TitleLabel" type="Label" parent="FloorLayer/RouteBanner/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 text = "ROUTE A: VANGUARD PATH"
 horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="FloorLayer/RouteBanner/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.82, 0.78, 0.94)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 8
 text = "Iron Bastion Finale — Talk to Commander Hale to check Chapter 1 reactivity"
 horizontal_alignment = 1
 
 [node name="PerimeterWalls" type="StaticBody2D" parent="."]
 
 [node name="TopWall" type="CollisionShape2D" parent="PerimeterWalls"]
-position = Vector2(270, 8)
+position = Vector2(400, 16)
 shape = SubResource("RectangleShape2D_wall_h")
 
 [node name="BottomWall" type="CollisionShape2D" parent="PerimeterWalls"]
-position = Vector2(270, 312)
+position = Vector2(400, 464)
 shape = SubResource("RectangleShape2D_wall_h")
 
 [node name="LeftWall" type="CollisionShape2D" parent="PerimeterWalls"]
-position = Vector2(8, 160)
+position = Vector2(16, 240)
 shape = SubResource("RectangleShape2D_wall_v")
 
 [node name="RightWall" type="CollisionShape2D" parent="PerimeterWalls"]
-position = Vector2(532, 160)
+position = Vector2(784, 240)
 shape = SubResource("RectangleShape2D_wall_v")
 
 [node name="YSortRoot" type="Node2D" parent="."]
 y_sort_enabled = true
 
 [node name="Player" parent="YSortRoot" instance=ExtResource("2_player_scene")]
-position = Vector2(270, 214)
+position = Vector2(400, 320)
 
 [node name="CommanderHale" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
-position = Vector2(270, 136)
+position = Vector2(400, 208)
 npc_name = "Commander Hale"
 dialogue_id = "route_a_reactive_npc"
 hair_color = Color(0.76, 0.72, 0.68, 1)
@@ -145,7 +145,7 @@ trim_color = Color(0.98, 0.8, 0.36, 1)
 sash_color = Color(0.92, 0.92, 0.96, 1)
 
 [node name="ReturnGate" parent="YSortRoot" instance=ExtResource("5_portal_scene")]
-position = Vector2(270, 282)
+position = Vector2(400, 416)
 portal_name = "Return to Hub / New Run"
 dialogue_id = "route_return_hub"
 prompt_text = "[E] Gate"
@@ -155,10 +155,10 @@ inner_glow_color = Color(0.92, 0.44, 0.26, 1)
 core_glow_color = Color(1, 0.88, 0.56, 1)
 
 [node name="BastionPillarLeft" type="StaticBody2D" parent="YSortRoot"]
-position = Vector2(156, 152)
+position = Vector2(240, 240)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(24, 42)
-top_face_height = 10
+prop_size = Vector2i(32, 64)
+top_face_height = 18
 fill_color = Color(0.52, 0.28, 0.26, 1)
 top_color = Color(0.76, 0.48, 0.38, 1)
 outline_color = Color(0.18, 0.08, 0.08, 1)
@@ -166,14 +166,14 @@ outline_color = Color(0.18, 0.08, 0.08, 1)
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/BastionPillarLeft"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/BastionPillarLeft"]
-position = Vector2(0, -5)
+position = Vector2(0, -7)
 shape = SubResource("RectangleShape2D_pillar")
 
 [node name="BastionPillarRight" type="StaticBody2D" parent="YSortRoot"]
-position = Vector2(384, 152)
+position = Vector2(560, 240)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(24, 42)
-top_face_height = 10
+prop_size = Vector2i(32, 64)
+top_face_height = 18
 fill_color = Color(0.52, 0.28, 0.26, 1)
 top_color = Color(0.76, 0.48, 0.38, 1)
 outline_color = Color(0.18, 0.08, 0.08, 1)
@@ -181,7 +181,7 @@ outline_color = Color(0.18, 0.08, 0.08, 1)
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/BastionPillarRight"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/BastionPillarRight"]
-position = Vector2(0, -5)
+position = Vector2(0, -7)
 shape = SubResource("RectangleShape2D_pillar")
 
 [node name="CalendarHUD" parent="." instance=ExtResource("6_calendar_hud_scene")]

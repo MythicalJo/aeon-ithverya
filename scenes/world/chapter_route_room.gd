@@ -4,7 +4,7 @@ extends Node2D
 ## (route_a.tscn and route_b.tscn). Configures camera limits, restores saved
 ## player position on load, and keeps GameState world scene path synchronized.
 
-@export var room_bounds: Rect2i = Rect2i(0, 0, 540, 320)
+@export var room_bounds: Rect2i = Rect2i(0, 0, 800, 480)
 
 @onready var _player: CharacterBody2D = $YSortRoot/Player
 

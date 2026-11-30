@@ -4,10 +4,13 @@ extends Node2D
 ## and supports [F3] party heal, [F4] manual phase advance, and [F5] debug slime spawning.
 
 const OVERWORLD_ENEMY_SCENE := preload("res://scenes/world/overworld_enemy.tscn")
-const DEFAULT_SLIME_SPAWN: Vector2 = Vector2(448.0, 256.0)
 const DEFAULT_SLIME_ID: String = "hub_slime_sentinel_01"
 
-@export var room_bounds: Rect2i = Rect2i(0, 0, 640, 400)
+@export var room_bounds: Rect2i = Rect2i(0, 0, 960, 640)
+@export var default_slime_spawn: Vector2 = Vector2(688.0, 416.0)
+@export var safe_spawn_margin: float = 64.0
+@export var safe_spawn_player_clearance: float = 72.0
+@export var safe_spawn_offset_x: float = 96.0
 
 @onready var _ysort_root: Node2D = $YSortRoot
 @onready var _player: CharacterBody2D = $YSortRoot/Player
@@ -62,29 +65,29 @@ func _spawn_debug_slime() -> void:
 		GameState.clear_defeated_encounter(DEFAULT_SLIME_ID)
 		slime.name = "SlimeSentinel"
 		slime.set("encounter_id", DEFAULT_SLIME_ID)
-		slime.position = _pick_safe_spawn_pos(DEFAULT_SLIME_SPAWN)
+		slime.position = _pick_safe_spawn_pos(default_slime_spawn)
 	else:
 		_debug_spawn_counter += 1
 		var spawn_id: String = "hub_debug_slime_%d" % _debug_spawn_counter
 		GameState.clear_defeated_encounter(spawn_id)
 		slime.name = "SlimeSentinel_%d" % _debug_spawn_counter
 		slime.set("encounter_id", spawn_id)
-		var base_pos: Vector2 = _player.global_position + Vector2(68.0, 0.0) if _player != null else DEFAULT_SLIME_SPAWN
+		var base_pos: Vector2 = _player.global_position + Vector2(safe_spawn_offset_x, 0.0) if _player != null else default_slime_spawn
 		slime.position = _pick_safe_spawn_pos(base_pos)
 
 	_ysort_root.add_child(slime)
 
 
 func _pick_safe_spawn_pos(preferred: Vector2) -> Vector2:
-	var min_x: float = float(room_bounds.position.x + 40)
-	var max_x: float = float(room_bounds.position.x + room_bounds.size.x - 40)
-	var min_y: float = float(room_bounds.position.y + 44)
-	var max_y: float = float(room_bounds.position.y + room_bounds.size.y - 40)
+	var min_x: float = float(room_bounds.position.x) + safe_spawn_margin
+	var max_x: float = float(room_bounds.position.x + room_bounds.size.x) - safe_spawn_margin
+	var min_y: float = float(room_bounds.position.y) + safe_spawn_margin
+	var max_y: float = float(room_bounds.position.y + room_bounds.size.y) - safe_spawn_margin
 
 	var candidate := Vector2(clampf(preferred.x, min_x, max_x), clampf(preferred.y, min_y, max_y))
-	if _player != null and candidate.distance_to(_player.global_position) < 48.0:
+	if _player != null and candidate.distance_to(_player.global_position) < safe_spawn_player_clearance:
 		# Offset safely away from the player so spawning never ambushes on the same frame.
-		var offset_x: float = 68.0 if _player.global_position.x < (min_x + max_x) * 0.5 else -68.0
+		var offset_x: float = safe_spawn_offset_x if _player.global_position.x < (min_x + max_x) * 0.5 else -safe_spawn_offset_x
 		candidate = Vector2(
 			clampf(_player.global_position.x + offset_x, min_x, max_x),
 			clampf(_player.global_position.y, min_y, max_y)

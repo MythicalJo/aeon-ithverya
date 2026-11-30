@@ -3,27 +3,27 @@
 [ext_resource type="Script" path="res://scenes/world/overworld_enemy.gd" id="1_enemy_script"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_encounter"]
-radius = 12.0
+radius = 18.0
 
 [node name="OverworldEnemy" type="Area2D"]
 script = ExtResource("1_enemy_script")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0, -10)
+position = Vector2(0, -18)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -5)
+position = Vector2(0, -8)
 shape = SubResource("CircleShape2D_encounter")
 
 [node name="TagLabel" type="Label" parent="."]
 z_index = 4
-offset_left = -36.0
-offset_top = -30.0
-offset_right = 36.0
-offset_bottom = -18.0
+offset_left = -48.0
+offset_top = -50.0
+offset_right = 48.0
+offset_bottom = -36.0
 theme_override_colors/font_color = Color(1, 0.52, 0.52, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.04, 0.06, 1)
 theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 8
 text = "Slime Sentinel"
 horizontal_alignment = 1

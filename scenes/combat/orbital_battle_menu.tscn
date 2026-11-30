@@ -1,0 +1,178 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/orbital_battle_menu.gd" id="1_orbital_script"]
+[ext_resource type="Resource" path="res://data/orbital_menu_config.tres" id="2_orbital_config"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus_pill"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.06, 0.07, 0.13, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.88, 0.4, 0.95)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_submenu"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+bg_color = Color(0.07, 0.08, 0.14, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.76, 0.86, 0.98, 0.95)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_target_tag"]
+content_margin_left = 5.0
+content_margin_top = 1.0
+content_margin_right = 5.0
+content_margin_bottom = 1.0
+bg_color = Color(0.06, 0.07, 0.12, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.88, 0.34, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="OrbitalBattleMenu" type="Node2D"]
+script = ExtResource("1_orbital_script")
+config = ExtResource("2_orbital_config")
+
+[node name="RingContainer" type="Node2D" parent="."]
+
+[node name="FocusLabelAnchor" type="Node2D" parent="."]
+visible = false
+z_as_relative = false
+z_index = 18
+
+[node name="CenterWrap" type="Control" parent="FocusLabelAnchor"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = -140.0
+offset_top = 0.0
+offset_right = 140.0
+offset_bottom = 36.0
+mouse_filter = 2
+
+[node name="CenterBox" type="HBoxContainer" parent="FocusLabelAnchor/CenterWrap"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 36.0
+grow_horizontal = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="FocusPanel" type="PanelContainer" parent="FocusLabelAnchor/CenterWrap/CenterBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_focus_pill")
+
+[node name="VBox" type="VBoxContainer" parent="FocusLabelAnchor/CenterWrap/CenterBox/FocusPanel"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TitleLabel" type="Label" parent="FocusLabelAnchor/CenterWrap/CenterBox/FocusPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.56, 1)
+theme_override_font_sizes/font_size = 8
+text = "Attack"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="FocusLabelAnchor/CenterWrap/CenterBox/FocusPanel/VBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.94, 0.86, 1)
+theme_override_font_sizes/font_size = 7
+text = "Focus Stance"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SubMenuRoot" type="Node2D" parent="."]
+visible = false
+z_as_relative = false
+z_index = 22
+
+[node name="SubMenuPanel" type="PanelContainer" parent="SubMenuRoot"]
+custom_minimum_size = Vector2(148, 0)
+offset_right = 148.0
+offset_bottom = 44.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_submenu")
+
+[node name="VBox" type="VBoxContainer" parent="SubMenuRoot/SubMenuPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="HeaderLabel" type="Label" parent="SubMenuRoot/SubMenuPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.42, 1)
+theme_override_font_sizes/font_size = 7
+text = "SPECIAL"
+
+[node name="ItemList" type="VBoxContainer" parent="SubMenuRoot/SubMenuPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="FooterLabel" type="Label" parent="SubMenuRoot/SubMenuPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.74, 0.86, 0.9)
+theme_override_font_sizes/font_size = 6
+text = "[W/S] Move  [Z] OK  [Esc] Back"
+
+[node name="TargetCursorRoot" type="Node2D" parent="."]
+visible = false
+z_as_relative = false
+z_index = 24
+
+[node name="CursorArrow" type="Sprite2D" parent="TargetCursorRoot"]
+position = Vector2(0, 6)
+
+[node name="LabelWrap" type="Control" parent="TargetCursorRoot"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = -100.0
+offset_top = -18.0
+offset_right = 100.0
+offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="CenterBox" type="CenterContainer" parent="TargetCursorRoot/LabelWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TargetPanel" type="PanelContainer" parent="TargetCursorRoot/LabelWrap/CenterBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_target_tag")
+
+[node name="TargetLabel" type="Label" parent="TargetCursorRoot/LabelWrap/CenterBox/TargetPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.42, 1)
+theme_override_font_sizes/font_size = 8
+text = "Slime Sentinel"
+horizontal_alignment = 1
+vertical_alignment = 1

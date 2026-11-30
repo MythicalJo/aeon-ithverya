@@ -82,11 +82,24 @@ extends Resource
 @export_range(0.1, 1.0, 0.02) var hammer_swing_duration: float = 0.20
 @export_range(0.1, 1.0, 0.02) var enemy_return_duration: float = 0.32
 @export_range(0.1, 1.0, 0.02) var dodge_hop_duration: float = 0.34
-@export_range(10.0, 80.0, 2.0) var dodge_hop_height: float = 42.0
+@export_range(10.0, 80.0, 2.0) var dodge_hop_height: float = 52.0
 
 @export_group("Battle Camera & Layout")
-@export_range(0.5, 1.5, 0.02) var battle_camera_zoom: float = 0.78
-@export_range(0.0, 40.0, 1.0) var enemy_telegraph_pullback_distance: float = 16.0
+@export_range(0.5, 1.5, 0.02) var battle_camera_zoom: float = 1.0
+@export var show_debug_target_tell: bool = true
+@export_range(0.0, 40.0, 1.0) var enemy_telegraph_pullback_distance: float = 20.0
 @export_range(0.0, 0.5, 0.02) var enemy_telegraph_aim_tilt_radians: float = 0.16
 @export_range(0.0, 20.0, 1.0) var enemy_telegraph_line_width: float = 2.0
 @export var slot_prompt_badges: PackedStringArray = PackedStringArray(["[Z/A]", "[X/B]", "[C/X]"])
+
+@export_group("Actor Scale & Combat Offsets")
+@export var enemy_base_sprite_offset: Vector2 = Vector2(0.0, -32.0)
+@export var enemy_base_sprite_scale: Vector2 = Vector2(1.0, 1.0)
+@export var timed_strike_target_offset: Vector2 = Vector2(-8.0, -48.0)
+@export var timed_strike_ground_offset: Vector2 = Vector2(-6.0, 0.0)
+@export var charge_approach_offset: Vector2 = Vector2(-54.0, 0.0)
+@export var enemy_lunge_regular_offset: Vector2 = Vector2(18.0, 2.0)
+@export var enemy_lunge_special_offset: Vector2 = Vector2(36.0, 0.0)
+@export var floating_text_head_offset: Vector2 = Vector2(0.0, -76.0)
+@export var floating_text_torso_offset: Vector2 = Vector2(0.0, -48.0)
+@export var target_arrow_base_offset: Vector2 = Vector2(0.0, -76.0)

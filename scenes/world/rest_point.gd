@@ -71,24 +71,25 @@ func _update_prompt_visibility() -> void:
 
 
 func _create_bench_texture() -> ImageTexture:
-	var img := Image.create(28, 18, false, Image.FORMAT_RGBA8)
+	# 48x32 Eastward-grid bench anchored at bottom-center (Sprite.position.y = -16)
+	var img := Image.create(48, 32, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
 	# Shadow
-	img.fill_rect(Rect2i(2, 15, 24, 3), Color(0.0, 0.0, 0.0, 0.35))
+	img.fill_rect(Rect2i(4, 27, 40, 5), Color(0.0, 0.0, 0.0, 0.35))
 	# Dark outline
-	img.fill_rect(Rect2i(2, 3, 24, 12), Color(0.14, 0.11, 0.09, 1.0))
+	img.fill_rect(Rect2i(4, 6, 40, 22), Color(0.14, 0.11, 0.09, 1.0))
 	# Wooden backrest
-	img.fill_rect(Rect2i(3, 4, 22, 4), Color(0.56, 0.38, 0.22, 1.0))
-	img.fill_rect(Rect2i(4, 5, 20, 1), Color(0.74, 0.54, 0.34, 1.0))
+	img.fill_rect(Rect2i(6, 8, 36, 7), Color(0.56, 0.38, 0.22, 1.0))
+	img.fill_rect(Rect2i(8, 10, 32, 2), Color(0.74, 0.54, 0.34, 1.0))
 	# Seat plank
-	img.fill_rect(Rect2i(3, 9, 22, 3), Color(0.64, 0.44, 0.26, 1.0))
+	img.fill_rect(Rect2i(6, 17, 36, 5), Color(0.64, 0.44, 0.26, 1.0))
 	# Bench legs
-	img.fill_rect(Rect2i(4, 12, 3, 3), Color(0.32, 0.22, 0.14, 1.0))
-	img.fill_rect(Rect2i(21, 12, 3, 3), Color(0.32, 0.22, 0.14, 1.0))
+	img.fill_rect(Rect2i(8, 22, 5, 6), Color(0.32, 0.22, 0.14, 1.0))
+	img.fill_rect(Rect2i(35, 22, 5, 6), Color(0.32, 0.22, 0.14, 1.0))
 	# Small golden hourglass emblem on the center of the bench
-	img.fill_rect(Rect2i(12, 1, 4, 1), Color(0.98, 0.86, 0.36, 1.0))
-	img.fill_rect(Rect2i(13, 2, 2, 2), Color(0.58, 0.90, 1.0, 1.0))
-	img.fill_rect(Rect2i(12, 4, 4, 1), Color(0.98, 0.86, 0.36, 1.0))
+	img.fill_rect(Rect2i(21, 2, 6, 2), Color(0.98, 0.86, 0.36, 1.0))
+	img.fill_rect(Rect2i(22, 4, 4, 4), Color(0.58, 0.90, 1.0, 1.0))
+	img.fill_rect(Rect2i(21, 8, 6, 2), Color(0.98, 0.86, 0.36, 1.0))
 
 	return ImageTexture.create_from_image(img)

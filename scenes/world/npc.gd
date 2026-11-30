@@ -34,6 +34,12 @@ extends StaticBody2D
 @export var talk_tag_text_color: Color = Color(0.82, 0.90, 0.98, 0.92)
 @export var talk_tag_border_color: Color = Color(0.42, 0.54, 0.70, 0.82)
 
+@export_group("Prompt Layout")
+@export var prompt_top_with_tag: float = -96.0
+@export var prompt_bottom_with_tag: float = -80.0
+@export var prompt_top_no_tag: float = -80.0
+@export var prompt_bottom_no_tag: float = -64.0
+
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _interaction_area: Area2D = $InteractionArea
 @onready var _prompt_panel: PanelContainer = $InteractPrompt
@@ -129,11 +135,11 @@ func _update_prompt_visibility() -> void:
 		_prompt_label.text = "[E] Bond" if has_bond else "[E] Talk"
 	if _prompt_panel != null:
 		if _status_tag_panel != null and _status_tag_panel.visible:
-			_prompt_panel.offset_top = -52.0
-			_prompt_panel.offset_bottom = -38.0
+			_prompt_panel.offset_top = prompt_top_with_tag
+			_prompt_panel.offset_bottom = prompt_bottom_with_tag
 		else:
-			_prompt_panel.offset_top = -38.0
-			_prompt_panel.offset_bottom = -24.0
+			_prompt_panel.offset_top = prompt_top_no_tag
+			_prompt_panel.offset_bottom = prompt_bottom_no_tag
 
 
 func _refresh_reactivity_visuals() -> void:
@@ -186,33 +192,42 @@ func _refresh_reactivity_visuals() -> void:
 
 
 func _create_placeholder_texture() -> ImageTexture:
-	var width: int = 16
-	var height: int = 22
+	# 32x64 Eastward-blueprint bounding box anchored at bottom-center (Sprite.position.y = -32)
+	var width: int = 32
+	var height: int = 64
 	var img := Image.create(width, height, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
-	# Ground shadow
-	img.fill_rect(Rect2i(3, 19, 10, 3), Color(0.0, 0.0, 0.0, 0.35))
+	var outline := Color(0.16, 0.12, 0.14, 1.0)
+	var skin := Color(0.94, 0.78, 0.64, 1.0)
+	var eye := Color(0.14, 0.10, 0.10, 1.0)
+	var boots := Color(0.24, 0.16, 0.12, 1.0)
 
-	# Dark outline
-	img.fill_rect(Rect2i(3, 1, 10, 8), Color(0.16, 0.12, 0.14, 1.0))
-	img.fill_rect(Rect2i(2, 8, 12, 11), Color(0.16, 0.12, 0.14, 1.0))
+	# Ground shadow
+	img.fill_rect(Rect2i(6, 59, 20, 5), Color(0.0, 0.0, 0.0, 0.35))
+
+	# Dark outline (head + cloak + boots)
+	img.fill_rect(Rect2i(7, 5, 18, 21), outline)
+	img.fill_rect(Rect2i(5, 25, 22, 27), outline)
+	img.fill_rect(Rect2i(8, 51, 7, 10), outline)
+	img.fill_rect(Rect2i(17, 51, 7, 10), outline)
 
 	# Hood / hair & face
-	img.fill_rect(Rect2i(4, 2, 8, 3), hair_color)
-	img.fill_rect(Rect2i(4, 5, 8, 4), Color(0.94, 0.78, 0.64, 1.0))
+	img.fill_rect(Rect2i(9, 7, 14, 7), hair_color)
+	img.fill_rect(Rect2i(8, 10, 16, 4), hair_color)
+	img.fill_rect(Rect2i(9, 14, 14, 10), skin)
 
 	# Eyes
-	img.fill_rect(Rect2i(5, 6, 1, 2), Color(0.14, 0.10, 0.10, 1.0))
-	img.fill_rect(Rect2i(10, 6, 1, 2), Color(0.14, 0.10, 0.10, 1.0))
+	img.fill_rect(Rect2i(11, 17, 2, 4), eye)
+	img.fill_rect(Rect2i(19, 17, 2, 4), eye)
 
 	# Cloak, shoulder trim & sash
-	img.fill_rect(Rect2i(3, 9, 10, 8), cloak_color)
-	img.fill_rect(Rect2i(4, 9, 8, 2), trim_color)
-	img.fill_rect(Rect2i(6, 11, 4, 6), sash_color)
+	img.fill_rect(Rect2i(7, 26, 18, 24), cloak_color)
+	img.fill_rect(Rect2i(8, 26, 16, 4), trim_color)
+	img.fill_rect(Rect2i(13, 30, 6, 20), sash_color)
 
 	# Boots
-	img.fill_rect(Rect2i(4, 17, 3, 2), Color(0.24, 0.16, 0.12, 1.0))
-	img.fill_rect(Rect2i(9, 17, 3, 2), Color(0.24, 0.16, 0.12, 1.0))
+	img.fill_rect(Rect2i(9, 52, 5, 8), boots)
+	img.fill_rect(Rect2i(18, 52, 5, 8), boots)
 
 	return ImageTexture.create_from_image(img)

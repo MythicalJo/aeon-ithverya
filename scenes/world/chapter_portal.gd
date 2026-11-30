@@ -80,27 +80,28 @@ func _update_prompt_visibility() -> void:
 
 
 func _create_portal_texture() -> ImageTexture:
-	var img := Image.create(32, 34, false, Image.FORMAT_RGBA8)
+	# 64x64 (2x2 macro-block) archway matching 32x64 Eastward character scale
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
 	# Ground shadow
-	img.fill_rect(Rect2i(3, 30, 26, 4), Color(0.0, 0.0, 0.0, 0.38))
+	img.fill_rect(Rect2i(6, 58, 52, 6), Color(0.0, 0.0, 0.0, 0.38))
 	# Outer stone/metal archway outline
-	img.fill_rect(Rect2i(3, 2, 26, 29), outline_color)
+	img.fill_rect(Rect2i(6, 6, 52, 54), outline_color)
 	# Archway pillars and lintel
-	img.fill_rect(Rect2i(4, 3, 24, 27), frame_color)
-	img.fill_rect(Rect2i(5, 4, 22, 3), frame_highlight_color)
-	img.fill_rect(Rect2i(5, 7, 3, 22), frame_highlight_color)
-	img.fill_rect(Rect2i(24, 7, 3, 22), frame_highlight_color)
+	img.fill_rect(Rect2i(8, 8, 48, 50), frame_color)
+	img.fill_rect(Rect2i(10, 10, 44, 6), frame_highlight_color)
+	img.fill_rect(Rect2i(10, 16, 6, 40), frame_highlight_color)
+	img.fill_rect(Rect2i(48, 16, 6, 40), frame_highlight_color)
 
 	# Glowing energy doorway interior
-	img.fill_rect(Rect2i(9, 8, 14, 22), outline_color)
-	img.fill_rect(Rect2i(10, 9, 12, 21), inner_glow_color)
-	img.fill_rect(Rect2i(12, 11, 8, 18), core_glow_color)
-	img.fill_rect(Rect2i(14, 13, 4, 14), Color(1.0, 1.0, 1.0, 0.92))
+	img.fill_rect(Rect2i(18, 18, 28, 40), outline_color)
+	img.fill_rect(Rect2i(20, 20, 24, 38), inner_glow_color)
+	img.fill_rect(Rect2i(24, 24, 16, 32), core_glow_color)
+	img.fill_rect(Rect2i(28, 28, 8, 26), Color(1.0, 1.0, 1.0, 0.92))
 
 	# Top keystone gem
-	img.fill_rect(Rect2i(14, 1, 4, 4), outline_color)
-	img.fill_rect(Rect2i(15, 2, 2, 2), core_glow_color)
+	img.fill_rect(Rect2i(28, 2, 8, 8), outline_color)
+	img.fill_rect(Rect2i(30, 4, 4, 4), core_glow_color)
 
 	return ImageTexture.create_from_image(img)

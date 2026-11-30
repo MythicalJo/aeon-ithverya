@@ -3,10 +3,10 @@
 [ext_resource type="Script" path="res://scenes/world/rest_point.gd" id="1_rest_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(24, 8)
+size = Vector2(40, 12)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_trigger"]
-radius = 30.0
+radius = 46.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
 content_margin_left = 4.0
@@ -24,38 +24,38 @@ border_color = Color(0.56, 0.88, 1, 0.95)
 script = ExtResource("1_rest_script")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0, -9)
+position = Vector2(0, -16)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -4)
+position = Vector2(0, -6)
 shape = SubResource("RectangleShape2D_body")
 
 [node name="InteractionArea" type="Area2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
-position = Vector2(0, -6)
+position = Vector2(0, -10)
 shape = SubResource("CircleShape2D_trigger")
 
 [node name="NameLabel" type="Label" parent="."]
 z_index = 4
-offset_left = -56.0
-offset_top = 2.0
-offset_right = 56.0
-offset_bottom = 13.0
+offset_left = -64.0
+offset_top = 4.0
+offset_right = 64.0
+offset_bottom = 16.0
 theme_override_colors/font_color = Color(0.72, 0.92, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.1, 0.95)
 theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 8
 text = "Rest / Advance Time"
 horizontal_alignment = 1
 
 [node name="InteractPrompt" type="PanelContainer" parent="."]
 visible = false
 z_index = 6
-offset_left = -24.0
-offset_top = -34.0
-offset_right = 24.0
-offset_bottom = -20.0
+offset_left = -28.0
+offset_top = -52.0
+offset_right = 28.0
+offset_bottom = -36.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
 
