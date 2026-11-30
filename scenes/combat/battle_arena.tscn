@@ -4,10 +4,10 @@
 [ext_resource type="Resource" path="res://data/combat_config.tres" id="2_combat_config"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
-content_margin_left = 6.0
-content_margin_top = 4.0
-content_margin_right = 6.0
-content_margin_bottom = 4.0
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
 bg_color = Color(0.08, 0.09, 0.14, 0.92)
 border_width_left = 1
 border_width_top = 1
@@ -46,9 +46,9 @@ border_color = Color(0.95, 0.84, 0.42, 0.95)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu"]
 content_margin_left = 7.0
-content_margin_top = 4.0
+content_margin_top = 3.0
 content_margin_right = 7.0
-content_margin_bottom = 4.0
+content_margin_bottom = 3.0
 bg_color = Color(0.07, 0.08, 0.13, 0.95)
 border_width_left = 2
 border_width_top = 2
@@ -98,37 +98,38 @@ color = Color(0.1, 0.11, 0.17, 1)
 [node name="HorizonBand" type="ColorRect" parent="ArenaBackground"]
 offset_top = 112.0
 offset_right = 480.0
-offset_bottom = 146.0
+offset_bottom = 144.0
 color = Color(0.15, 0.16, 0.24, 1)
 
 [node name="FloorBase" type="ColorRect" parent="ArenaBackground"]
-offset_top = 146.0
+offset_top = 144.0
 offset_right = 480.0
 offset_bottom = 270.0
 color = Color(0.2, 0.22, 0.28, 1)
 
 [node name="ArenaMat" type="ColorRect" parent="ArenaBackground"]
-offset_left = 44.0
-offset_top = 152.0
-offset_right = 436.0
-offset_bottom = 192.0
+offset_left = 36.0
+offset_top = 148.0
+offset_right = 444.0
+offset_bottom = 198.0
 color = Color(0.26, 0.25, 0.35, 1)
 
 [node name="MatTrimTop" type="ColorRect" parent="ArenaBackground"]
-offset_left = 44.0
-offset_top = 152.0
-offset_right = 436.0
-offset_bottom = 154.0
+offset_left = 36.0
+offset_top = 148.0
+offset_right = 444.0
+offset_bottom = 150.0
 color = Color(0.45, 0.47, 0.62, 1)
 
 [node name="MatTrimBottom" type="ColorRect" parent="ArenaBackground"]
-offset_left = 44.0
-offset_top = 190.0
-offset_right = 436.0
-offset_bottom = 192.0
+offset_left = 36.0
+offset_top = 196.0
+offset_right = 444.0
+offset_bottom = 198.0
 color = Color(0.14, 0.15, 0.22, 1)
 
 [node name="Actors" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="PlayerActor" type="Node2D" parent="Actors"]
 position = Vector2(124, 174)
@@ -253,26 +254,34 @@ anchor_right = 1.0
 offset_left = 10.0
 offset_top = 6.0
 offset_right = -10.0
-offset_bottom = 66.0
+offset_bottom = 64.0
 grow_horizontal = 2
-theme_override_constants/separation = 144
+theme_override_constants/separation = 10
 
-[node name="PlayerCard" type="PanelContainer" parent="HUD/Root/TopBar"]
+[node name="PartyCards" type="HBoxContainer" parent="HUD/Root/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.25
+theme_override_constants/separation = 4
+
+[node name="PlayerCard" type="PanelContainer" parent="HUD/Root/TopBar/PartyCards"]
+clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
-[node name="VBox" type="VBoxContainer" parent="HUD/Root/TopBar/PlayerCard"]
+[node name="VBox" type="VBoxContainer" parent="HUD/Root/TopBar/PartyCards/PlayerCard"]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="NameLabel" type="Label" parent="HUD/Root/TopBar/PlayerCard/VBox"]
+[node name="NameLabel" type="Label" parent="HUD/Root/TopBar/PartyCards/PlayerCard/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.92, 0.98, 1)
 theme_override_font_sizes/font_size = 8
 text = "Hero [Duelist]"
+text_overrun_behavior = 3
 
-[node name="HPBar" type="ProgressBar" parent="HUD/Root/TopBar/PlayerCard/VBox"]
+[node name="HPBar" type="ProgressBar" parent="HUD/Root/TopBar/PartyCards/PlayerCard/VBox"]
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
@@ -281,13 +290,13 @@ max_value = 50.0
 value = 50.0
 show_percentage = false
 
-[node name="HPLabel" type="Label" parent="HUD/Root/TopBar/PlayerCard/VBox"]
+[node name="HPLabel" type="Label" parent="HUD/Root/TopBar/PartyCards/PlayerCard/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 7
-text = "HP 50 / 50   SP 20 / 20"
+text = "HP 50/50  SP 20/20"
 
-[node name="SPBar" type="ProgressBar" parent="HUD/Root/TopBar/PlayerCard/VBox"]
+[node name="SPBar" type="ProgressBar" parent="HUD/Root/TopBar/PartyCards/PlayerCard/VBox"]
 custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
@@ -296,14 +305,16 @@ max_value = 20.0
 value = 20.0
 show_percentage = false
 
-[node name="StatusLabel" type="Label" parent="HUD/Root/TopBar/PlayerCard/VBox"]
+[node name="StatusLabel" type="Label" parent="HUD/Root/TopBar/PartyCards/PlayerCard/VBox"]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
 theme_override_font_sizes/font_size = 7
 text = "FOCUS STANCE (+40ms)"
+text_overrun_behavior = 3
 
 [node name="EnemyCard" type="PanelContainer" parent="HUD/Root/TopBar"]
+custom_minimum_size = Vector2(124, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
@@ -348,10 +359,10 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -172.0
-offset_top = 70.0
-offset_right = 172.0
-offset_bottom = 88.0
+offset_left = -182.0
+offset_top = 68.0
+offset_right = 182.0
+offset_bottom = 86.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
 
@@ -370,9 +381,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 10.0
-offset_top = -74.0
+offset_top = -78.0
 offset_right = -10.0
-offset_bottom = -6.0
+offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 8
@@ -394,7 +405,7 @@ text = "COMMAND"
 
 [node name="MenuList" type="VBoxContainer" parent="HUD/Root/BottomRow/MenuPanel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 1
+theme_override_constants/separation = 0
 
 [node name="InfoPanel" type="PanelContainer" parent="HUD/Root/BottomRow"]
 layout_mode = 2
@@ -450,4 +461,47 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 8
 text = "Press [Z / Space / E] to return to Hub"
+horizontal_alignment = 1
+
+[node name="EscapePanel" type="PanelContainer" parent="HUD/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -124.0
+offset_top = -36.0
+offset_right = 124.0
+offset_bottom = 18.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/Root/EscapePanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="PromptLabel" type="Label" parent="HUD/Root/EscapePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.36, 1)
+theme_override_font_sizes/font_size = 9
+text = "MASH [Z/SPACE] TO ESCAPE!"
+horizontal_alignment = 1
+
+[node name="MashBar" type="ProgressBar" parent="HUD/Root/EscapePanel/VBox"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_sp_player")
+max_value = 10.0
+show_percentage = false
+
+[node name="TimerLabel" type="Label" parent="HUD/Root/EscapePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 8
+text = "Time: 2.0s"
 horizontal_alignment = 1

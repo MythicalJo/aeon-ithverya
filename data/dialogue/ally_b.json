@@ -1,0 +1,66 @@
+{
+	"ally_b": {
+		"entry_nodes": [
+			{
+				"conditions": [
+					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+				],
+				"node": "already_joined"
+			},
+			{
+				"conditions": [
+					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+				],
+				"node": "locked_out"
+			},
+			{
+				"conditions": [],
+				"node": "offer"
+			}
+		],
+		"nodes": {
+			"offer": {
+				"speaker": "Tactician",
+				"text": "Looking for precision over brute force? I bring SP Battery to fuel specials and Arcane Volley for multi-hit chains. Be aware: Vanguard refuses to work with me.",
+				"choices": [
+					{
+						"label": "Join my party, Tactician! (Locks out Vanguard)",
+						"conditions": [],
+						"effects": [
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/ally_b.tres"},
+							{"type": "lock_ally", "character_id": "ally_a"},
+							{"type": "set_flag", "flag": "choice_ch1_ally", "value": "ally_b"}
+						],
+						"next": "joined_confirm"
+					},
+					{
+						"label": "Let me talk to Vanguard first.",
+						"conditions": [],
+						"effects": [],
+						"next": "decline_for_now"
+					}
+				]
+			},
+			"joined_confirm": {
+				"speaker": "Tactician",
+				"text": "An optimal decision. I've joined your active party — touch the Slime Sentinel or press [F2] to test our synergy!",
+				"next": null
+			},
+			"decline_for_now": {
+				"speaker": "Tactician",
+				"text": "Weigh your options carefully. Once you choose, the other walks away.",
+				"next": null
+			},
+			"already_joined": {
+				"speaker": "Tactician",
+				"text": "Our formation is set. Use my SP Battery stance whenever you need extra SP for Arcane Volley.",
+				"next": null
+			},
+			"locked_out": {
+				"speaker": "Tactician",
+				"text": "You picked Vanguard's reckless charges over my strategy? Then this partnership is over before it began.",
+				"next": null
+			}
+		}
+	}
+}

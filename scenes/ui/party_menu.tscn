@@ -1,0 +1,175 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/party_menu.gd" id="1_party_menu_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.07, 0.08, 0.13, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.85, 0.96, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
+content_margin_left = 6.0
+content_margin_top = 5.0
+content_margin_right = 6.0
+content_margin_bottom = 5.0
+bg_color = Color(0.1, 0.12, 0.19, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.44, 0.62, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toast"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.08, 0.1, 0.16, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.86, 0.42, 0.96)
+
+[node name="PartyMenu" type="CanvasLayer"]
+layer = 12
+script = ExtResource("1_party_menu_script")
+
+[node name="ToastPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -168.0
+offset_top = 8.0
+offset_right = 168.0
+offset_bottom = 28.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_toast")
+
+[node name="ToastLabel" type="Label" parent="ToastPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.56, 1)
+theme_override_font_sizes/font_size = 8
+text = "Party full! Hero sent to Bench — press [P] to swap."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Root" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dimmer" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.55)
+
+[node name="MainPanel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -212.0
+offset_top = -114.0
+offset_right = 212.0
+offset_bottom = 114.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Root/MainPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="Root/MainPanel/VBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Root/MainPanel/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
+theme_override_font_sizes/font_size = 10
+text = "PARTY ROSTER & SWAP"
+
+[node name="CountLabel" type="Label" parent="Root/MainPanel/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 8
+text = "Active 1/3 | Roster 1"
+
+[node name="Columns" type="HBoxContainer" parent="Root/MainPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="ActiveColumn" type="PanelContainer" parent="Root/MainPanel/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="VBox" type="VBoxContainer" parent="Root/MainPanel/VBox/Columns/ActiveColumn"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ActiveHeader" type="Label" parent="Root/MainPanel/VBox/Columns/ActiveColumn/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 8
+text = "ACTIVE PARTY (3 SLOTS)"
+
+[node name="ActiveList" type="VBoxContainer" parent="Root/MainPanel/VBox/Columns/ActiveColumn/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 3
+
+[node name="BenchColumn" type="PanelContainer" parent="Root/MainPanel/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="VBox" type="VBoxContainer" parent="Root/MainPanel/VBox/Columns/BenchColumn"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BenchHeader" type="Label" parent="Root/MainPanel/VBox/Columns/BenchColumn/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.84, 0.54, 1)
+theme_override_font_sizes/font_size = 8
+text = "BENCH / ROSTER"
+
+[node name="BenchList" type="VBoxContainer" parent="Root/MainPanel/VBox/Columns/BenchColumn/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 3
+
+[node name="DetailLabel" type="Label" parent="Root/MainPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 8
+text = "Select Active Slot 2 or 3, then pick a Bench hero to swap or unequip."
+autowrap_mode = 3
+
+[node name="HintLabel" type="Label" parent="Root/MainPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.78, 0.96, 1)
+theme_override_font_sizes/font_size = 7
+text = "[W/S] Move  [A/D] Column  [E/Space] Swap  [X/Shift] Bench Slot  [P/Tab/Esc] Close"

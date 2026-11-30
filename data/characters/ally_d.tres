@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_character_data"]
+
+[resource]
+script = ExtResource("1_character_data")
+character_id = "ally_d"
+display_name = "Striker"
+class_tag = "striker"
+max_hp = 46
+max_sp = 22
+base_attack = 11
+defend_stance = 0
+defend_stance_label = "Focus Stance (+Parry/Dodge Window)"
+is_locked_in_party = false
+tunic_color = Color(0.22, 0.68, 0.42, 1)
+trim_color = Color(0.54, 0.94, 0.68, 1)
+accent_color = Color(0.96, 0.88, 0.42, 1)
+hair_color = Color(0.14, 0.22, 0.18, 1)

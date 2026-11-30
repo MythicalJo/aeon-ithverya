@@ -1,0 +1,66 @@
+{
+	"ally_a": {
+		"entry_nodes": [
+			{
+				"conditions": [
+					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+				],
+				"node": "already_joined"
+			},
+			{
+				"conditions": [
+					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+				],
+				"node": "locked_out"
+			},
+			{
+				"conditions": [],
+				"node": "offer"
+			}
+		],
+		"nodes": {
+			"offer": {
+				"speaker": "Vanguard",
+				"text": "Need a frontline wall? I bring Ally Cover to intercept hits for you and Aegis Bash to crack armor. Fair warning: Tactician won't travel with me.",
+				"choices": [
+					{
+						"label": "Join my party, Vanguard! (Locks out Tactician)",
+						"conditions": [],
+						"effects": [
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/ally_a.tres"},
+							{"type": "lock_ally", "character_id": "ally_b"},
+							{"type": "set_flag", "flag": "choice_ch1_ally", "value": "ally_a"}
+						],
+						"next": "joined_confirm"
+					},
+					{
+						"label": "Let me talk to Tactician first.",
+						"conditions": [],
+						"effects": [],
+						"next": "decline_for_now"
+					}
+				]
+			},
+			"joined_confirm": {
+				"speaker": "Vanguard",
+				"text": "Shield raised and ready! I'm in your active party now — touch the Slime Sentinel or press [F2] to fight side by side.",
+				"next": null
+			},
+			"decline_for_now": {
+				"speaker": "Vanguard",
+				"text": "Take your time. Just know you can only bring one of us.",
+				"next": null
+			},
+			"already_joined": {
+				"speaker": "Vanguard",
+				"text": "I've got your flank! Use my Ally Cover stance in combat if you want me to intercept hits meant for you.",
+				"next": null
+			},
+			"locked_out": {
+				"speaker": "Vanguard",
+				"text": "You threw in your lot with Tactician instead of me. Save your breath — I'm not marching under their orders.",
+				"next": null
+			}
+		}
+	}
+}

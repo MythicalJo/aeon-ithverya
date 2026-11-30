@@ -12,3 +12,4 @@ max_sp = 20
 base_attack = 10
 defend_stance = 0
 defend_stance_label = "Focus Stance (+Parry/Dodge Window)"
+is_locked_in_party = true

@@ -1,15 +1,17 @@
 extends Node2D
 
-## Milestone 2 (Risk/Reward Edition): Mario & Luigi Interactive 2D Battle Arena Controller.
-## Strictly delta-time-based timing windows scaled by GameState.difficulty_timing_scale,
-## data-driven CharacterData / AttackData / EnemyMoveData resources, 3-grade Risk/Reward
-## Active Defense (Dodge/Timed Guard vs stricter Parry), SP specials, and class-specific Defend stances.
+## Interactive 2D Battle Arena Controller (Mario & Luigi Style + Multi-Member Party + Skill Trees).
+## Spawns every CharacterData currently in GameState.active_party, gives each living party member
+## their own turn (with HP/SP bars, Class Specials, and unique Defend Stance), supports ALLY_COVER
+## interception, applies Skill Tree bonuses from CombatConfig/FlagManager, and preserves all
+## 3-grade Risk/Reward Active Defense & Offense Action Commands.
 
 enum BattleState {
 	BATTLE_START,
 	TURN_QUEUE_NEXT,
 	PLAYER_MENU,
 	PLAYER_ACTION_EXEC,
+	ESCAPE_MASH,
 	ENEMY_TELEGRAPH,
 	ENEMY_ATTACK_EXEC,
 	RESOLVE_DAMAGE,
@@ -53,41 +55,79 @@ enum DefenseGrade {
 	PERFECT,
 }
 
+
+class PartyUnit:
+	var data: CharacterData
+	var index: int = 0
+	var home_pos: Vector2 = Vector2.ZERO
+	var max_hp: int = 50
+	var hp: int = 50
+	var max_sp: int = 20
+	var sp: int = 20
+	var stance_active: bool = false
+	var active_stance_type: CharacterData.DefendStanceType = CharacterData.DefendStanceType.REFLEX_BOOST
+	var empower_next_active: bool = false
+	var ally_cover_ready: bool = false
+	var flash_timer: float = 0.0
+
+	var actor_root: Node2D
+	var shadow: Sprite2D
+	var sprite: Sprite2D
+	var hammer: Sprite2D
+	var target_arrow: Sprite2D
+	var lockout_label: Label
+	var charge_bar_root: Node2D
+	var charge_bar_fill: ColorRect
+	var charge_bar_peak: ColorRect
+	var charge_stage_label: Label
+
+	var card_panel: PanelContainer
+	var name_label: Label
+	var hp_bar: ProgressBar
+	var hp_label: Label
+	var sp_bar: ProgressBar
+	var status_label: Label
+
+	func is_alive() -> bool:
+		return hp > 0
+
+
 const FLOATING_TEXT_SCRIPT := preload("res://scenes/combat/floating_text.gd")
 
-const PLAYER_HOME: Vector2 = Vector2(124.0, 174.0)
 const ENEMY_HOME: Vector2 = Vector2(356.0, 174.0)
 const CAMERA_BASE_POS: Vector2 = Vector2(240.0, 135.0)
 
 @export var combat_config: CombatConfig = preload("res://data/combat_config.tres")
-@export var active_character: CharacterData = preload("res://data/characters/hero.tres")
+@export var fallback_character: CharacterData = preload("res://data/characters/hero.tres")
 @export var player_attacks: Array[AttackData] = [
 	preload("res://data/attacks/jump_strike.tres"),
 	preload("res://data/attacks/heavy_hammer.tres"),
 	preload("res://data/attacks/duelist_flurry.tres"),
+	preload("res://data/attacks/vanguard_aegis_bash.tres"),
+	preload("res://data/attacks/tactician_arcane_volley.tres"),
+	preload("res://data/attacks/brawler_meteor_knuckle.tres"),
+	preload("res://data/attacks/striker_flash_step.tres"),
+	preload("res://data/attacks/tactician_aether_surge.tres"),
 ]
 @export var enemy_moves: Array[EnemyMoveData] = [
 	preload("res://data/attacks/enemy_low_sweep.tres"),
 	preload("res://data/attacks/enemy_direct_lunge.tres"),
 ]
 @export var enemy_max_hp: int = 75
-@export var starting_potions: int = 1
+@export var starting_potions: int = 2
 @export var potion_heal_amount: int = 25
+
+@export_group("Party Formation")
+@export var solo_home_position: Vector2 = Vector2(124.0, 174.0)
+@export var party_lead_position: Vector2 = Vector2(148.0, 154.0)
+@export var party_slot_offset: Vector2 = Vector2(-46.0, 14.0)
+@export var ally_cover_intercept_offset: Vector2 = Vector2(22.0, 2.0)
 
 # Scene nodes
 @onready var _camera: Camera2D = $Camera2D
+@onready var _actors_root: Node2D = $Actors
 @onready var _effects_layer: Node2D = $EffectsLayer
-
-@onready var _player_actor: Node2D = $Actors/PlayerActor
-@onready var _player_shadow: Sprite2D = $Actors/PlayerActor/Shadow
-@onready var _player_sprite: Sprite2D = $Actors/PlayerActor/Sprite
-@onready var _player_hammer: Sprite2D = $Actors/PlayerActor/HammerSprite
-@onready var _player_lockout_label: Label = $Actors/PlayerActor/LockoutLabel
-@onready var _player_target_arrow: Sprite2D = $Actors/PlayerActor/TargetArrow
-@onready var _charge_bar_root: Node2D = $Actors/PlayerActor/ChargeBarRoot
-@onready var _charge_bar_fill: ColorRect = $Actors/PlayerActor/ChargeBarRoot/FillRect
-@onready var _charge_bar_peak: ColorRect = $Actors/PlayerActor/ChargeBarRoot/PeakMarker
-@onready var _charge_stage_label: Label = $Actors/PlayerActor/ChargeBarRoot/StageLabel
+@onready var _player_actor_template: Node2D = $Actors/PlayerActor
 
 @onready var _enemy_actor: Node2D = $Actors/EnemyActor
 @onready var _enemy_shadow: Sprite2D = $Actors/EnemyActor/Shadow
@@ -96,11 +136,8 @@ const CAMERA_BASE_POS: Vector2 = Vector2(240.0, 135.0)
 @onready var _telegraph_label: Label = $Actors/EnemyActor/TelegraphPanel/TelegraphLabel
 
 # HUD nodes
-@onready var _player_name_label: Label = $HUD/Root/TopBar/PlayerCard/VBox/NameLabel
-@onready var _player_hp_bar: ProgressBar = $HUD/Root/TopBar/PlayerCard/VBox/HPBar
-@onready var _player_hp_label: Label = $HUD/Root/TopBar/PlayerCard/VBox/HPLabel
-@onready var _player_sp_bar: ProgressBar = $HUD/Root/TopBar/PlayerCard/VBox/SPBar
-@onready var _player_status_label: Label = $HUD/Root/TopBar/PlayerCard/VBox/StatusLabel
+@onready var _party_cards_box: HBoxContainer = $HUD/Root/TopBar/PartyCards
+@onready var _player_card_template: PanelContainer = $HUD/Root/TopBar/PartyCards/PlayerCard
 
 @onready var _enemy_name_label: Label = $HUD/Root/TopBar/EnemyCard/VBox/NameLabel
 @onready var _enemy_hp_bar: ProgressBar = $HUD/Root/TopBar/EnemyCard/VBox/HPBar
@@ -118,27 +155,37 @@ const CAMERA_BASE_POS: Vector2 = Vector2(240.0, 135.0)
 @onready var _result_detail_label: Label = $HUD/Root/ResultOverlay/VBox/DetailLabel
 @onready var _result_prompt_label: Label = $HUD/Root/ResultOverlay/VBox/PromptLabel
 
+@onready var _escape_panel: PanelContainer = $HUD/Root/EscapePanel
+@onready var _escape_prompt_label: Label = $HUD/Root/EscapePanel/VBox/PromptLabel
+@onready var _escape_mash_bar: ProgressBar = $HUD/Root/EscapePanel/VBox/MashBar
+@onready var _escape_timer_label: Label = $HUD/Root/EscapePanel/VBox/TimerLabel
+
+# Dynamic party state
+var _party_units: Array[PartyUnit] = []
+var _active_unit: PartyUnit = null
+var _target_unit: PartyUnit = null
+var _defender_unit: PartyUnit = null
+var _defender_anchor_pos: Vector2 = Vector2.ZERO
+
+# Shared procedural textures & styles
+var _shadow_texture: ImageTexture = null
+var _hammer_texture: ImageTexture = null
+var _target_arrow_texture: ImageTexture = null
+var _card_style_normal: StyleBoxFlat = null
+var _card_style_active: StyleBoxFlat = null
+var _card_style_ko: StyleBoxFlat = null
+
 # Battle runtime state
 var _state: BattleState = BattleState.BATTLE_START
 var _state_timer: float = 0.0
-var _turn_queue: Array[String] = ["player", "enemy"]
+var _turn_queue: Array[Dictionary] = []
 var _turn_index: int = 0
 var _enemy_move_cursor: int = 0
 
-var _player_max_hp: int = 50
-var _player_hp: int = 50
-var _player_max_sp: int = 20
-var _player_sp: int = 20
 var _enemy_hp: int = 75
-var _potions_left: int = 1
+var _potions_left: int = 2
 var _enemy_name: String = "Slime Sentinel"
 var _enemy_staggered: bool = false
-
-# Class-specific Defend stance state (persists until player's next turn)
-var _stance_active: bool = false
-var _active_stance_type: CharacterData.DefendStanceType = CharacterData.DefendStanceType.REFLEX_BOOST
-var _empower_next_active: bool = false
-var _ally_cover_ready: bool = false
 
 # Menu state
 var _menu_page: MenuPage = MenuPage.ROOT
@@ -155,7 +202,7 @@ var _timed_press_offset: float = 999.0
 var _timed_press_too_early: bool = false
 var _charge_elapsed: float = 0.0
 var _pending_hammer_rating: String = "miss"
-var _offense_start_pos: Vector2 = PLAYER_HOME
+var _offense_start_pos: Vector2 = Vector2.ZERO
 var _offense_target_pos: Vector2 = ENEMY_HOME
 var _attack_had_excellent: bool = false
 
@@ -180,7 +227,6 @@ var _lockout_is_parry: bool = false
 
 # Visual feedback: hitstop, hit flashes, camera shake
 var _hitstop_timer: float = 0.0
-var _player_flash_timer: float = 0.0
 var _enemy_flash_timer: float = 0.0
 var _shake_intensity: float = 0.0
 var _shake_duration: float = 0.0
@@ -192,18 +238,22 @@ var _excellent_count: int = 0
 var _counter_count: int = 0
 var _rng := RandomNumberGenerator.new()
 
+# Active Escape mash state
+var _escape_required_presses: float = 10.0
+var _escape_progress: float = 0.0
+var _escape_time_left: float = 0.0
+var _escape_resolved: bool = false
+var _escape_succeeded: bool = false
+var _escape_exit_timer: float = 0.0
+
 
 func _ready() -> void:
 	_rng.randomize()
 	if combat_config == null:
 		combat_config = CombatConfig.new()
-	if active_character == null:
-		active_character = CharacterData.new()
+	if fallback_character == null:
+		fallback_character = CharacterData.new()
 
-	_player_max_hp = active_character.max_hp
-	_player_hp = _player_max_hp
-	_player_max_sp = active_character.max_sp
-	_player_sp = _player_max_sp
 	_enemy_hp = enemy_max_hp
 	_potions_left = starting_potions
 
@@ -214,20 +264,149 @@ func _ready() -> void:
 		enemy_max_hp = int(encounter["enemy_hp"])
 		_enemy_hp = enemy_max_hp
 
-	_setup_procedural_sprites()
+	_setup_shared_assets()
+	_spawn_party_from_gamestate()
+	_build_turn_queue()
 	_reset_actor_transforms()
-	_telegraph_panel.visible = false
-	_charge_bar_root.visible = false
-	_player_hammer.visible = false
-	_player_lockout_label.visible = false
-	_player_target_arrow.visible = false
-	_result_overlay.visible = false
 
-	_player_name_label.text = "%s [%s]" % [active_character.display_name, active_character.class_tag.capitalize()]
+	_telegraph_panel.visible = false
+	_result_overlay.visible = false
+	_escape_panel.visible = false
 	_enemy_name_label.text = _enemy_name
 	_update_status_ui()
 
 	_enter_state(BattleState.BATTLE_START)
+
+
+func _setup_shared_assets() -> void:
+	_shadow_texture = _create_shadow_texture()
+	_hammer_texture = _create_hammer_texture()
+	_target_arrow_texture = _create_target_arrow_texture()
+
+	_enemy_sprite.texture = _create_enemy_texture()
+	_enemy_shadow.texture = _shadow_texture
+
+	var base_style := _player_card_template.get_theme_stylebox("panel") as StyleBoxFlat
+	if base_style != null:
+		_card_style_normal = base_style.duplicate() as StyleBoxFlat
+		_card_style_active = base_style.duplicate() as StyleBoxFlat
+		_card_style_active.border_color = Color(1.0, 0.88, 0.32, 1.0)
+		_card_style_active.border_width_left = 2
+		_card_style_active.border_width_top = 2
+		_card_style_active.border_width_right = 2
+		_card_style_active.border_width_bottom = 2
+		_card_style_ko = base_style.duplicate() as StyleBoxFlat
+		_card_style_ko.border_color = Color(0.45, 0.30, 0.34, 0.75)
+		_card_style_ko.bg_color = Color(0.08, 0.06, 0.08, 0.85)
+
+
+func _spawn_party_from_gamestate() -> void:
+	_party_units.clear()
+	var party_data: Array[CharacterData] = []
+	for member: CharacterData in GameState.active_party:
+		if member != null and party_data.size() < GameState.max_active_party_size:
+			party_data.append(member)
+	if party_data.is_empty():
+		party_data.append(fallback_character)
+
+	var count: int = party_data.size()
+	for i: int in range(count):
+		var char_data: CharacterData = party_data[i]
+		var vitals: Dictionary = GameState.get_vitals(char_data)
+		var unit := PartyUnit.new()
+		unit.data = char_data
+		unit.index = i
+		unit.max_hp = char_data.max_hp
+		unit.hp = maxi(1, int(vitals.get("hp", char_data.max_hp)))
+		unit.max_sp = char_data.max_sp
+		unit.sp = clampi(int(vitals.get("sp", char_data.max_sp)), 0, char_data.max_sp)
+		unit.home_pos = solo_home_position if count == 1 else (party_lead_position + party_slot_offset * float(i))
+
+		# Actor node: reuse template for slot 0, duplicate for slots 1..N
+		var actor_node: Node2D
+		if i == 0:
+			actor_node = _player_actor_template
+		else:
+			actor_node = _player_actor_template.duplicate() as Node2D
+			actor_node.name = "PartyActor_%d" % i
+			_actors_root.add_child(actor_node)
+
+		unit.actor_root = actor_node
+		unit.shadow = actor_node.get_node("Shadow") as Sprite2D
+		unit.sprite = actor_node.get_node("Sprite") as Sprite2D
+		unit.hammer = actor_node.get_node("HammerSprite") as Sprite2D
+		unit.target_arrow = actor_node.get_node("TargetArrow") as Sprite2D
+		unit.lockout_label = actor_node.get_node("LockoutLabel") as Label
+		unit.charge_bar_root = actor_node.get_node("ChargeBarRoot") as Node2D
+		unit.charge_bar_fill = actor_node.get_node("ChargeBarRoot/FillRect") as ColorRect
+		unit.charge_bar_peak = actor_node.get_node("ChargeBarRoot/PeakMarker") as ColorRect
+		unit.charge_stage_label = actor_node.get_node("ChargeBarRoot/StageLabel") as Label
+
+		unit.sprite.texture = _create_character_texture(char_data)
+		unit.shadow.texture = _shadow_texture
+		unit.hammer.texture = _hammer_texture
+		unit.target_arrow.texture = _target_arrow_texture
+		unit.hammer.visible = false
+		unit.target_arrow.visible = false
+		unit.lockout_label.visible = false
+		unit.charge_bar_root.visible = false
+
+		# HUD card: reuse template for slot 0, duplicate for slots 1..N
+		var card_node: PanelContainer
+		if i == 0:
+			card_node = _player_card_template
+		else:
+			card_node = _player_card_template.duplicate() as PanelContainer
+			card_node.name = "PartyCard_%d" % i
+			_party_cards_box.add_child(card_node)
+
+		unit.card_panel = card_node
+		unit.name_label = card_node.get_node("VBox/NameLabel") as Label
+		unit.hp_bar = card_node.get_node("VBox/HPBar") as ProgressBar
+		unit.hp_label = card_node.get_node("VBox/HPLabel") as Label
+		unit.sp_bar = card_node.get_node("VBox/SPBar") as ProgressBar
+		unit.status_label = card_node.get_node("VBox/StatusLabel") as Label
+		unit.name_label.text = "%s [%s]" % [char_data.display_name, char_data.class_tag.capitalize()]
+		unit.name_label.add_theme_color_override("font_color", char_data.trim_color)
+
+		_party_units.append(unit)
+
+	_active_unit = _party_units[0]
+	_target_unit = _party_units[0]
+	_defender_unit = _party_units[0]
+
+
+func _build_turn_queue() -> void:
+	_turn_queue.clear()
+	for i: int in range(_party_units.size()):
+		_turn_queue.append({"side": "party", "unit_index": i})
+	_turn_queue.append({"side": "enemy", "unit_index": -1})
+	_turn_index = 0
+
+
+func _get_living_party_units() -> Array[PartyUnit]:
+	var living: Array[PartyUnit] = []
+	for unit: PartyUnit in _party_units:
+		if unit.is_alive():
+			living.append(unit)
+	return living
+
+
+func _has_agile_tree() -> bool:
+	return bool(FlagManager.get_flag("skilltree_agile", false))
+
+
+func _has_bulwark_tree() -> bool:
+	return bool(FlagManager.get_flag("skilltree_bulwark", false))
+
+
+func _get_effective_max_chain_hits(attack: AttackData) -> int:
+	if attack == null:
+		return 1
+	var hits: int = attack.max_chain_hits
+	if attack.command_type == AttackData.CommandType.TIMED_STRIKE and _has_agile_tree():
+		hits += combat_config.agile_bonus_chain_hits
+	return maxi(1, hits)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -247,6 +426,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if _state == BattleState.PLAYER_ACTION_EXEC:
 		_handle_offense_input(event)
+	elif _state == BattleState.ESCAPE_MASH:
+		_handle_escape_input(event)
 	elif _state == BattleState.ENEMY_TELEGRAPH or _state == BattleState.ENEMY_ATTACK_EXEC:
 		_handle_defense_input(event)
 
@@ -270,6 +451,8 @@ func _process(delta: float) -> void:
 			_idle_bob_actors(delta)
 		BattleState.PLAYER_ACTION_EXEC:
 			_process_player_action(delta)
+		BattleState.ESCAPE_MASH:
+			_process_escape_mash(delta)
 		BattleState.ENEMY_TELEGRAPH:
 			_process_defense_timers(delta)
 			_process_enemy_telegraph(delta)
@@ -295,27 +478,30 @@ func _enter_state(new_state: BattleState) -> void:
 		BattleState.BATTLE_START:
 			_menu_panel.visible = false
 			_banner_label.text = "BATTLE START! — %s appears!" % _enemy_name
-			_info_label.text = "[Z/Space] Confirm / Dodge / Guard   [X/Shift] Hammer / Parry   [Esc/C] Back"
+			var active_trees: Array[String] = GameState.get_active_skill_trees()
+			var tree_note: String = ""
+			if not active_trees.is_empty():
+				tree_note = "\nActive Skill Trees: %s" % ", ".join(PackedStringArray(active_trees))
+			_info_label.text = "[Z/Space] Confirm / Dodge / Guard   [X/Shift] Hammer / Parry   [Esc/C] Back%s" % tree_note
 		BattleState.TURN_QUEUE_NEXT:
 			_telegraph_panel.visible = false
-			_player_target_arrow.visible = false
-			_charge_bar_root.visible = false
-			_player_hammer.visible = false
+			_hide_all_unit_overlays()
 			_clear_defense_state()
 			_reset_actor_transforms()
 		BattleState.PLAYER_MENU:
-			# Turn-scoped Defend stances expire at the start of the hero's next turn.
-			# EMPOWER_NEXT stays active until the hero spends it on an attack/special.
-			_expire_turn_scoped_stances()
+			_expire_turn_scoped_stances(_active_unit)
 			_menu_panel.visible = true
 			_menu_page = MenuPage.ROOT
 			_menu_cursor = 0
 			_rebuild_menu_entries()
 			_update_status_ui()
-			_banner_label.text = "%s's TURN — Choose an action" % active_character.display_name.to_upper()
+			_banner_label.text = "%s's TURN — Choose an action" % _active_unit.data.display_name.to_upper()
 		BattleState.PLAYER_ACTION_EXEC:
 			_menu_panel.visible = false
 			_start_player_attack()
+		BattleState.ESCAPE_MASH:
+			_menu_panel.visible = false
+			_start_escape_mash()
 		BattleState.ENEMY_TELEGRAPH:
 			_menu_panel.visible = false
 			_start_enemy_telegraph()
@@ -323,15 +509,14 @@ func _enter_state(new_state: BattleState) -> void:
 			_start_enemy_lunge()
 		BattleState.RESOLVE_DAMAGE:
 			_telegraph_panel.visible = false
-			_player_target_arrow.visible = false
-			_charge_bar_root.visible = false
-			_player_hammer.visible = false
+			_hide_all_unit_overlays()
 			_update_status_ui()
 		BattleState.CHECK_VICTORY_OR_DEFEAT:
 			pass
 		BattleState.VICTORY:
 			_menu_panel.visible = false
 			_telegraph_panel.visible = false
+			_save_party_vitals_to_gamestate(true)
 			_banner_label.text = "VICTORY!"
 			_enemy_sprite.modulate = Color(0.4, 0.4, 0.4, 0.35)
 			_show_result_overlay(true)
@@ -339,24 +524,41 @@ func _enter_state(new_state: BattleState) -> void:
 			_menu_panel.visible = false
 			_telegraph_panel.visible = false
 			_banner_label.text = "DEFEAT..."
-			_player_sprite.modulate = Color(0.4, 0.4, 0.4, 0.4)
+			for unit: PartyUnit in _party_units:
+				unit.sprite.modulate = Color(0.4, 0.4, 0.4, 0.4)
 			_show_result_overlay(false)
 
 
+func _save_party_vitals_to_gamestate(clamp_ko_to_one: bool = true) -> void:
+	for unit: PartyUnit in _party_units:
+		if unit == null or unit.data == null:
+			continue
+		var saved_hp: int = maxi(1, unit.hp) if clamp_ko_to_one else maxi(0, unit.hp)
+		GameState.set_vitals(unit.data.character_id, saved_hp, maxi(0, unit.sp))
+
+
 func _advance_turn_queue() -> void:
-	var actor: String = _turn_queue[_turn_index]
-	_turn_index = (_turn_index + 1) % _turn_queue.size()
-	if actor == "player":
-		_enter_state(BattleState.PLAYER_MENU)
-	else:
-		_pick_next_enemy_move()
-		_enter_state(BattleState.ENEMY_TELEGRAPH)
+	if _turn_queue.is_empty():
+		return
+	for _attempt: int in range(_turn_queue.size()):
+		var entry: Dictionary = _turn_queue[_turn_index]
+		_turn_index = (_turn_index + 1) % _turn_queue.size()
+		if str(entry["side"]) == "party":
+			var idx: int = int(entry["unit_index"])
+			if idx >= 0 and idx < _party_units.size() and _party_units[idx].is_alive():
+				_active_unit = _party_units[idx]
+				_enter_state(BattleState.PLAYER_MENU)
+				return
+		else:
+			_pick_next_enemy_move()
+			_enter_state(BattleState.ENEMY_TELEGRAPH)
+			return
+	_enter_state(BattleState.DEFEAT)
 
 
 func _pick_next_enemy_move() -> void:
 	if enemy_moves.is_empty():
 		return
-	# Cycle through REGULAR and SPECIAL first so players experience both tiers immediately.
 	if _enemy_move_cursor < enemy_moves.size():
 		_active_enemy_move = enemy_moves[_enemy_move_cursor]
 		_enemy_move_cursor += 1
@@ -367,7 +569,7 @@ func _pick_next_enemy_move() -> void:
 func _check_battle_outcome() -> void:
 	if _enemy_hp <= 0:
 		_enter_state(BattleState.VICTORY)
-	elif _player_hp <= 0:
+	elif _get_living_party_units().is_empty():
 		_enter_state(BattleState.DEFEAT)
 	else:
 		_enter_state(BattleState.TURN_QUEUE_NEXT)
@@ -385,23 +587,28 @@ func _get_regular_attacks() -> Array[AttackData]:
 	return result
 
 
-func _get_class_specials() -> Array[AttackData]:
+func _get_class_specials(unit: PartyUnit) -> Array[AttackData]:
 	var result: Array[AttackData] = []
+	if unit == null or unit.data == null:
+		return result
 	for attack: AttackData in player_attacks:
 		if attack == null or attack.category != AttackData.AttackCategory.CLASS_SPECIAL:
 			continue
-		if attack.required_class_tag == "" or attack.required_class_tag == active_character.class_tag:
+		if attack.required_class_tag == "" or attack.required_class_tag == unit.data.class_tag:
 			result.append(attack)
 	return result
 
 
 func _rebuild_menu_entries() -> void:
 	_menu_entries.clear()
+	if _active_unit == null:
+		return
+
 	match _menu_page:
 		MenuPage.ROOT:
-			_menu_title_label.text = "COMMAND"
+			_menu_title_label.text = "%s — COMMAND" % _active_unit.data.display_name.to_upper()
 			var regular_moves: Array[AttackData] = _get_regular_attacks()
-			var special_moves: Array[AttackData] = _get_class_specials()
+			var special_moves: Array[AttackData] = _get_class_specials(_active_unit)
 			_menu_entries.append({
 				"label": "Attack",
 				"kind": "open_attacks",
@@ -411,37 +618,46 @@ func _rebuild_menu_entries() -> void:
 			_menu_entries.append({
 				"label": "Special",
 				"kind": "open_specials",
-				"hint": "%s Class Specials (uses SP)." % active_character.class_tag.capitalize(),
+				"hint": "%s Class Specials (uses SP)." % _active_unit.data.class_tag.capitalize(),
 				"enabled": not special_moves.is_empty(),
 			})
 			_menu_entries.append({
-				"label": "Defend: %s" % active_character.defend_stance_label,
+				"label": "Defend: %s" % _active_unit.data.defend_stance_label,
 				"kind": "defend_stance",
-				"hint": _get_stance_description(active_character.defend_stance),
+				"hint": _get_stance_description(_active_unit.data),
 				"enabled": true,
 			})
 			_menu_entries.append({
 				"label": "Item",
 				"kind": "open_items",
-				"hint": "Use a consumable item from your pack.",
+				"hint": "Use a consumable item from your shared pack.",
 				"enabled": true,
+			})
+			var escape_allowed: bool = GameState.can_escape
+			_menu_entries.append({
+				"label": "Escape" if escape_allowed else "Escape [LOCKED]",
+				"kind": "escape",
+				"hint": "Mash [Z/Space] to flee! (Streak: %d)" % GameState.consecutive_escapes if escape_allowed else "CAN'T ESCAPE! Stand and fight!",
+				"enabled": escape_allowed,
 			})
 
 		MenuPage.ATTACK_LIST:
 			_menu_title_label.text = "ATTACK (REGULAR)"
 			for attack: AttackData in _get_regular_attacks():
+				var max_hits: int = _get_effective_max_chain_hits(attack)
+				var chain_note: String = " [Agile: %d-Hit Chain]" % max_hits if (attack.command_type == AttackData.CommandType.TIMED_STRIKE and _has_agile_tree()) else ""
 				_menu_entries.append({
 					"label": "%s (Pow %d)" % [attack.move_name, attack.base_power],
 					"kind": "attack",
 					"attack": attack,
-					"hint": attack.prompt_hint,
+					"hint": attack.prompt_hint + chain_note,
 					"enabled": true,
 				})
 
 		MenuPage.SPECIAL_LIST:
-			_menu_title_label.text = "SPECIAL (%s)" % active_character.class_tag.to_upper()
-			for attack: AttackData in _get_class_specials():
-				var enough_sp: bool = _player_sp >= attack.sp_cost
+			_menu_title_label.text = "SPECIAL (%s)" % _active_unit.data.class_tag.to_upper()
+			for attack: AttackData in _get_class_specials(_active_unit):
+				var enough_sp: bool = _active_unit.sp >= attack.sp_cost
 				var hint_suffix: String = "" if enough_sp else " [Not enough SP!]"
 				_menu_entries.append({
 					"label": "%s (%d SP | Pow %d)" % [attack.move_name, attack.sp_cost, attack.base_power],
@@ -457,7 +673,7 @@ func _rebuild_menu_entries() -> void:
 			_menu_entries.append({
 				"label": "Heal Potion (x%d)" % _potions_left,
 				"kind": "heal_potion",
-				"hint": "Restores %d HP. %s" % [potion_heal_amount, "" if can_heal else "(Empty!)"],
+				"hint": "Restores %d HP to %s. %s" % [potion_heal_amount, _active_unit.data.display_name, "" if can_heal else "(Empty!)"],
 				"enabled": can_heal,
 			})
 
@@ -514,14 +730,18 @@ func _handle_menu_input(event: InputEvent) -> void:
 
 
 func _confirm_menu_selection() -> void:
-	if _menu_entries.is_empty():
+	if _menu_entries.is_empty() or _active_unit == null:
 		return
 	var entry: Dictionary = _menu_entries[_menu_cursor]
+	var kind: String = str(entry["kind"])
 	if not bool(entry.get("enabled", true)):
-		_spawn_floating_text(_player_actor.position + Vector2(0, -36), "UNAVAILABLE!", Color(0.90, 0.52, 0.52, 1.0), 8)
+		if kind == "escape":
+			_banner_label.text = "CAN'T ESCAPE!"
+			_spawn_floating_text(_active_unit.actor_root.position + Vector2(0, -36), "CAN'T ESCAPE!", Color(1.0, 0.45, 0.45, 1.0), 9)
+		else:
+			_spawn_floating_text(_active_unit.actor_root.position + Vector2(0, -36), "UNAVAILABLE!", Color(0.90, 0.52, 0.52, 1.0), 8)
 		return
 
-	var kind: String = str(entry["kind"])
 	match kind:
 		"open_attacks":
 			_menu_page = MenuPage.ATTACK_LIST
@@ -540,105 +760,225 @@ func _confirm_menu_selection() -> void:
 		"attack":
 			_active_attack = entry["attack"] as AttackData
 			if _active_attack != null and _active_attack.sp_cost > 0:
-				_player_sp = maxi(0, _player_sp - _active_attack.sp_cost)
+				_active_unit.sp = maxi(0, _active_unit.sp - _active_attack.sp_cost)
 				_update_status_ui()
 			_enter_state(BattleState.PLAYER_ACTION_EXEC)
 		"heal_potion":
 			_use_heal_potion()
+		"escape":
+			if not GameState.can_escape:
+				_banner_label.text = "CAN'T ESCAPE!"
+				_spawn_floating_text(_active_unit.actor_root.position + Vector2(0, -36), "CAN'T ESCAPE!", Color(1.0, 0.45, 0.45, 1.0), 9)
+			else:
+				_enter_state(BattleState.ESCAPE_MASH)
 
 
 func _execute_defend_stance() -> void:
+	if _active_unit == null:
+		return
 	_menu_panel.visible = false
-	_stance_active = true
-	_active_stance_type = active_character.defend_stance
+	_active_unit.stance_active = true
+	_active_unit.active_stance_type = _active_unit.data.defend_stance
+	var pos: Vector2 = _active_unit.actor_root.position
 
-	match active_character.defend_stance:
+	match _active_unit.data.defend_stance:
 		CharacterData.DefendStanceType.REFLEX_BOOST:
 			var bonus_ms: int = roundi(combat_config.reflex_boost_window_bonus * 1000.0)
-			_banner_label.text = "%s enters %s!" % [active_character.display_name, active_character.defend_stance_label]
-			_spawn_floating_text(_player_actor.position + Vector2(0, -48), "FOCUS STANCE!", Color(0.45, 0.94, 1.0, 1.0), 10)
-			_spawn_floating_text(_player_actor.position + Vector2(0, -32), "+%dms DEFENSE" % bonus_ms, Color(1.0, 0.90, 0.35, 1.0), 8)
+			_banner_label.text = "%s enters %s!" % [_active_unit.data.display_name, _active_unit.data.defend_stance_label]
+			_spawn_floating_text(pos + Vector2(0, -48), "FOCUS STANCE!", Color(0.45, 0.94, 1.0, 1.0), 10)
+			_spawn_floating_text(pos + Vector2(0, -32), "+%dms DEFENSE" % bonus_ms, Color(1.0, 0.90, 0.35, 1.0), 8)
 		CharacterData.DefendStanceType.SP_BATTERY:
-			var before_sp: int = _player_sp
-			_player_sp = mini(_player_max_sp, _player_sp + combat_config.sp_battery_regen_amount)
-			var gained: int = _player_sp - before_sp
+			var before_sp: int = _active_unit.sp
+			_active_unit.sp = mini(_active_unit.max_sp, _active_unit.sp + combat_config.sp_battery_regen_amount)
+			var gained: int = _active_unit.sp - before_sp
 			var dr_pct: int = roundi((1.0 - combat_config.sp_battery_damage_scale) * 100.0)
-			_banner_label.text = "%s channels SP Battery! (+%d SP, -%d%% dmg)" % [active_character.display_name, gained, dr_pct]
-			_spawn_floating_text(_player_actor.position + Vector2(0, -48), "SP BATTERY!", Color(0.42, 0.78, 1.0, 1.0), 10)
-			_spawn_floating_text(_player_actor.position + Vector2(0, -32), "+%d SP" % gained, Color(0.55, 0.92, 1.0, 1.0), 9)
+			_banner_label.text = "%s channels SP Battery! (+%d SP, -%d%% dmg)" % [_active_unit.data.display_name, gained, dr_pct]
+			_spawn_floating_text(pos + Vector2(0, -48), "SP BATTERY!", Color(0.42, 0.78, 1.0, 1.0), 10)
+			_spawn_floating_text(pos + Vector2(0, -32), "+%d SP" % gained, Color(0.55, 0.92, 1.0, 1.0), 9)
 		CharacterData.DefendStanceType.EMPOWER_NEXT:
-			_empower_next_active = true
-			_banner_label.text = "%s charges momentum! Next attack %.2fx!" % [active_character.display_name, combat_config.empower_next_damage_mult]
-			_spawn_floating_text(_player_actor.position + Vector2(0, -48), "EMPOWERED!", Color(1.0, 0.64, 0.24, 1.0), 10)
-			_spawn_floating_text(_player_actor.position + Vector2(0, -32), "NEXT %.2fx" % combat_config.empower_next_damage_mult, Color(1.0, 0.88, 0.42, 1.0), 8)
+			_active_unit.empower_next_active = true
+			_banner_label.text = "%s charges momentum! Next attack %.2fx!" % [_active_unit.data.display_name, combat_config.empower_next_damage_mult]
+			_spawn_floating_text(pos + Vector2(0, -48), "EMPOWERED!", Color(1.0, 0.64, 0.24, 1.0), 10)
+			_spawn_floating_text(pos + Vector2(0, -32), "NEXT %.2fx" % combat_config.empower_next_damage_mult, Color(1.0, 0.88, 0.42, 1.0), 8)
 		CharacterData.DefendStanceType.ALLY_COVER:
-			_ally_cover_ready = true
-			_banner_label.text = "%s raises Ally Cover! (Ready to intercept + guard boost)" % active_character.display_name
-			_spawn_floating_text(_player_actor.position + Vector2(0, -48), "ALLY COVER!", Color(0.55, 0.95, 0.65, 1.0), 10)
+			_active_unit.ally_cover_ready = true
+			_banner_label.text = "%s raises Ally Cover! (Ready to intercept + guard boost)" % _active_unit.data.display_name
+			_spawn_floating_text(pos + Vector2(0, -48), "ALLY COVER!", Color(0.55, 0.95, 0.65, 1.0), 10)
 
-	_apply_stance_tint()
+	_apply_stance_tint(_active_unit)
 	_update_status_ui()
 	_enter_state(BattleState.RESOLVE_DAMAGE)
 
 
-func _expire_turn_scoped_stances() -> void:
-	if not _stance_active:
+func _expire_turn_scoped_stances(unit: PartyUnit) -> void:
+	if unit == null or not unit.stance_active:
 		return
-	if _active_stance_type != CharacterData.DefendStanceType.EMPOWER_NEXT:
-		_stance_active = false
-		_ally_cover_ready = false
-	elif not _empower_next_active:
-		_stance_active = false
+	if unit.active_stance_type != CharacterData.DefendStanceType.EMPOWER_NEXT:
+		unit.stance_active = false
+		unit.ally_cover_ready = false
+	elif not unit.empower_next_active:
+		unit.stance_active = false
 
 
-func _get_stance_description(stance: CharacterData.DefendStanceType) -> String:
-	match stance:
+func _get_stance_description(char_data: CharacterData) -> String:
+	match char_data.defend_stance:
 		CharacterData.DefendStanceType.REFLEX_BOOST:
 			var bonus_ms: int = roundi(combat_config.reflex_boost_window_bonus * 1000.0)
-			return "%s — Widens Dodge, Guard & Parry windows by +%dms until your next turn." % [active_character.defend_stance_label, bonus_ms]
+			return "%s — Widens Dodge, Guard & Parry windows by +%dms until next turn." % [char_data.defend_stance_label, bonus_ms]
 		CharacterData.DefendStanceType.SP_BATTERY:
 			var dr_pct: int = roundi((1.0 - combat_config.sp_battery_damage_scale) * 100.0)
-			return "%s — Restores +%d SP and reduces incoming damage by %d%% until next turn." % [active_character.defend_stance_label, combat_config.sp_battery_regen_amount, dr_pct]
+			return "%s — Restores +%d SP and reduces incoming damage by %d%% until next turn." % [char_data.defend_stance_label, combat_config.sp_battery_regen_amount, dr_pct]
 		CharacterData.DefendStanceType.EMPOWER_NEXT:
-			return "%s — Next Attack or Special deals %.2fx damage with a wider Excellent window." % [active_character.defend_stance_label, combat_config.empower_next_damage_mult]
+			return "%s — Next Attack or Special deals %.2fx damage with a wider Excellent window." % [char_data.defend_stance_label, combat_config.empower_next_damage_mult]
 		CharacterData.DefendStanceType.ALLY_COVER:
 			var cover_pct: int = roundi((1.0 - combat_config.ally_cover_damage_scale) * 100.0)
-			return "%s — Intercepts incoming hits for allies and grants +%d%% bonus guard reduction." % [active_character.defend_stance_label, cover_pct]
+			return "%s — Intercepts incoming hits for allies and grants +%d%% bonus guard reduction." % [char_data.defend_stance_label, cover_pct]
 		_:
-			return active_character.defend_stance_label
+			return char_data.defend_stance_label
 
 
-func _get_active_stance_badge() -> String:
-	if _empower_next_active:
-		return "EMPOWERED (NEXT %.2fx)" % combat_config.empower_next_damage_mult
-	if not _stance_active:
+func _get_active_stance_badge(unit: PartyUnit) -> String:
+	if unit == null:
 		return ""
-	match _active_stance_type:
+	if not unit.is_alive():
+		return "KO"
+	if unit.empower_next_active:
+		return "EMPOWERED (%.2fx)" % combat_config.empower_next_damage_mult
+	if not unit.stance_active:
+		return ""
+	match unit.active_stance_type:
 		CharacterData.DefendStanceType.REFLEX_BOOST:
-			return "FOCUS STANCE (+%dms)" % roundi(combat_config.reflex_boost_window_bonus * 1000.0)
+			return "FOCUS (+%dms)" % roundi(combat_config.reflex_boost_window_bonus * 1000.0)
 		CharacterData.DefendStanceType.SP_BATTERY:
-			return "SP BATTERY (-%d%% DMG)" % roundi((1.0 - combat_config.sp_battery_damage_scale) * 100.0)
+			return "SP BATTERY (-%d%%)" % roundi((1.0 - combat_config.sp_battery_damage_scale) * 100.0)
 		CharacterData.DefendStanceType.ALLY_COVER:
-			return "ALLY COVER (GUARD+)"
+			return "ALLY COVER"
 		_:
 			return ""
 
 
-func _apply_stance_tint() -> void:
-	if _stance_active or _empower_next_active:
-		_player_sprite.modulate = Color(0.90, 1.08, 1.22, 1.0)
+func _apply_stance_tint(unit: PartyUnit) -> void:
+	if unit == null:
+		return
+	if not unit.is_alive():
+		unit.sprite.modulate = Color(0.4, 0.4, 0.4, 0.45)
+	elif unit.stance_active or unit.empower_next_active:
+		unit.sprite.modulate = Color(0.90, 1.08, 1.22, 1.0)
 	else:
-		_player_sprite.modulate = Color.WHITE
+		unit.sprite.modulate = Color.WHITE
 
 
 func _use_heal_potion() -> void:
+	if _active_unit == null:
+		return
 	_potions_left = maxi(0, _potions_left - 1)
-	var before: int = _player_hp
-	_player_hp = mini(_player_max_hp, _player_hp + potion_heal_amount)
-	var healed: int = _player_hp - before
+	var before: int = _active_unit.hp
+	_active_unit.hp = mini(_active_unit.max_hp, _active_unit.hp + potion_heal_amount)
+	var healed: int = _active_unit.hp - before
 	_menu_panel.visible = false
-	_banner_label.text = "Used Heal Potion! Restored %d HP." % healed
-	_spawn_floating_text(_player_actor.position + Vector2(0, -38), "+%d HP" % healed, Color(0.40, 1.0, 0.58, 1.0), 10)
+	_banner_label.text = "%s used Heal Potion! Restored %d HP." % [_active_unit.data.display_name, healed]
+	_spawn_floating_text(_active_unit.actor_root.position + Vector2(0, -38), "+%d HP" % healed, Color(0.40, 1.0, 0.58, 1.0), 10)
+	_enter_state(BattleState.RESOLVE_DAMAGE)
+
+
+# ==============================================================================
+# ACTIVE ESCAPE MASH SEQUENCE
+# ==============================================================================
+
+func _start_escape_mash() -> void:
+	var timing_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
+	_escape_required_presses = maxf(
+		1.0,
+		combat_config.escape_base_presses
+		* (1.0 + float(GameState.consecutive_escapes) * combat_config.escape_streak_mult_step)
+		* maxf(0.1, GameState.encounter_escape_multiplier)
+		/ timing_scale
+	)
+	_escape_progress = 0.0
+	_escape_time_left = maxf(0.1, combat_config.escape_duration)
+	_escape_resolved = false
+	_escape_succeeded = false
+	_escape_exit_timer = 0.0
+
+	_escape_panel.visible = true
+	_escape_prompt_label.text = "MASH [Z/SPACE] TO ESCAPE!"
+	_escape_mash_bar.max_value = _escape_required_presses
+	_escape_mash_bar.value = 0.0
+	_escape_timer_label.text = "Time: %.1fs   (0 / %d)" % [_escape_time_left, ceili(_escape_required_presses)]
+
+	_banner_label.text = "FLEEING — MASH [Z / SPACE] TO ESCAPE!"
+	_info_label.text = "Mash [Z / Space] before the timer hits 0! (Escape Streak: %d)" % GameState.consecutive_escapes
+
+	for unit: PartyUnit in _party_units:
+		if unit.is_alive():
+			unit.sprite.flip_h = true
+
+
+func _handle_escape_input(event: InputEvent) -> void:
+	if _escape_resolved:
+		return
+	if event.is_action_pressed("combat_action_a"):
+		get_viewport().set_input_as_handled()
+		_escape_progress = minf(_escape_required_presses, _escape_progress + 1.0)
+		_escape_mash_bar.value = _escape_progress
+		if _escape_progress >= _escape_required_presses:
+			_on_escape_succeeded()
+
+
+func _process_escape_mash(delta: float) -> void:
+	if _escape_resolved:
+		if _escape_succeeded:
+			_escape_exit_timer += delta
+			var dur: float = maxf(0.05, combat_config.resolve_damage_delay)
+			var u: float = clampf(_escape_exit_timer / dur, 0.0, 1.0)
+			for unit: PartyUnit in _party_units:
+				if unit.is_alive():
+					unit.actor_root.position = unit.home_pos + Vector2(-180.0 * u, 0.0)
+					unit.sprite.position = Vector2(0.0, -22.0 - absf(sin(_escape_exit_timer * 24.0)) * 5.0)
+			if _escape_exit_timer >= dur:
+				_escape_panel.visible = false
+				GameState.end_battle("escaped")
+		return
+
+	_escape_time_left = maxf(0.0, _escape_time_left - delta)
+	_escape_progress = maxf(0.0, _escape_progress - combat_config.escape_bar_decay_rate * delta)
+	_escape_mash_bar.value = _escape_progress
+	_escape_timer_label.text = "Time: %.1fs   (%.1f / %.1f)" % [_escape_time_left, _escape_progress, _escape_required_presses]
+
+	var run_bob: float = absf(sin((combat_config.escape_duration - _escape_time_left) * 20.0)) * 4.0
+	for unit: PartyUnit in _party_units:
+		if unit.is_alive():
+			unit.sprite.position = Vector2(0.0, -22.0 - run_bob)
+
+	if _escape_time_left <= 0.0:
+		_on_escape_failed()
+
+
+func _on_escape_succeeded() -> void:
+	_escape_resolved = true
+	_escape_succeeded = true
+	_escape_exit_timer = 0.0
+	_save_party_vitals_to_gamestate(true)
+	GameState.record_escape_success()
+	_escape_prompt_label.text = "ESCAPED!"
+	_escape_timer_label.text = "Escape Streak: %d" % GameState.consecutive_escapes
+	_banner_label.text = "ESCAPED!"
+	if _active_unit != null:
+		_spawn_floating_text(_active_unit.actor_root.position + Vector2(0, -48), "ESCAPED!", Color(0.45, 1.0, 0.72, 1.0), 11)
+
+
+func _on_escape_failed() -> void:
+	_escape_resolved = true
+	_escape_succeeded = false
+	_escape_panel.visible = false
+	for unit: PartyUnit in _party_units:
+		unit.sprite.flip_h = false
+		unit.sprite.position = Vector2(0.0, -22.0)
+	if _active_unit != null:
+		_banner_label.text = "ESCAPE FAILED! %s's turn ends!" % _active_unit.data.display_name
+		_spawn_floating_text(_active_unit.actor_root.position + Vector2(0, -48), "ESCAPE FAILED!", Color(1.0, 0.44, 0.42, 1.0), 10)
+	else:
+		_banner_label.text = "ESCAPE FAILED!"
 	_enter_state(BattleState.RESOLVE_DAMAGE)
 
 
@@ -650,7 +990,7 @@ func _get_offense_excellent_window() -> float:
 	if _active_attack == null:
 		return 0.0
 	var timing_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
-	var empower_bonus: float = combat_config.empower_next_window_bonus if _empower_next_active else 0.0
+	var empower_bonus: float = combat_config.empower_next_window_bonus if (_active_unit != null and _active_unit.empower_next_active) else 0.0
 	return _active_attack.excellent_window * timing_scale + empower_bonus
 
 
@@ -662,7 +1002,7 @@ func _get_offense_good_window() -> float:
 
 
 func _start_player_attack() -> void:
-	if _active_attack == null:
+	if _active_attack == null or _active_unit == null:
 		_enter_state(BattleState.RESOLVE_DAMAGE)
 		return
 
@@ -674,20 +1014,21 @@ func _start_player_attack() -> void:
 	_charge_elapsed = 0.0
 	_pending_hammer_rating = "miss"
 	_attack_had_excellent = false
-	_offense_start_pos = PLAYER_HOME
+	_offense_start_pos = _active_unit.home_pos
 
-	_banner_label.text = "%s — %s" % [_active_attack.move_name.to_upper(), _active_attack.prompt_hint]
+	_banner_label.text = "%s: %s — %s" % [_active_unit.data.display_name, _active_attack.move_name.to_upper(), _active_attack.prompt_hint]
 
 	match _active_attack.command_type:
 		AttackData.CommandType.TIMED_STRIKE:
 			_offense_phase = OffensePhase.APPROACH
 			_offense_target_pos = ENEMY_HOME + Vector2(-6.0, -30.0)
-			_info_label.text = "TIMED STRIKE: Press [Z / Space] right as you land on the enemy!"
+			var max_hits: int = _get_effective_max_chain_hits(_active_attack)
+			_info_label.text = "TIMED STRIKE (Max %d hits): Press [Z / Space] right on impact!" % max_hits
 		AttackData.CommandType.CHARGE_RELEASE:
 			_offense_phase = OffensePhase.APPROACH
 			_offense_target_pos = ENEMY_HOME + Vector2(-42.0, 0.0)
-			_player_hammer.visible = true
-			_player_hammer.rotation = -0.3
+			_active_unit.hammer.visible = true
+			_active_unit.hammer.rotation = -0.3
 			_info_label.text = "CHARGE & RELEASE: Hold [X / Shift] and release during the golden PEAK!"
 		_:
 			_offense_phase = OffensePhase.APPROACH
@@ -695,7 +1036,7 @@ func _start_player_attack() -> void:
 
 
 func _handle_offense_input(event: InputEvent) -> void:
-	if _active_attack == null:
+	if _active_attack == null or _active_unit == null:
 		return
 
 	if _active_attack.command_type == AttackData.CommandType.TIMED_STRIKE:
@@ -714,7 +1055,7 @@ func _handle_offense_input(event: InputEvent) -> void:
 				_timed_press_offset = -time_to_impact
 			else:
 				_timed_press_too_early = true
-				_spawn_floating_text(_player_actor.position + Vector2(0, -40), "EARLY", Color(0.82, 0.62, 0.52, 1.0), 8, 22.0)
+				_spawn_floating_text(_active_unit.actor_root.position + Vector2(0, -40), "EARLY", Color(0.82, 0.62, 0.52, 1.0), 8, 22.0)
 		elif _offense_phase == OffensePhase.IMPACT_GRACE:
 			_timed_press_recorded = true
 			_timed_press_offset = _offense_timer
@@ -727,7 +1068,7 @@ func _handle_offense_input(event: InputEvent) -> void:
 
 
 func _process_player_action(delta: float) -> void:
-	if _active_attack == null:
+	if _active_attack == null or _active_unit == null:
 		_enter_state(BattleState.RESOLVE_DAMAGE)
 		return
 
@@ -749,15 +1090,15 @@ func _process_timed_strike(delta: float) -> void:
 			var u: float = clampf(_offense_timer / dur, 0.0, 1.0)
 			var ground_pos: Vector2 = _offense_start_pos.lerp(ENEMY_HOME + Vector2(-4.0, 0.0), u)
 			var arc_y: float = -66.0 * 4.0 * u * (1.0 - u) - 26.0 * u
-			_player_actor.position = ground_pos
-			_player_sprite.position = Vector2(0.0, -22.0 + arc_y)
-			_update_player_shadow(absf(arc_y))
+			_active_unit.actor_root.position = ground_pos
+			_active_unit.sprite.position = Vector2(0.0, -22.0 + arc_y)
+			_update_unit_shadow(_active_unit, absf(arc_y))
 
 			var remaining: float = dur - _offense_timer
 			if remaining <= eff_good and remaining > 0.0:
-				_player_sprite.modulate = Color(1.25, 1.25, 0.85, 1.0)
+				_active_unit.sprite.modulate = Color(1.25, 1.25, 0.85, 1.0)
 			else:
-				_player_sprite.modulate = Color.WHITE
+				_active_unit.sprite.modulate = Color.WHITE
 
 			if _offense_timer >= dur:
 				if _timed_press_recorded or _timed_press_too_early:
@@ -765,7 +1106,7 @@ func _process_timed_strike(delta: float) -> void:
 				else:
 					_offense_phase = OffensePhase.IMPACT_GRACE
 					_offense_timer = 0.0
-					_player_sprite.scale = Vector2(2.2, 1.75)
+					_active_unit.sprite.scale = Vector2(2.2, 1.75)
 
 		OffensePhase.IMPACT_GRACE:
 			_offense_timer += delta
@@ -777,16 +1118,16 @@ func _process_timed_strike(delta: float) -> void:
 			var dur: float = maxf(0.05, _active_attack.bounce_duration)
 			var u: float = clampf(_offense_timer / dur, 0.0, 1.0)
 			var arc_y: float = -26.0 - 54.0 * 4.0 * u * (1.0 - u)
-			_player_actor.position = ENEMY_HOME + Vector2(-4.0, 0.0)
-			_player_sprite.position = Vector2(0.0, -22.0 + arc_y)
-			_player_sprite.scale = Vector2(2.0, 2.0)
-			_update_player_shadow(absf(arc_y))
+			_active_unit.actor_root.position = ENEMY_HOME + Vector2(-4.0, 0.0)
+			_active_unit.sprite.position = Vector2(0.0, -22.0 + arc_y)
+			_active_unit.sprite.scale = Vector2(2.0, 2.0)
+			_update_unit_shadow(_active_unit, absf(arc_y))
 
 			var remaining: float = dur - _offense_timer
 			if remaining <= eff_good and remaining > 0.0:
-				_player_sprite.modulate = Color(1.25, 1.25, 0.85, 1.0)
+				_active_unit.sprite.modulate = Color(1.25, 1.25, 0.85, 1.0)
 			else:
-				_player_sprite.modulate = Color.WHITE
+				_active_unit.sprite.modulate = Color.WHITE
 
 			if _offense_timer >= dur:
 				if _timed_press_recorded or _timed_press_too_early:
@@ -794,25 +1135,25 @@ func _process_timed_strike(delta: float) -> void:
 				else:
 					_offense_phase = OffensePhase.IMPACT_GRACE
 					_offense_timer = 0.0
-					_player_sprite.scale = Vector2(2.2, 1.75)
+					_active_unit.sprite.scale = Vector2(2.2, 1.75)
 
 		OffensePhase.RETURN:
 			_offense_timer += delta
 			var dur: float = combat_config.player_return_duration
 			var u: float = clampf(_offense_timer / dur, 0.0, 1.0)
-			_player_actor.position = _offense_start_pos.lerp(PLAYER_HOME, u)
+			_active_unit.actor_root.position = _offense_start_pos.lerp(_active_unit.home_pos, u)
 			var arc_y: float = -28.0 * 4.0 * u * (1.0 - u)
-			_player_sprite.position = Vector2(0.0, -22.0 + arc_y)
-			_player_sprite.scale = Vector2(2.0, 2.0)
-			_player_sprite.modulate = Color.WHITE
-			_update_player_shadow(absf(arc_y))
+			_active_unit.sprite.position = Vector2(0.0, -22.0 + arc_y)
+			_active_unit.sprite.scale = Vector2(2.0, 2.0)
+			_active_unit.sprite.modulate = Color.WHITE
+			_update_unit_shadow(_active_unit, absf(arc_y))
 			if _offense_timer >= dur:
 				_finish_player_attack_turn()
 
 
 func _resolve_timed_strike_hit() -> void:
-	_player_sprite.scale = Vector2(2.0, 2.0)
-	_player_sprite.modulate = Color.WHITE
+	_active_unit.sprite.scale = Vector2(2.0, 2.0)
+	_active_unit.sprite.modulate = Color.WHITE
 
 	var eff_excellent: float = _get_offense_excellent_window()
 	var eff_good: float = _get_offense_good_window()
@@ -847,25 +1188,26 @@ func _resolve_timed_strike_hit() -> void:
 	if hitstop > 0.0:
 		_hitstop_timer = hitstop
 
-	if is_excellent and _current_chain_hit < _active_attack.max_chain_hits and _enemy_hp > 0:
+	var max_chain: int = _get_effective_max_chain_hits(_active_attack)
+	if is_excellent and _current_chain_hit < max_chain and _enemy_hp > 0:
 		_current_chain_hit += 1
 		_timed_press_recorded = false
 		_timed_press_offset = 999.0
 		_timed_press_too_early = false
 		_offense_phase = OffensePhase.BOUNCE
 		_offense_timer = 0.0
-		_banner_label.text = "BOUNCE CHAIN (%d/%d)! Press [Z / Space] on impact!" % [_current_chain_hit, _active_attack.max_chain_hits]
+		_banner_label.text = "BOUNCE CHAIN (%d/%d)! Press [Z / Space] on impact!" % [_current_chain_hit, max_chain]
 	else:
 		_offense_phase = OffensePhase.RETURN
 		_offense_timer = 0.0
-		_offense_start_pos = _player_actor.position
+		_offense_start_pos = _active_unit.actor_root.position
 
 
 func _get_effective_charge_peak_duration() -> float:
 	if _active_attack == null:
 		return 0.0
 	var timing_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
-	var empower_bonus: float = combat_config.empower_next_window_bonus if _empower_next_active else 0.0
+	var empower_bonus: float = combat_config.empower_next_window_bonus if (_active_unit != null and _active_unit.empower_next_active) else 0.0
 	return _active_attack.charge_peak_duration * timing_scale + empower_bonus
 
 
@@ -875,7 +1217,7 @@ func _process_charge_release(delta: float) -> void:
 			_offense_timer += delta
 			var dur: float = maxf(0.05, _active_attack.approach_duration)
 			var u: float = clampf(_offense_timer / dur, 0.0, 1.0)
-			_player_actor.position = _offense_start_pos.lerp(_offense_target_pos, u)
+			_active_unit.actor_root.position = _offense_start_pos.lerp(_offense_target_pos, u)
 			if _offense_timer >= dur:
 				_offense_timer = 0.0
 				_charge_elapsed = 0.0
@@ -884,7 +1226,7 @@ func _process_charge_release(delta: float) -> void:
 					_offense_phase = OffensePhase.CHARGING
 				else:
 					_offense_phase = OffensePhase.WAIT_CHARGE_HOLD
-					_charge_stage_label.text = "HOLD [X/Shift]!"
+					_active_unit.charge_stage_label.text = "HOLD [X/Shift]!"
 
 		OffensePhase.WAIT_CHARGE_HOLD:
 			_offense_timer += delta
@@ -905,25 +1247,25 @@ func _process_charge_release(delta: float) -> void:
 
 			if _charge_elapsed < low_end:
 				var t: float = _charge_elapsed / maxf(0.01, low_end)
-				_player_sprite.scale = Vector2(lerpf(2.0, 1.85, t), lerpf(2.0, 2.12, t))
-				_player_sprite.modulate = Color(0.85, 0.96, 1.15, 1.0)
-				_player_hammer.rotation = lerpf(-0.4, -1.25, t)
-				_charge_stage_label.text = "CHARGING..."
-				_charge_stage_label.add_theme_color_override("font_color", Color(0.68, 0.88, 1.0, 1.0))
+				_active_unit.sprite.scale = Vector2(lerpf(2.0, 1.85, t), lerpf(2.0, 2.12, t))
+				_active_unit.sprite.modulate = Color(0.85, 0.96, 1.15, 1.0)
+				_active_unit.hammer.rotation = lerpf(-0.4, -1.25, t)
+				_active_unit.charge_stage_label.text = "CHARGING..."
+				_active_unit.charge_stage_label.add_theme_color_override("font_color", Color(0.68, 0.88, 1.0, 1.0))
 			elif _charge_elapsed < peak_end:
-				_player_sprite.scale = Vector2(2.35, 2.25)
-				_player_sprite.modulate = Color(1.5, 1.35, 0.45, 1.0)
-				_player_hammer.rotation = -1.65
-				_charge_stage_label.text = "PEAK! RELEASE!"
-				_charge_stage_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.25, 1.0))
+				_active_unit.sprite.scale = Vector2(2.35, 2.25)
+				_active_unit.sprite.modulate = Color(1.5, 1.35, 0.45, 1.0)
+				_active_unit.hammer.rotation = -1.65
+				_active_unit.charge_stage_label.text = "PEAK! RELEASE!"
+				_active_unit.charge_stage_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.25, 1.0))
 			else:
 				var jitter_x: float = sin(_charge_elapsed * 65.0) * 2.5
-				_player_sprite.position = Vector2(jitter_x, -22.0)
-				_player_sprite.scale = Vector2(2.1, 1.9)
-				_player_sprite.modulate = Color(1.35, 0.45, 0.45, 1.0)
-				_player_hammer.rotation = -1.9 + sin(_charge_elapsed * 55.0) * 0.2
-				_charge_stage_label.text = "OVERCHARGE!"
-				_charge_stage_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35, 1.0))
+				_active_unit.sprite.position = Vector2(jitter_x, -22.0)
+				_active_unit.sprite.scale = Vector2(2.1, 1.9)
+				_active_unit.sprite.modulate = Color(1.35, 0.45, 0.45, 1.0)
+				_active_unit.hammer.rotation = -1.9 + sin(_charge_elapsed * 55.0) * 0.2
+				_active_unit.charge_stage_label.text = "OVERCHARGE!"
+				_active_unit.charge_stage_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35, 1.0))
 
 			if not Input.is_action_pressed(_active_attack.action_input):
 				_release_hammer_charge()
@@ -936,10 +1278,10 @@ func _process_charge_release(delta: float) -> void:
 			var dur: float = combat_config.hammer_swing_duration
 			var u: float = clampf(_offense_timer / dur, 0.0, 1.0)
 			if _pending_hammer_rating == "miss":
-				_player_hammer.rotation = lerpf(-1.6, 0.45, u)
-				_player_sprite.position = Vector2(lerpf(0.0, 6.0, u), -20.0)
+				_active_unit.hammer.rotation = lerpf(-1.6, 0.45, u)
+				_active_unit.sprite.position = Vector2(lerpf(0.0, 6.0, u), -20.0)
 			else:
-				_player_hammer.rotation = lerpf(-1.6, 1.25, u)
+				_active_unit.hammer.rotation = lerpf(-1.6, 1.25, u)
 			if _offense_timer >= dur:
 				_resolve_hammer_hit()
 
@@ -947,10 +1289,10 @@ func _process_charge_release(delta: float) -> void:
 			_offense_timer += delta
 			var dur: float = combat_config.player_return_duration
 			var u: float = clampf(_offense_timer / dur, 0.0, 1.0)
-			_player_actor.position = _offense_start_pos.lerp(PLAYER_HOME, u)
-			_player_sprite.position = Vector2(0.0, -22.0)
-			_player_sprite.scale = Vector2(2.0, 2.0)
-			_player_sprite.modulate = Color.WHITE
+			_active_unit.actor_root.position = _offense_start_pos.lerp(_active_unit.home_pos, u)
+			_active_unit.sprite.position = Vector2(0.0, -22.0)
+			_active_unit.sprite.scale = Vector2(2.0, 2.0)
+			_active_unit.sprite.modulate = Color.WHITE
 			if _offense_timer >= dur:
 				_finish_player_attack_turn()
 
@@ -968,10 +1310,10 @@ func _release_hammer_charge() -> void:
 
 
 func _begin_hammer_swing() -> void:
-	_charge_bar_root.visible = false
-	_player_sprite.position = Vector2(0.0, -22.0)
-	_player_sprite.scale = Vector2(2.0, 2.0)
-	_player_sprite.modulate = Color.WHITE
+	_active_unit.charge_bar_root.visible = false
+	_active_unit.sprite.position = Vector2(0.0, -22.0)
+	_active_unit.sprite.scale = Vector2(2.0, 2.0)
+	_active_unit.sprite.modulate = Color.WHITE
 	_offense_phase = OffensePhase.SWING
 	_offense_timer = 0.0
 
@@ -1004,7 +1346,7 @@ func _resolve_hammer_hit() -> void:
 			multiplier = combat_config.charge_overcharge_miss_mult
 			rating_text = "MISS"
 			rating_color = Color(0.85, 0.50, 0.48, 1.0)
-			_spawn_floating_text(_player_actor.position + Vector2(0, -48), "STUMBLE!", Color(0.95, 0.55, 0.45, 1.0), 8, 20.0)
+			_spawn_floating_text(_active_unit.actor_root.position + Vector2(0, -48), "STUMBLE!", Color(0.95, 0.55, 0.45, 1.0), 8, 20.0)
 
 	var dmg: int = _apply_damage_to_enemy(_active_attack.base_power, multiplier)
 	if applied_stagger:
@@ -1017,34 +1359,32 @@ func _resolve_hammer_hit() -> void:
 	if hitstop > 0.0:
 		_hitstop_timer = hitstop
 
-	_player_hammer.visible = false
+	_active_unit.hammer.visible = false
 	_offense_phase = OffensePhase.RETURN
 	_offense_timer = 0.0
-	_offense_start_pos = _player_actor.position
+	_offense_start_pos = _active_unit.actor_root.position
 
 
 func _finish_player_attack_turn() -> void:
-	# Regular attacks regenerate SP
-	if _active_attack != null and _active_attack.category == AttackData.AttackCategory.REGULAR and _active_attack.sp_gain > 0:
+	if _active_unit != null and _active_attack != null and _active_attack.category == AttackData.AttackCategory.REGULAR and _active_attack.sp_gain > 0:
 		var bonus_sp: int = 1 if _attack_had_excellent else 0
-		var before_sp: int = _player_sp
-		_player_sp = mini(_player_max_sp, _player_sp + _active_attack.sp_gain + bonus_sp)
-		var gained: int = _player_sp - before_sp
+		var before_sp: int = _active_unit.sp
+		_active_unit.sp = mini(_active_unit.max_sp, _active_unit.sp + _active_attack.sp_gain + bonus_sp)
+		var gained: int = _active_unit.sp - before_sp
 		if gained > 0:
-			_spawn_floating_text(PLAYER_HOME + Vector2(0, -44), "+%d SP" % gained, Color(0.45, 0.85, 1.0, 1.0), 8, 22.0)
+			_spawn_floating_text(_active_unit.home_pos + Vector2(0, -44), "+%d SP" % gained, Color(0.45, 0.85, 1.0, 1.0), 8, 22.0)
 
-	# Consume EMPOWER_NEXT once the empowered attack finishes
-	if _empower_next_active:
-		_empower_next_active = false
-		if _active_stance_type == CharacterData.DefendStanceType.EMPOWER_NEXT:
-			_stance_active = false
+	if _active_unit != null and _active_unit.empower_next_active:
+		_active_unit.empower_next_active = false
+		if _active_unit.active_stance_type == CharacterData.DefendStanceType.EMPOWER_NEXT:
+			_active_unit.stance_active = false
 
 	_reset_actor_transforms()
 	_enter_state(BattleState.RESOLVE_DAMAGE)
 
 
 func _setup_charge_bar_visuals() -> void:
-	_charge_bar_root.visible = true
+	_active_unit.charge_bar_root.visible = true
 	var bar_w: float = 52.0
 	var low_end: float = _active_attack.charge_low_duration
 	var peak_dur: float = _get_effective_charge_peak_duration()
@@ -1052,41 +1392,70 @@ func _setup_charge_bar_visuals() -> void:
 	var total: float = maxf(0.1, peak_end + _active_attack.charge_overcharge_grace)
 	var peak_start_x: float = (low_end / total) * bar_w
 	var peak_w: float = (peak_dur / total) * bar_w
-	_charge_bar_peak.position = Vector2(-26.0 + peak_start_x, -3.0)
-	_charge_bar_peak.size = Vector2(maxf(4.0, peak_w), 6.0)
-	_charge_bar_fill.size = Vector2(0.0, 6.0)
+	_active_unit.charge_bar_peak.position = Vector2(-26.0 + peak_start_x, -3.0)
+	_active_unit.charge_bar_peak.size = Vector2(maxf(4.0, peak_w), 6.0)
+	_active_unit.charge_bar_fill.size = Vector2(0.0, 6.0)
 
 
 func _update_charge_bar_progress(elapsed: float, low_end: float, peak_end: float, total: float) -> void:
 	var bar_w: float = 52.0
 	var frac: float = clampf(elapsed / maxf(0.1, total), 0.0, 1.0)
-	_charge_bar_fill.size = Vector2(bar_w * frac, 6.0)
+	_active_unit.charge_bar_fill.size = Vector2(bar_w * frac, 6.0)
 	if elapsed < low_end:
-		_charge_bar_fill.color = Color(0.28, 0.76, 0.96, 1.0)
+		_active_unit.charge_bar_fill.color = Color(0.28, 0.76, 0.96, 1.0)
 	elif elapsed < peak_end:
-		_charge_bar_fill.color = Color(1.0, 0.90, 0.22, 1.0)
+		_active_unit.charge_bar_fill.color = Color(1.0, 0.90, 0.22, 1.0)
 	else:
-		_charge_bar_fill.color = Color(0.96, 0.24, 0.24, 1.0)
+		_active_unit.charge_bar_fill.color = Color(0.96, 0.24, 0.24, 1.0)
 
 
 # ==============================================================================
-# ENEMY TURN & 3-GRADE RISK/REWARD ACTIVE DEFENSE
+# ENEMY TURN, MULTI-TARGETING, ALLY COVER & 3-GRADE ACTIVE DEFENSE
 # ==============================================================================
 
-func _get_defense_windows(is_parry: bool) -> Vector2:
+func _get_defense_windows(is_parry: bool, defender: PartyUnit = null) -> Vector2:
+	var unit: PartyUnit = defender if defender != null else _defender_unit
 	var diff_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
 	var stance_bonus: float = 0.0
-	if _stance_active and _active_stance_type == CharacterData.DefendStanceType.REFLEX_BOOST:
+	if unit != null and unit.stance_active and unit.active_stance_type == CharacterData.DefendStanceType.REFLEX_BOOST:
 		stance_bonus = combat_config.reflex_boost_window_bonus
+	var tree_bonus: float = 0.0
 	if is_parry:
+		if _has_bulwark_tree():
+			tree_bonus = combat_config.bulwark_parry_window_bonus
 		return Vector2(
-			combat_config.parry_perfect_window * diff_scale + stance_bonus,
-			combat_config.parry_good_window * diff_scale + stance_bonus
+			combat_config.parry_perfect_window * diff_scale + stance_bonus + tree_bonus,
+			combat_config.parry_good_window * diff_scale + stance_bonus + tree_bonus
 		)
+	if _has_agile_tree():
+		tree_bonus = combat_config.agile_dodge_window_bonus
 	return Vector2(
-		combat_config.dodge_perfect_window * diff_scale + stance_bonus,
-		combat_config.dodge_good_window * diff_scale + stance_bonus
+		combat_config.dodge_perfect_window * diff_scale + stance_bonus + tree_bonus,
+		combat_config.dodge_good_window * diff_scale + stance_bonus + tree_bonus
 	)
+
+
+func _pick_enemy_target_and_defender() -> void:
+	var living: Array[PartyUnit] = _get_living_party_units()
+	if living.is_empty():
+		_target_unit = null
+		_defender_unit = null
+		return
+
+	_target_unit = living[_rng.randi_range(0, living.size() - 1)]
+	_defender_unit = _target_unit
+	_defender_anchor_pos = _target_unit.home_pos
+
+	# Check if another living ally has ALLY_COVER ready to intercept for the targeted unit!
+	for unit: PartyUnit in living:
+		if unit == _target_unit:
+			continue
+		if unit.stance_active and unit.active_stance_type == CharacterData.DefendStanceType.ALLY_COVER and unit.ally_cover_ready:
+			_defender_unit = unit
+			_defender_anchor_pos = _target_unit.home_pos + ally_cover_intercept_offset
+			_defender_unit.actor_root.position = _defender_anchor_pos
+			_spawn_floating_text(_defender_anchor_pos + Vector2(0, -52), "ALLY COVER!", Color(0.55, 0.96, 0.66, 1.0), 9)
+			break
 
 
 func _start_enemy_telegraph() -> void:
@@ -1095,17 +1464,35 @@ func _start_enemy_telegraph() -> void:
 		return
 
 	_clear_defense_state()
+	_pick_enemy_target_and_defender()
+	if _defender_unit == null:
+		_enter_state(BattleState.DEFEAT)
+		return
+
 	_enemy_hits_remaining = maxi(1, _active_enemy_move.hit_count)
-	_player_target_arrow.visible = true
+	_defender_unit.target_arrow.visible = true
 	_telegraph_panel.visible = true
 	_telegraph_label.text = _active_enemy_move.telegraph_label
 	_telegraph_label.add_theme_color_override("font_color", _active_enemy_move.telegraph_color)
 
-	_banner_label.text = "%s prepares %s!" % [_enemy_name, _active_enemy_move.move_name]
-	if _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.SPECIAL:
-		_info_label.text = "SPECIAL INCOMING!  [Z/Space] Timed Guard (Safer)   |   [X/Shift] Parry (Stricter + Counter!)"
+	if _defender_unit != _target_unit:
+		_banner_label.text = "%s intercepts %s's %s for %s!" % [
+			_defender_unit.data.display_name,
+			_enemy_name,
+			_active_enemy_move.move_name,
+			_target_unit.data.display_name,
+		]
 	else:
-		_info_label.text = "ATTACK INCOMING!  [Z/Space] Dodge (Safer)   |   [X/Shift] Parry (Stricter + Counter!)"
+		_banner_label.text = "%s targets %s with %s!" % [
+			_enemy_name,
+			_defender_unit.data.display_name,
+			_active_enemy_move.move_name,
+		]
+
+	if _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.SPECIAL:
+		_info_label.text = "SPECIAL INCOMING on %s!  [Z/Space] Timed Guard   |   [X/Shift] Parry (+Counter!)" % _defender_unit.data.display_name
+	else:
+		_info_label.text = "ATTACK INCOMING on %s!  [Z/Space] Dodge   |   [X/Shift] Parry (+Counter!)" % _defender_unit.data.display_name
 
 
 func _process_enemy_telegraph(delta: float) -> void:
@@ -1113,7 +1500,8 @@ func _process_enemy_telegraph(delta: float) -> void:
 	var dur: float = maxf(0.1, _active_enemy_move.telegraph_duration)
 	var u: float = clampf(_state_timer / dur, 0.0, 1.0)
 
-	_player_target_arrow.position = Vector2(0.0, -56.0 + sin(_state_timer * 18.0) * 3.0)
+	if _defender_unit != null:
+		_defender_unit.target_arrow.position = Vector2(0.0, -56.0 + sin(_state_timer * 18.0) * 3.0)
 
 	var flash_pulse: float = 0.5 + 0.5 * sin(_state_timer * 26.0)
 	_enemy_sprite.modulate = Color.WHITE.lerp(_active_enemy_move.telegraph_color * 1.45, flash_pulse)
@@ -1122,7 +1510,6 @@ func _process_enemy_telegraph(delta: float) -> void:
 		_enemy_sprite.scale = Vector2(lerpf(2.0, 2.30, u), lerpf(2.0, 1.65, u))
 		_enemy_actor.position = ENEMY_HOME + Vector2(lerpf(0.0, 12.0, u), 0.0)
 	else:
-		# Dramatic charge-up pulse for SPECIAL / BOSS_DUO_TRIO
 		_enemy_sprite.scale = Vector2(lerpf(2.0, 2.40, u), lerpf(2.0, 2.35, u))
 		_enemy_actor.position = ENEMY_HOME + Vector2(lerpf(0.0, 20.0, u), sin(_state_timer * 42.0) * 1.5)
 
@@ -1155,7 +1542,7 @@ func _get_time_until_enemy_impact() -> float:
 
 
 func _handle_defense_input(event: InputEvent) -> void:
-	if _active_enemy_move == null or _enemy_returning or _lunge_resolved:
+	if _active_enemy_move == null or _defender_unit == null or _enemy_returning or _lunge_resolved:
 		return
 
 	var pressed_a: bool = event.is_action_pressed("combat_action_a")
@@ -1165,31 +1552,27 @@ func _handle_defense_input(event: InputEvent) -> void:
 
 	get_viewport().set_input_as_handled()
 
-	# Ignore both buttons completely while in recovery fatigue lockout or already in an active defense pose
 	if _lockout_timer > 0.0 or _defense_state != DefenseState.NONE:
 		return
 
 	var is_parry: bool = pressed_b
-	var windows: Vector2 = _get_defense_windows(is_parry)
+	var windows: Vector2 = _get_defense_windows(is_parry, _defender_unit)
 	var perfect_w: float = windows.x
 	var good_w: float = windows.y
 
 	var t_to_impact: float = _get_time_until_enemy_impact()
 	var abs_dt: float = absf(t_to_impact)
 
-	# Pressed earlier than the Good window -> whiff motion + recovery fatigue lockout!
 	if t_to_impact > good_w:
 		_trigger_whiff_lockout(is_parry)
 		return
 
-	# Pressed during late grace, outside this action's Good window -> MISS
 	if _in_late_grace and abs_dt > good_w:
 		_defense_choice = DefenseChoice.PARRY if is_parry else DefenseChoice.DODGE_OR_GUARD
 		_defense_grade = DefenseGrade.MISS
 		_resolve_enemy_impact()
 		return
 
-	# Valid timed input inside Perfect or Good window!
 	_defense_choice = DefenseChoice.PARRY if is_parry else DefenseChoice.DODGE_OR_GUARD
 	_defense_grade = DefenseGrade.PERFECT if abs_dt <= perfect_w else DefenseGrade.GOOD
 	_defense_state = DefenseState.ACTIVE_POSE
@@ -1201,21 +1584,23 @@ func _handle_defense_input(event: InputEvent) -> void:
 
 
 func _apply_defense_pose_visual() -> void:
+	if _defender_unit == null:
+		return
 	if _defense_choice == DefenseChoice.PARRY:
-		_player_hammer.visible = true
-		_player_hammer.rotation = -0.85
-		_player_sprite.modulate = Color(1.15, 1.25, 1.55, 1.0)
+		_defender_unit.hammer.visible = true
+		_defender_unit.hammer.rotation = -0.85
+		_defender_unit.sprite.modulate = Color(1.15, 1.25, 1.55, 1.0)
 	elif _active_enemy_move != null and _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.SPECIAL:
-		# Timed Guard stance (braced on ground — cannot dodge SPECIAL)
-		_player_sprite.scale = Vector2(2.15, 1.80)
-		_player_sprite.modulate = Color(0.70, 0.95, 1.35, 1.0)
+		_defender_unit.sprite.scale = Vector2(2.15, 1.80)
+		_defender_unit.sprite.modulate = Color(0.70, 0.95, 1.35, 1.0)
 	else:
-		# Agile Dodge hop pose on REGULAR
-		_player_sprite.scale = Vector2(1.85, 2.20)
-		_player_sprite.modulate = Color(0.85, 1.25, 1.15, 1.0)
+		_defender_unit.sprite.scale = Vector2(1.85, 2.20)
+		_defender_unit.sprite.modulate = Color(0.85, 1.25, 1.15, 1.0)
 
 
 func _trigger_whiff_lockout(is_parry: bool) -> void:
+	if _defender_unit == null:
+		return
 	_defense_state = DefenseState.LOCKOUT
 	_defense_choice = DefenseChoice.NONE
 	_defense_grade = DefenseGrade.MISS
@@ -1223,23 +1608,25 @@ func _trigger_whiff_lockout(is_parry: bool) -> void:
 	_lockout_elapsed = 0.0
 	_lockout_timer = combat_config.parry_whiff_lockout if is_parry else combat_config.dodge_whiff_lockout
 
-	_player_lockout_label.text = "TIRED"
-	_player_lockout_label.visible = true
+	_defender_unit.lockout_label.text = "TIRED"
+	_defender_unit.lockout_label.visible = true
 	if is_parry:
-		_player_hammer.visible = true
-		_player_hammer.rotation = -0.85
+		_defender_unit.hammer.visible = true
+		_defender_unit.hammer.rotation = -0.85
 	else:
-		_player_hammer.visible = false
+		_defender_unit.hammer.visible = false
 	_apply_lockout_fatigue_visual(true)
-	_spawn_floating_text(_player_actor.position + Vector2(0, -48), "TOO EARLY!", Color(0.95, 0.62, 0.42, 1.0), 8, 22.0)
+	_spawn_floating_text(_defender_unit.actor_root.position + Vector2(0, -48), "TOO EARLY!", Color(0.95, 0.62, 0.42, 1.0), 8, 22.0)
 
 
 func _apply_lockout_fatigue_visual(in_whiff_motion: bool = false) -> void:
-	if _player_flash_timer <= 0.0:
-		_player_sprite.modulate = Color(0.50, 0.50, 0.58, 1.0)
+	if _defender_unit == null:
+		return
+	if _defender_unit.flash_timer <= 0.0:
+		_defender_unit.sprite.modulate = Color(0.50, 0.50, 0.58, 1.0)
 	if not in_whiff_motion:
-		_player_sprite.scale = Vector2(2.16, 1.72)
-		_player_sprite.position = Vector2(2.0, -19.0)
+		_defender_unit.sprite.scale = Vector2(2.16, 1.72)
+		_defender_unit.sprite.position = Vector2(2.0, -19.0)
 
 
 func _end_lockout_recovery() -> void:
@@ -1247,20 +1634,22 @@ func _end_lockout_recovery() -> void:
 	_lockout_timer = 0.0
 	_lockout_elapsed = 0.0
 	_lockout_is_parry = false
-	_player_lockout_label.visible = false
-	_player_hammer.visible = false
-	_player_sprite.position = Vector2(0.0, -22.0)
-	_player_sprite.scale = Vector2(2.0, 2.0)
-	_update_player_shadow(0.0)
-	if _player_flash_timer <= 0.0:
-		_apply_stance_tint()
+	if _defender_unit != null:
+		_defender_unit.lockout_label.visible = false
+		_defender_unit.hammer.visible = false
+		_defender_unit.sprite.position = Vector2(0.0, -22.0)
+		_defender_unit.sprite.scale = Vector2(2.0, 2.0)
+		_update_unit_shadow(_defender_unit, 0.0)
+		if _defender_unit.flash_timer <= 0.0:
+			_apply_stance_tint(_defender_unit)
 
 
 func _process_defense_timers(delta: float) -> void:
+	if _defender_unit == null:
+		return
 	match _defense_state:
 		DefenseState.ACTIVE_POSE:
 			_defense_pose_timer += delta
-			# Animate Dodge hop arc on REGULAR + Dodge
 			if (
 				_defense_choice == DefenseChoice.DODGE_OR_GUARD
 				and _active_enemy_move != null
@@ -1268,8 +1657,8 @@ func _process_defense_timers(delta: float) -> void:
 			):
 				var hop_u: float = clampf(_defense_pose_timer / maxf(0.05, combat_config.dodge_hop_duration), 0.0, 1.0)
 				var jump_h: float = combat_config.dodge_hop_height * 4.0 * hop_u * (1.0 - hop_u)
-				_player_sprite.position = Vector2(0.0, -22.0 - jump_h)
-				_update_player_shadow(jump_h)
+				_defender_unit.sprite.position = Vector2(0.0, -22.0 - jump_h)
+				_update_unit_shadow(_defender_unit, jump_h)
 		DefenseState.LOCKOUT:
 			_lockout_elapsed += delta
 			_lockout_timer = maxf(0.0, _lockout_timer - delta)
@@ -1279,22 +1668,22 @@ func _process_defense_timers(delta: float) -> void:
 			elif _lockout_elapsed < whiff_dur:
 				var whiff_u: float = clampf(_lockout_elapsed / whiff_dur, 0.0, 1.0)
 				if _lockout_is_parry:
-					_player_hammer.visible = true
-					_player_hammer.rotation = lerpf(-0.85, 0.95, whiff_u)
-					_player_sprite.position = Vector2(lerpf(0.0, 4.0, whiff_u), -21.0)
-					_player_sprite.scale = Vector2(2.06, 1.88)
+					_defender_unit.hammer.visible = true
+					_defender_unit.hammer.rotation = lerpf(-0.85, 0.95, whiff_u)
+					_defender_unit.sprite.position = Vector2(lerpf(0.0, 4.0, whiff_u), -21.0)
+					_defender_unit.sprite.scale = Vector2(2.06, 1.88)
 				elif _active_enemy_move != null and _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.REGULAR:
 					var hop_h: float = (combat_config.dodge_hop_height * 0.42) * 4.0 * whiff_u * (1.0 - whiff_u)
-					_player_sprite.position = Vector2(0.0, -22.0 - hop_h)
-					_player_sprite.scale = Vector2(lerpf(1.88, 2.12, whiff_u), lerpf(2.12, 1.82, whiff_u))
-					_update_player_shadow(hop_h)
+					_defender_unit.sprite.position = Vector2(0.0, -22.0 - hop_h)
+					_defender_unit.sprite.scale = Vector2(lerpf(1.88, 2.12, whiff_u), lerpf(2.12, 1.82, whiff_u))
+					_update_unit_shadow(_defender_unit, hop_h)
 				else:
-					_player_sprite.position = Vector2(0.0, -20.0)
-					_player_sprite.scale = Vector2(2.12, 1.84)
+					_defender_unit.sprite.position = Vector2(0.0, -20.0)
+					_defender_unit.sprite.scale = Vector2(2.12, 1.84)
 				_apply_lockout_fatigue_visual(true)
 			else:
-				_player_hammer.visible = false
-				_update_player_shadow(0.0)
+				_defender_unit.hammer.visible = false
+				_update_unit_shadow(_defender_unit, 0.0)
 				_apply_lockout_fatigue_visual(false)
 		DefenseState.NONE:
 			pass
@@ -1311,7 +1700,7 @@ func _process_enemy_attack(delta: float) -> void:
 		if _enemy_return_timer >= return_dur:
 			_enemy_actor.position = ENEMY_HOME
 			_enemy_hits_remaining -= 1
-			if _enemy_hits_remaining > 0 and _enemy_hp > 0 and _player_hp > 0:
+			if _enemy_hits_remaining > 0 and _enemy_hp > 0 and _defender_unit != null and _defender_unit.is_alive():
 				_clear_defense_state()
 				_start_enemy_lunge()
 			else:
@@ -1320,8 +1709,8 @@ func _process_enemy_attack(delta: float) -> void:
 
 	if _in_late_grace:
 		_late_grace_timer += delta
-		var dodge_w: Vector2 = _get_defense_windows(false)
-		var parry_w: Vector2 = _get_defense_windows(true)
+		var dodge_w: Vector2 = _get_defense_windows(false, _defender_unit)
+		var parry_w: Vector2 = _get_defense_windows(true, _defender_unit)
 		var max_late_window: float = maxf(dodge_w.y, parry_w.y)
 		if _late_grace_timer >= max_late_window:
 			_in_late_grace = false
@@ -1332,9 +1721,9 @@ func _process_enemy_attack(delta: float) -> void:
 	var dur: float = maxf(0.08, _active_enemy_move.lunge_duration)
 	var lunge_u: float = clampf(_lunge_elapsed / dur, 0.0, 1.0)
 
-	var impact_pos: Vector2 = PLAYER_HOME + Vector2(28.0, 0.0)
+	var impact_pos: Vector2 = _defender_anchor_pos + Vector2(28.0, 0.0)
 	if _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.REGULAR:
-		impact_pos = PLAYER_HOME + Vector2(10.0, 2.0)
+		impact_pos = _defender_anchor_pos + Vector2(10.0, 2.0)
 		_enemy_sprite.scale = Vector2(2.25, 1.72)
 	else:
 		_enemy_sprite.scale = Vector2(2.35, 2.15)
@@ -1343,7 +1732,6 @@ func _process_enemy_attack(delta: float) -> void:
 	_enemy_actor.position = ENEMY_HOME.lerp(impact_pos, lunge_u)
 
 	if _lunge_elapsed >= dur and not _lunge_resolved:
-		# If player hasn't pressed yet and isn't locked out, enter symmetric post-impact grace window
 		if _defense_state == DefenseState.NONE and _lockout_timer <= 0.0:
 			_in_late_grace = true
 			_late_grace_timer = 0.0
@@ -1352,12 +1740,12 @@ func _process_enemy_attack(delta: float) -> void:
 
 
 func _resolve_enemy_impact() -> void:
-	if _lunge_resolved:
+	if _lunge_resolved or _defender_unit == null:
 		return
 	_lunge_resolved = true
 	_in_late_grace = false
 	_telegraph_panel.visible = false
-	_player_target_arrow.visible = false
+	_defender_unit.target_arrow.visible = false
 
 	var raw_dmg: float = float(_active_enemy_move.base_power) * maxf(0.1, GameState.difficulty_damage_scale)
 	var reduction: float = 0.0
@@ -1373,7 +1761,6 @@ func _resolve_enemy_impact() -> void:
 	if _defense_grade != DefenseGrade.MISS:
 		if _defense_choice == DefenseChoice.DODGE_OR_GUARD:
 			if not is_special:
-				# REGULAR + Dodge
 				if _defense_grade == DefenseGrade.PERFECT:
 					reduction = combat_config.regular_dodge_perfect_reduction
 					label_text = "PERFECT DODGE!"
@@ -1388,7 +1775,6 @@ func _resolve_enemy_impact() -> void:
 					hitstop = combat_config.hitstop_good
 					shake_strength = combat_config.camera_shake_strength * 0.4
 			else:
-				# SPECIAL + Timed Guard
 				if _defense_grade == DefenseGrade.PERFECT:
 					reduction = combat_config.special_guard_perfect_reduction
 					label_text = "PERFECT GUARD!"
@@ -1403,10 +1789,9 @@ func _resolve_enemy_impact() -> void:
 					hitstop = combat_config.hitstop_good
 					shake_strength = combat_config.camera_shake_strength * 0.5
 		elif _defense_choice == DefenseChoice.PARRY:
-			_player_hammer.visible = true
-			_player_hammer.rotation = 0.95
+			_defender_unit.hammer.visible = true
+			_defender_unit.hammer.rotation = 0.95
 			if not is_special:
-				# REGULAR + Parry (stricter, chip + Full/Light Counter)
 				if _defense_grade == DefenseGrade.PERFECT:
 					reduction = combat_config.regular_parry_perfect_reduction
 					counter_mult = combat_config.regular_parry_perfect_counter_mult
@@ -1424,7 +1809,6 @@ func _resolve_enemy_impact() -> void:
 					shake_strength = combat_config.camera_shake_strength * 0.8
 					zoom_amount = combat_config.camera_zoom_punch * 0.55
 			else:
-				# SPECIAL + Parry (stricter, chip + Full/Light Counter)
 				if _defense_grade == DefenseGrade.PERFECT:
 					reduction = combat_config.special_parry_perfect_reduction
 					counter_mult = combat_config.special_parry_perfect_counter_mult
@@ -1442,34 +1826,39 @@ func _resolve_enemy_impact() -> void:
 					shake_strength = combat_config.camera_shake_strength * 0.95
 					zoom_amount = combat_config.camera_zoom_punch * 0.7
 
-	# Apply stance bonus damage reduction if SP_BATTERY or ALLY_COVER is active
+	# Apply stance bonus damage reduction if SP_BATTERY or ALLY_COVER is active on defender
 	var remaining_ratio: float = clampf(1.0 - reduction, 0.0, 1.0)
-	if remaining_ratio > 0.0 and _stance_active:
-		if _active_stance_type == CharacterData.DefendStanceType.SP_BATTERY:
+	if remaining_ratio > 0.0 and _defender_unit.stance_active:
+		if _defender_unit.active_stance_type == CharacterData.DefendStanceType.SP_BATTERY:
 			remaining_ratio *= combat_config.sp_battery_damage_scale
-		elif _active_stance_type == CharacterData.DefendStanceType.ALLY_COVER:
+		elif _defender_unit.active_stance_type == CharacterData.DefendStanceType.ALLY_COVER:
 			remaining_ratio *= combat_config.ally_cover_damage_scale
 
 	var final_player_dmg: int = 0
 	if remaining_ratio > 0.0:
 		final_player_dmg = maxi(1, roundi(raw_dmg * remaining_ratio))
 
+	var def_pos: Vector2 = _defender_unit.actor_root.position
 	if final_player_dmg > 0:
-		_player_hp = maxi(0, _player_hp - final_player_dmg)
-		_player_flash_timer = 0.16
-		_spawn_floating_text(_player_actor.position + Vector2(-18, -32), "-%d" % final_player_dmg, Color(1.0, 0.38, 0.38, 1.0), 10)
+		_defender_unit.hp = maxi(0, _defender_unit.hp - final_player_dmg)
+		_defender_unit.flash_timer = 0.16
+		_spawn_floating_text(def_pos + Vector2(-18, -32), "-%d" % final_player_dmg, Color(1.0, 0.38, 0.38, 1.0), 10)
+		if not _defender_unit.is_alive():
+			_spawn_floating_text(def_pos + Vector2(0, -40), "KO!", Color(1.0, 0.32, 0.36, 1.0), 11)
 	else:
-		_spawn_floating_text(_player_actor.position + Vector2(-16, -32), "0", Color(0.55, 1.0, 0.78, 1.0), 9)
+		_spawn_floating_text(def_pos + Vector2(-16, -32), "0", Color(0.55, 1.0, 0.78, 1.0), 9)
 
-	_spawn_floating_text(_player_actor.position + Vector2(0, -56), label_text, label_color, 11)
+	_spawn_floating_text(def_pos + Vector2(0, -56), label_text, label_color, 11)
 
-	# Execute Parry Counter damage back to enemy
+	# Execute Parry Counter damage back to enemy (scaled by Bulwark Skill Tree if unlocked)
 	if counter_mult > 0.0:
-		var counter_dmg: int = maxi(1, roundi(float(_active_enemy_move.base_power) * counter_mult))
+		var bulwark_mult: float = 1.0 + (combat_config.bulwark_counter_damage_bonus if _has_bulwark_tree() else 0.0)
+		var counter_dmg: int = maxi(1, roundi(float(_active_enemy_move.base_power) * counter_mult * bulwark_mult))
 		_enemy_hp = maxi(0, _enemy_hp - counter_dmg)
 		_enemy_flash_timer = 0.18
 		_counter_count += 1
-		_spawn_floating_text(_enemy_actor.position + Vector2(0, -40), "-%d" % counter_dmg, Color(1.0, 0.85, 0.30, 1.0), 10)
+		var counter_label: String = "-%d" % counter_dmg
+		_spawn_floating_text(_enemy_actor.position + Vector2(0, -40), counter_label, Color(1.0, 0.85, 0.30, 1.0), 10)
 		if _defense_grade == DefenseGrade.PERFECT and _active_enemy_move.counter_staggers_enemy:
 			_enemy_hits_remaining = 1
 
@@ -1489,7 +1878,7 @@ func _resolve_enemy_impact() -> void:
 
 func _apply_damage_to_enemy(base_power: int, multiplier: float) -> int:
 	var stagger_bonus: float = combat_config.armor_break_damage_mult if _enemy_staggered else 1.0
-	var empower_bonus: float = combat_config.empower_next_damage_mult if _empower_next_active else 1.0
+	var empower_bonus: float = combat_config.empower_next_damage_mult if (_active_unit != null and _active_unit.empower_next_active) else 1.0
 	var dmg: int = maxi(1, roundi(float(base_power) * multiplier * stagger_bonus * empower_bonus))
 	_enemy_staggered = false
 	_enemy_hp = maxi(0, _enemy_hp - dmg)
@@ -1503,15 +1892,26 @@ func _apply_damage_to_enemy(base_power: int, multiplier: float) -> int:
 # ==============================================================================
 
 func _update_status_ui() -> void:
-	_player_hp_bar.max_value = _player_max_hp
-	_player_hp_bar.value = _player_hp
-	_player_sp_bar.max_value = _player_max_sp
-	_player_sp_bar.value = _player_sp
-	_player_hp_label.text = "HP %d/%d   SP %d/%d" % [_player_hp, _player_max_hp, _player_sp, _player_max_sp]
+	for unit: PartyUnit in _party_units:
+		unit.hp_bar.max_value = unit.max_hp
+		unit.hp_bar.value = unit.hp
+		unit.sp_bar.max_value = unit.max_sp
+		unit.sp_bar.value = unit.sp
+		unit.hp_label.text = "HP%d/%d SP%d/%d" % [unit.hp, unit.max_hp, unit.sp, unit.max_sp]
 
-	var stance_badge: String = _get_active_stance_badge()
-	_player_status_label.text = stance_badge
-	_player_status_label.visible = stance_badge != ""
+		var stance_badge: String = _get_active_stance_badge(unit)
+		unit.status_label.text = stance_badge
+		unit.status_label.visible = stance_badge != ""
+
+		if not unit.is_alive():
+			if _card_style_ko != null:
+				unit.card_panel.add_theme_stylebox_override("panel", _card_style_ko)
+		elif unit == _active_unit and (_state == BattleState.PLAYER_MENU or _state == BattleState.PLAYER_ACTION_EXEC):
+			if _card_style_active != null:
+				unit.card_panel.add_theme_stylebox_override("panel", _card_style_active)
+		else:
+			if _card_style_normal != null:
+				unit.card_panel.add_theme_stylebox_override("panel", _card_style_normal)
 
 	_enemy_hp_bar.max_value = enemy_max_hp
 	_enemy_hp_bar.value = _enemy_hp
@@ -1529,8 +1929,16 @@ func _show_result_overlay(victory: bool) -> void:
 	else:
 		_result_title_label.text = "DEFEAT..."
 		_result_title_label.add_theme_color_override("font_color", Color(1.0, 0.36, 0.36, 1.0))
-		_result_detail_label.text = "You fell in battle. Returning to hub with full health."
+		_result_detail_label.text = "Your party fell in battle. Returning to hub with full health."
 	_result_prompt_label.text = "Press [Z / Space / E] to return to Hub"
+
+
+func _hide_all_unit_overlays() -> void:
+	for unit: PartyUnit in _party_units:
+		unit.target_arrow.visible = false
+		unit.charge_bar_root.visible = false
+		unit.hammer.visible = false
+		unit.lockout_label.visible = false
 
 
 func _clear_defense_state() -> void:
@@ -1541,20 +1949,23 @@ func _clear_defense_state() -> void:
 	_lockout_timer = 0.0
 	_lockout_elapsed = 0.0
 	_lockout_is_parry = false
-	_player_lockout_label.visible = false
-	_player_hammer.visible = false
-	_player_sprite.position = Vector2(0.0, -22.0)
-	_player_sprite.scale = Vector2(2.0, 2.0)
-	_update_player_shadow(0.0)
-	_apply_stance_tint()
+	for unit: PartyUnit in _party_units:
+		unit.lockout_label.visible = false
+		unit.hammer.visible = false
+		unit.sprite.position = Vector2(0.0, -22.0)
+		unit.sprite.scale = Vector2(2.0, 2.0)
+		_update_unit_shadow(unit, 0.0)
+		_apply_stance_tint(unit)
 
 
 func _reset_actor_transforms() -> void:
-	_player_actor.position = PLAYER_HOME
-	_player_sprite.position = Vector2(0.0, -22.0)
-	_player_sprite.scale = Vector2(2.0, 2.0)
-	_apply_stance_tint()
-	_update_player_shadow(0.0)
+	for unit: PartyUnit in _party_units:
+		unit.actor_root.position = unit.home_pos
+		unit.sprite.position = Vector2(0.0, -22.0)
+		unit.sprite.scale = Vector2(2.0, 2.0)
+		unit.sprite.flip_h = false
+		_apply_stance_tint(unit)
+		_update_unit_shadow(unit, 0.0)
 
 	_enemy_actor.position = ENEMY_HOME
 	_enemy_sprite.position = Vector2(0.0, -22.0)
@@ -1564,13 +1975,22 @@ func _reset_actor_transforms() -> void:
 
 func _idle_bob_actors(_delta: float) -> void:
 	var t: float = Time.get_ticks_msec() * 0.0045
-	_player_sprite.position = Vector2(0.0, -22.0 + sin(t) * 1.2)
+	for i: int in range(_party_units.size()):
+		var unit: PartyUnit = _party_units[i]
+		if not unit.is_alive():
+			unit.sprite.position = Vector2(0.0, -18.0)
+			continue
+		var phase_offset: float = float(i) * 0.85
+		var active_boost: float = -2.0 if unit == _active_unit else 0.0
+		unit.sprite.position = Vector2(0.0, -22.0 + active_boost + sin(t + phase_offset) * 1.2)
 	_enemy_sprite.position = Vector2(0.0, -22.0 + sin(t + 1.6) * 1.5)
 
 
-func _update_player_shadow(height: float) -> void:
+func _update_unit_shadow(unit: PartyUnit, height: float) -> void:
+	if unit == null:
+		return
 	var s: float = clampf(1.0 - (height / 140.0), 0.45, 1.0)
-	_player_shadow.scale = Vector2(s, s)
+	unit.shadow.scale = Vector2(s, s)
 
 
 func _trigger_camera_shake(intensity: float, duration: float, zoom_punch: float = 0.0) -> void:
@@ -1602,14 +2022,15 @@ func _update_camera_fx(delta: float) -> void:
 
 
 func _update_hit_flashes(delta: float) -> void:
-	if _player_flash_timer > 0.0:
-		_player_flash_timer = maxf(0.0, _player_flash_timer - delta)
-		if _player_flash_timer > 0.0:
-			_player_sprite.modulate = Color(1.8, 0.55, 0.55, 1.0)
-		elif _defense_state == DefenseState.LOCKOUT and _state != BattleState.DEFEAT:
-			_apply_lockout_fatigue_visual(_lockout_elapsed < combat_config.whiff_motion_duration)
-		elif _state != BattleState.DEFEAT:
-			_apply_stance_tint()
+	for unit: PartyUnit in _party_units:
+		if unit.flash_timer > 0.0:
+			unit.flash_timer = maxf(0.0, unit.flash_timer - delta)
+			if unit.flash_timer > 0.0:
+				unit.sprite.modulate = Color(1.8, 0.55, 0.55, 1.0)
+			elif unit == _defender_unit and _defense_state == DefenseState.LOCKOUT and _state != BattleState.DEFEAT:
+				_apply_lockout_fatigue_visual(_lockout_elapsed < combat_config.whiff_motion_duration)
+			elif _state != BattleState.DEFEAT:
+				_apply_stance_tint(unit)
 
 	if _enemy_flash_timer > 0.0:
 		_enemy_flash_timer = maxf(0.0, _enemy_flash_timer - delta)
@@ -1625,16 +2046,6 @@ func _spawn_floating_text(world_pos: Vector2, text: String, color: Color, font_s
 	popup.position = world_pos
 	_effects_layer.add_child(popup)
 	popup.call("setup", text, color, font_size, 0.85, rise_speed)
-
-
-func _setup_procedural_sprites() -> void:
-	_player_sprite.texture = _create_player_texture()
-	_enemy_sprite.texture = _create_enemy_texture()
-	_player_hammer.texture = _create_hammer_texture()
-	_player_target_arrow.texture = _create_target_arrow_texture()
-	var shadow_tex: ImageTexture = _create_shadow_texture()
-	_player_shadow.texture = shadow_tex
-	_enemy_shadow.texture = shadow_tex
 
 
 func _create_shadow_texture() -> ImageTexture:
@@ -1653,22 +2064,22 @@ func _create_shadow_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func _create_player_texture() -> ImageTexture:
+func _create_character_texture(char_data: CharacterData) -> ImageTexture:
 	var img := Image.create(16, 22, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	# Dark outline
 	img.fill_rect(Rect2i(3, 1, 10, 8), Color(0.09, 0.14, 0.20, 1.0))
 	img.fill_rect(Rect2i(2, 8, 12, 11), Color(0.09, 0.14, 0.20, 1.0))
 	# Hair & head
-	img.fill_rect(Rect2i(4, 2, 8, 3), Color(0.16, 0.24, 0.38, 1.0))
+	img.fill_rect(Rect2i(4, 2, 8, 3), char_data.hair_color)
 	img.fill_rect(Rect2i(4, 5, 8, 4), Color(0.95, 0.80, 0.66, 1.0))
 	# Eyes facing right
 	img.fill_rect(Rect2i(8, 6, 1, 2), Color(0.10, 0.12, 0.18, 1.0))
 	img.fill_rect(Rect2i(11, 6, 1, 2), Color(0.10, 0.12, 0.18, 1.0))
-	# Cyan tunic & gold belt
-	img.fill_rect(Rect2i(3, 9, 10, 7), Color(0.18, 0.76, 0.84, 1.0))
-	img.fill_rect(Rect2i(4, 9, 8, 2), Color(0.45, 0.92, 0.96, 1.0))
-	img.fill_rect(Rect2i(3, 14, 10, 1), Color(0.95, 0.82, 0.38, 1.0))
+	# Tunic, shoulder trim & belt from CharacterData
+	img.fill_rect(Rect2i(3, 9, 10, 7), char_data.tunic_color)
+	img.fill_rect(Rect2i(4, 9, 8, 2), char_data.trim_color)
+	img.fill_rect(Rect2i(3, 14, 10, 1), char_data.accent_color)
 	# Boots
 	img.fill_rect(Rect2i(4, 16, 3, 3), Color(0.22, 0.20, 0.26, 1.0))
 	img.fill_rect(Rect2i(9, 16, 3, 3), Color(0.22, 0.20, 0.26, 1.0))
@@ -1678,9 +2089,7 @@ func _create_player_texture() -> ImageTexture:
 func _create_hammer_texture() -> ImageTexture:
 	var img := Image.create(16, 18, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	# Wooden handle
 	img.fill_rect(Rect2i(7, 6, 2, 11), Color(0.58, 0.36, 0.18, 1.0))
-	# Iron hammer head with gold band
 	img.fill_rect(Rect2i(2, 1, 12, 7), Color(0.14, 0.15, 0.20, 1.0))
 	img.fill_rect(Rect2i(3, 2, 10, 5), Color(0.65, 0.70, 0.80, 1.0))
 	img.fill_rect(Rect2i(7, 2, 2, 5), Color(0.96, 0.80, 0.28, 1.0))
@@ -1690,23 +2099,17 @@ func _create_hammer_texture() -> ImageTexture:
 func _create_enemy_texture() -> ImageTexture:
 	var img := Image.create(24, 22, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	# Horns
 	img.fill_rect(Rect2i(5, 1, 3, 4), Color(0.92, 0.86, 0.72, 1.0))
 	img.fill_rect(Rect2i(16, 1, 3, 4), Color(0.92, 0.86, 0.72, 1.0))
-	# Dark outline body
 	img.fill_rect(Rect2i(3, 5, 18, 15), Color(0.18, 0.06, 0.12, 1.0))
 	img.fill_rect(Rect2i(1, 9, 22, 10), Color(0.18, 0.06, 0.12, 1.0))
-	# Crimson-violet body fill
 	img.fill_rect(Rect2i(4, 6, 16, 13), Color(0.76, 0.20, 0.32, 1.0))
 	img.fill_rect(Rect2i(2, 10, 20, 8), Color(0.62, 0.14, 0.28, 1.0))
-	# Top highlight
 	img.fill_rect(Rect2i(6, 7, 12, 2), Color(0.94, 0.42, 0.50, 1.0))
-	# Fierce eyes facing left
 	img.fill_rect(Rect2i(5, 10, 3, 3), Color(1.0, 0.94, 0.40, 1.0))
 	img.fill_rect(Rect2i(11, 10, 3, 3), Color(1.0, 0.94, 0.40, 1.0))
 	img.fill_rect(Rect2i(5, 11, 1, 2), Color(0.14, 0.04, 0.08, 1.0))
 	img.fill_rect(Rect2i(11, 11, 1, 2), Color(0.14, 0.04, 0.08, 1.0))
-	# Mouth
 	img.fill_rect(Rect2i(6, 15, 7, 2), Color(0.18, 0.04, 0.08, 1.0))
 	return ImageTexture.create_from_image(img)
 

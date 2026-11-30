@@ -49,6 +49,19 @@ extends Resource
 @export_range(0.1, 1.0, 0.05) var sp_battery_damage_scale: float = 0.85
 @export_range(0.1, 1.0, 0.05) var ally_cover_damage_scale: float = 0.80
 
+@export_group("Skill Tree Bonuses")
+@export_range(0.0, 0.2, 0.005) var agile_dodge_window_bonus: float = 0.020
+@export_range(0, 5, 1) var agile_bonus_chain_hits: int = 1
+@export_range(0.0, 0.2, 0.005) var bulwark_parry_window_bonus: float = 0.020
+@export_range(0.0, 2.0, 0.05) var bulwark_counter_damage_bonus: float = 0.25
+
+@export_group("Escape Mash Settings")
+@export_range(0.5, 5.0, 0.1) var escape_duration: float = 2.0
+@export_range(3.0, 30.0, 1.0) var escape_base_presses: float = 10.0
+@export_range(0.0, 1.0, 0.05) var escape_streak_mult_step: float = 0.25
+@export_range(0.0, 10.0, 0.25) var escape_bar_decay_rate: float = 1.5
+@export_range(0.0, 10.0, 0.1) var escape_enemy_stun_duration: float = 2.5
+
 @export_group("Game Feel (Hitstop & Shake)")
 @export_range(0.0, 0.3, 0.01) var hitstop_good: float = 0.05
 @export_range(0.0, 0.3, 0.01) var hitstop_excellent: float = 0.09

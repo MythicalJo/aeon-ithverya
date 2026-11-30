@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_character_data"]
+
+[resource]
+script = ExtResource("1_character_data")
+character_id = "ally_c"
+display_name = "Brawler"
+class_tag = "brawler"
+max_hp = 58
+max_sp = 18
+base_attack = 13
+defend_stance = 2
+defend_stance_label = "Charge Stance (Next 1.35x)"
+is_locked_in_party = false
+tunic_color = Color(0.84, 0.44, 0.18, 1)
+trim_color = Color(0.98, 0.72, 0.36, 1)
+accent_color = Color(0.95, 0.9, 0.52, 1)
+hair_color = Color(0.24, 0.14, 0.12, 1)

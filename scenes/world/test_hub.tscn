@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scenes/world/obstacle_prop.gd" id="4_prop_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="5_dialogue_scene"]
 [ext_resource type="PackedScene" path="res://scenes/world/overworld_enemy.tscn" id="6_enemy_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/party_menu.tscn" id="7_party_menu_scene"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(640, 16)
@@ -89,6 +90,35 @@ position = Vector2(240, 212)
 [node name="ArchivistMira" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
 position = Vector2(372, 196)
 
+[node name="Guide" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+position = Vector2(240, 144)
+npc_name = "Guide (Quiz)"
+dialogue_id = "intro_quiz"
+hair_color = Color(0.88, 0.84, 0.72, 1)
+cloak_color = Color(0.22, 0.56, 0.44, 1)
+trim_color = Color(0.56, 0.92, 0.72, 1)
+sash_color = Color(0.94, 0.82, 0.36, 1)
+
+[node name="VanguardNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+position = Vector2(142, 246)
+npc_name = "Vanguard"
+dialogue_id = "ally_a"
+hair_color = Color(0.32, 0.18, 0.14, 1)
+cloak_color = Color(0.76, 0.24, 0.28, 1)
+trim_color = Color(0.86, 0.88, 0.94, 1)
+sash_color = Color(0.96, 0.78, 0.3, 1)
+linked_ally_id = "ally_a"
+
+[node name="TacticianNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+position = Vector2(222, 290)
+npc_name = "Tactician"
+dialogue_id = "ally_b"
+hair_color = Color(0.86, 0.84, 0.94, 1)
+cloak_color = Color(0.42, 0.32, 0.78, 1)
+trim_color = Color(0.66, 0.56, 0.96, 1)
+sash_color = Color(0.42, 0.92, 0.98, 1)
+linked_ally_id = "ally_b"
+
 [node name="SlimeSentinel" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]
 position = Vector2(448, 256)
 
@@ -138,3 +168,5 @@ position = Vector2(0, -6)
 shape = SubResource("RectangleShape2D_monolith")
 
 [node name="DialogueBox" parent="." instance=ExtResource("5_dialogue_scene")]
+
+[node name="PartyMenu" parent="." instance=ExtResource("7_party_menu_scene")]

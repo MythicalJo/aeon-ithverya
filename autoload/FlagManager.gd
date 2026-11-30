@@ -16,12 +16,89 @@ func set_flag(flag_name: String, value: Variant = true) -> void:
 	flag_changed.emit(flag_name, value)
 
 
+func add_flag_int(key: String, delta: int) -> int:
+	var current: Variant = _flags.get(key, 0)
+	var base_val: int = int(current) if (typeof(current) == TYPE_INT or typeof(current) == TYPE_FLOAT) else 0
+	var new_val: int = base_val + delta
+	set_flag(key, new_val)
+	return new_val
+
+
 func get_flag(flag_name: String, default_value: Variant = null) -> Variant:
 	return _flags.get(flag_name, default_value)
 
 
 func has_flag(flag_name: String) -> bool:
 	return _flags.has(flag_name)
+
+
+func evaluate_conditions(conditions: Array) -> bool:
+	for entry: Variant in conditions:
+		if not (entry is Dictionary):
+			continue
+		var cond: Dictionary = entry as Dictionary
+		var flag_key: String = str(cond.get("flag", ""))
+		if flag_key.is_empty():
+			continue
+		var op: String = str(cond.get("op", "=="))
+		var expected: Variant = cond.get("value", null)
+		if not _evaluate_single_condition(flag_key, op, expected):
+			return false
+	return true
+
+
+func _evaluate_single_condition(flag_key: String, op: String, expected: Variant) -> bool:
+	match op:
+		"exists":
+			return has_flag(flag_key)
+		"not_exists":
+			return not has_flag(flag_key)
+		"==":
+			return _variants_equal(get_flag(flag_key, null), expected)
+		"!=":
+			return not _variants_equal(get_flag(flag_key, null), expected)
+		">=", "<=", ">", "<":
+			return _compare_numeric(get_flag(flag_key, null), op, expected)
+		_:
+			push_warning("FlagManager: Unsupported condition operator '%s'" % op)
+			return false
+
+
+func _is_numeric(value: Variant) -> bool:
+	var t: int = typeof(value)
+	return t == TYPE_INT or t == TYPE_FLOAT
+
+
+func _variants_equal(actual: Variant, expected: Variant) -> bool:
+	if _is_numeric(actual) and _is_numeric(expected):
+		return is_equal_approx(float(actual), float(expected))
+	if typeof(actual) != typeof(expected):
+		return false
+	return actual == expected
+
+
+func _compare_numeric(actual: Variant, op: String, expected: Variant) -> bool:
+	if not _is_numeric(expected):
+		return false
+	var actual_num: float = 0.0
+	if actual == null:
+		actual_num = 0.0
+	elif _is_numeric(actual):
+		actual_num = float(actual)
+	else:
+		return false
+	var expected_num: float = float(expected)
+	match op:
+		">=":
+			return actual_num >= expected_num
+		"<=":
+			return actual_num <= expected_num
+		">":
+			return actual_num > expected_num
+		"<":
+			return actual_num < expected_num
+		_:
+			return false
 
 
 func erase_flag(flag_name: String) -> void:

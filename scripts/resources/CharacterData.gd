@@ -14,3 +14,10 @@ enum DefendStanceType { REFLEX_BOOST, SP_BATTERY, EMPOWER_NEXT, ALLY_COVER }
 @export var base_attack: int = 10
 @export var defend_stance: DefendStanceType = DefendStanceType.REFLEX_BOOST
 @export var defend_stance_label: String = "Focus Stance (+Parry/Dodge Window)"
+@export var is_locked_in_party: bool = false
+
+@export_group("Placeholder Visuals")
+@export var tunic_color: Color = Color(0.18, 0.76, 0.84, 1.0)
+@export var trim_color: Color = Color(0.45, 0.92, 0.96, 1.0)
+@export var accent_color: Color = Color(0.95, 0.82, 0.38, 1.0)
+@export var hair_color: Color = Color(0.16, 0.24, 0.38, 1.0)

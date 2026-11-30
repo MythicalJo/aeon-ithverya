@@ -7,7 +7,7 @@ content_margin_left = 6.0
 content_margin_top = 4.0
 content_margin_right = 6.0
 content_margin_bottom = 4.0
-bg_color = Color(0.06, 0.08, 0.12, 0.85)
+bg_color = Color(0.06, 0.08, 0.12, 0.88)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -21,8 +21,8 @@ script = ExtResource("1_debug_script")
 [node name="Panel" type="PanelContainer" parent="."]
 offset_left = 6.0
 offset_top = 6.0
-offset_right = 160.0
-offset_bottom = 72.0
+offset_right = 224.0
+offset_bottom = 132.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
@@ -55,14 +55,56 @@ theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
 theme_override_font_sizes/font_size = 8
 text = "BP: 2/2"
 
+[node name="PartyLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.95, 0.92, 1)
+theme_override_font_sizes/font_size = 7
+text = "Active Party (3/3): Hero"
+autowrap_mode = 3
+
+[node name="BenchLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 7
+text = "Bench Roster: (empty)"
+autowrap_mode = 3
+
+[node name="LockedLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.65, 1)
+theme_override_font_sizes/font_size = 7
+text = "Locked Allies: (none)"
+autowrap_mode = 3
+
+[node name="InventoryLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.86, 0.56, 1)
+theme_override_font_sizes/font_size = 7
+text = "Inventory: (empty)"
+autowrap_mode = 3
+
+[node name="SkillTreesLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.72, 1, 1)
+theme_override_font_sizes/font_size = 7
+text = "Skill Trees: (none)"
+autowrap_mode = 3
+
+[node name="EscapeStreakLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.76, 0.48, 1)
+theme_override_font_sizes/font_size = 7
+text = "Escape Streak: 0"
+
 [node name="FlagsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.95, 0.78, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 7
 text = "Flags:"
+autowrap_mode = 3
 
 [node name="HotkeysLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.78, 0.92, 1)
 theme_override_font_sizes/font_size = 7
-text = "[F2] Battle  [F3] Spawn Slime"
+text = "[P/Tab] Party  [F2] Battle  [F3] Heal  [F4] Slime"

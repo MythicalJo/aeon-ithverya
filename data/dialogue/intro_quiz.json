@@ -1,0 +1,234 @@
+{
+	"intro_quiz": {
+		"entry_nodes": [
+			{
+				"conditions": [
+					{"flag": "intro_quiz_completed", "op": "==", "value": true},
+					{"flag": "skilltree_agile", "op": "==", "value": true}
+				],
+				"node": "after_quiz_agile"
+			},
+			{
+				"conditions": [
+					{"flag": "intro_quiz_completed", "op": "==", "value": true},
+					{"flag": "skilltree_bulwark", "op": "==", "value": true}
+				],
+				"node": "after_quiz_bulwark"
+			},
+			{
+				"conditions": [],
+				"node": "start"
+			}
+		],
+		"nodes": {
+			"start": {
+				"speaker": "Guide",
+				"text": "Before you step into battle, answer two quick questions. First: which piece of starting gear will you pack?",
+				"choices": [
+					{
+						"label": "Feather Boots (Swift footwork & light step)",
+						"conditions": [],
+						"effects": [
+							{"type": "add_item", "item_id": "feather_boots"},
+							{"type": "set_flag", "flag": "choice_intro_gear", "value": "feather_boots"},
+							{"type": "add_flag_int", "flag": "quiz_answers_count", "delta": 1}
+						],
+						"next": "question_2"
+					},
+					{
+						"label": "Iron Buckler (Reinforced steel for heavy blows)",
+						"conditions": [],
+						"effects": [
+							{"type": "add_item", "item_id": "iron_buckler"},
+							{"type": "set_flag", "flag": "choice_intro_gear", "value": "iron_buckler"},
+							{"type": "add_flag_int", "flag": "quiz_answers_count", "delta": 1}
+						],
+						"next": "question_2"
+					}
+				]
+			},
+			"question_2": {
+				"speaker": "Guide",
+				"text": "Good choice. Second: which combat discipline will you unlock for this run?",
+				"choices": [
+					{
+						"label": "Skill Tree A: Agile (+20ms Dodge Window, +1 Jump Chain Hit)",
+						"conditions": [],
+						"effects": [
+							{"type": "set_flag", "flag": "skilltree_agile", "value": true},
+							{"type": "set_flag", "flag": "choice_intro_tree", "value": "agile"},
+							{"type": "set_flag", "flag": "intro_quiz_completed", "value": true},
+							{"type": "add_flag_int", "flag": "quiz_answers_count", "delta": 1}
+						],
+						"next": "confirm_agile"
+					},
+					{
+						"label": "Skill Tree B: Bulwark (+20ms Parry Window, +25% Counter Damage)",
+						"conditions": [],
+						"effects": [
+							{"type": "set_flag", "flag": "skilltree_bulwark", "value": true},
+							{"type": "set_flag", "flag": "choice_intro_tree", "value": "bulwark"},
+							{"type": "set_flag", "flag": "intro_quiz_completed", "value": true},
+							{"type": "add_flag_int", "flag": "quiz_answers_count", "delta": 1}
+						],
+						"next": "confirm_bulwark"
+					}
+				]
+			},
+			"confirm_agile": {
+				"speaker": "Guide",
+				"text": "Agile Tree unlocked! Your Dodge windows are wider and Timed Strikes gain an extra bounce hit. Check F1 or test it in battle!",
+				"next": null
+			},
+			"confirm_bulwark": {
+				"speaker": "Guide",
+				"text": "Bulwark Tree unlocked! Your Parry windows are wider and counterattacks hit 25% harder. Check F1 or test it in battle!",
+				"next": null
+			},
+			"after_quiz_agile": {
+				"speaker": "Guide",
+				"text": "You already chose the Agile discipline! Press [F1] to review your gear, flags, and active Skill Tree.",
+				"choices": [
+					{
+						"label": "Remind me what Agile Tree boosts in combat.",
+						"conditions": [
+							{"flag": "skilltree_agile", "op": "==", "value": true}
+						],
+						"effects": [],
+						"next": "tip_agile"
+					},
+					{
+						"label": "About my Feather Boots...",
+						"conditions": [
+							{"flag": "choice_intro_gear", "op": "==", "value": "feather_boots"}
+						],
+						"effects": [],
+						"next": "gear_boots"
+					},
+					{
+						"label": "About my Iron Buckler...",
+						"conditions": [
+							{"flag": "choice_intro_gear", "op": "==", "value": "iron_buckler"}
+						],
+						"effects": [],
+						"next": "gear_buckler"
+					},
+					{
+						"label": "What do you think of my new ally?",
+						"conditions": [
+							{"flag": "choice_ch1_ally", "op": "exists"}
+						],
+						"effects": [],
+						"branches": [
+							{
+								"conditions": [
+									{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+								],
+								"next": "ally_remark_a"
+							},
+							{
+								"conditions": [
+									{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+								],
+								"next": "ally_remark_b"
+							}
+						]
+					},
+					{
+						"label": "Thanks, I'm ready.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			},
+			"after_quiz_bulwark": {
+				"speaker": "Guide",
+				"text": "You already chose the Bulwark discipline! Press [F1] to review your gear, flags, and active Skill Tree.",
+				"choices": [
+					{
+						"label": "Remind me what Bulwark Tree boosts in combat.",
+						"conditions": [
+							{"flag": "skilltree_bulwark", "op": "==", "value": true}
+						],
+						"effects": [],
+						"next": "tip_bulwark"
+					},
+					{
+						"label": "About my Feather Boots...",
+						"conditions": [
+							{"flag": "choice_intro_gear", "op": "==", "value": "feather_boots"}
+						],
+						"effects": [],
+						"next": "gear_boots"
+					},
+					{
+						"label": "About my Iron Buckler...",
+						"conditions": [
+							{"flag": "choice_intro_gear", "op": "==", "value": "iron_buckler"}
+						],
+						"effects": [],
+						"next": "gear_buckler"
+					},
+					{
+						"label": "What do you think of my new ally?",
+						"conditions": [
+							{"flag": "choice_ch1_ally", "op": "exists"}
+						],
+						"effects": [],
+						"branches": [
+							{
+								"conditions": [
+									{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+								],
+								"next": "ally_remark_a"
+							},
+							{
+								"conditions": [
+									{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+								],
+								"next": "ally_remark_b"
+							}
+						]
+					},
+					{
+						"label": "Thanks, I'm ready.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			},
+			"tip_agile": {
+				"speaker": "Guide",
+				"text": "Agile widens your Dodge timing windows and lets Jump Strike chain up to 3 hits on Excellent timings.",
+				"next": null
+			},
+			"tip_bulwark": {
+				"speaker": "Guide",
+				"text": "Bulwark widens your Parry timing windows and boosts Parry Counter damage by +25%.",
+				"next": null
+			},
+			"gear_boots": {
+				"speaker": "Guide",
+				"text": "Those Feather Boots are safely logged in your Inventory. Light feet keep you alive!",
+				"next": null
+			},
+			"gear_buckler": {
+				"speaker": "Guide",
+				"text": "That Iron Buckler is safely logged in your Inventory. Solid steel never lets a fighter down.",
+				"next": null
+			},
+			"ally_remark_a": {
+				"speaker": "Guide",
+				"text": "Recruiting Vanguard gives you Ally Cover and Aegis Bash. Tactician won't join now, so lean on Vanguard's shield!",
+				"next": null
+			},
+			"ally_remark_b": {
+				"speaker": "Guide",
+				"text": "Recruiting Tactician gives you SP Battery and Arcane Volley. Vanguard won't join now, so keep the pressure high!",
+				"next": null
+			}
+		}
+	}
+}

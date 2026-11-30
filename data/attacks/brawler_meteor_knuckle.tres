@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="1_attack_data"]
+
+[resource]
+script = ExtResource("1_attack_data")
+move_name = "Meteor Knuckle"
+category = 1
+required_class_tag = "brawler"
+base_power = 22
+sp_cost = 6
+command_type = 1
+approach_duration = 0.32
+excellent_window = 0.22
+good_window = 0.55
+max_chain_hits = 1
+requires_bond_rank = 0
+action_input = &"combat_action_b"
+sp_gain = 0
+excellent_multiplier = 1.65
+good_multiplier = 1.15
+miss_multiplier = 0.75
+bounce_duration = 0.42
+charge_low_duration = 0.5
+charge_peak_duration = 0.22
+charge_overcharge_grace = 0.35
+applies_stagger = true
+prompt_hint = "Brawler Special (6 SP): Hold [X/Shift] and release on PEAK for heavy Armor Break!"

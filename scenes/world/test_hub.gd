@@ -30,6 +30,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if GameState.is_in_dialogue or GameState.is_in_battle:
 		return
+	if event.is_action_pressed("debug_heal_party"):
+		get_viewport().set_input_as_handled()
+		GameState.heal_all_party()
+		return
 	if event.is_action_pressed("debug_spawn_enemy"):
 		get_viewport().set_input_as_handled()
 		_spawn_debug_slime()

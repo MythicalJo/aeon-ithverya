@@ -17,9 +17,9 @@ Build one pillar per milestone. Playtest and commit to Git after every completed
 - [x] **Defense Action Command:** Enemy displays a clear telegraph (color flash + wind-up delay), then attacks. Player can time a **Jump/Dodge** (avoid damage) or **Counter** (reflect damage).
 
 ## Milestone 3: Fallout-Style Choice & Consequence Core
-- [ ] Upgrade dialogue system to support branching choices that write to `FlagManager`.
-- [ ] Build a **Starting Quiz / Choice Test**: 2 questions that immediately grant different placeholder equipment or unlock Skill Tree A vs. Skill Tree B.
-- [ ] Build an **Ally Choice Test**: Choosing Option A recruits Placeholder Ally A and locks out Ally B (reflected in `GameState` and usable in Combat).
+- [x] Upgrade dialogue system to support branching choices that write to `FlagManager`.
+- [x] Build a **Starting Quiz / Choice Test**: 2 questions that immediately grant different placeholder equipment or unlock Skill Tree A vs. Skill Tree B.
+- [x] Build an **Ally Choice Test**: Choosing Option A recruits Placeholder Ally A and locks out Ally B (reflected in `GameState` and usable in Combat).
 
 ## Milestone 4: Trails Semi-Calendar & Missable Bonds
 - [ ] Implement `CalendarManager` with 1 test chapter, 2 time phases, and `1 Bonding Point` per phase.

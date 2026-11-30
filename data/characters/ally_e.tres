@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_character_data"]
+
+[resource]
+script = ExtResource("1_character_data")
+character_id = "ally_e"
+display_name = "Support"
+class_tag = "tactician"
+max_hp = 42
+max_sp = 30
+base_attack = 8
+defend_stance = 1
+defend_stance_label = "SP Battery (+8 SP, -15% Dmg)"
+is_locked_in_party = false
+tunic_color = Color(0.26, 0.54, 0.86, 1)
+trim_color = Color(0.64, 0.84, 1, 1)
+accent_color = Color(0.95, 0.88, 0.56, 1)
+hair_color = Color(0.9, 0.82, 0.68, 1)
