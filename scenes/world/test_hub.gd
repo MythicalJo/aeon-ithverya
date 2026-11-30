@@ -17,6 +17,7 @@ var _debug_spawn_counter: int = 0
 
 func _ready() -> void:
 	GameState.current_world_scene = scene_file_path
+	GameState.current_scene_path = scene_file_path
 	if _player != null:
 		if GameState.has_saved_return_position(scene_file_path):
 			_player.global_position = GameState.consume_return_position()
@@ -28,7 +29,12 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameState.is_in_dialogue or GameState.is_in_battle or GameState.is_in_party_menu:
+	if (
+		GameState.is_in_dialogue
+		or GameState.is_in_battle
+		or GameState.is_in_party_menu
+		or GameState.is_paused
+	):
 		return
 	if event.is_action_pressed("debug_heal_party"):
 		get_viewport().set_input_as_handled()

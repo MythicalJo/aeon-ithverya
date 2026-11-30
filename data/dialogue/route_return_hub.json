@@ -1,0 +1,34 @@
+{
+	"route_return_hub": {
+		"nodes": {
+			"start": {
+				"speaker": "Waystone Gate",
+				"text": "Return to the Chapter 1 Test Hub, or start a fresh New Run to test another ally & bond route?",
+				"choices": [
+					{
+						"label": "Return to Chapter 1 Hub (Keep Flags, Party & Bonds)",
+						"conditions": [],
+						"effects": [
+							{"type": "transition_scene", "scene_path": "res://scenes/world/test_hub.tscn"}
+						],
+						"next": null
+					},
+					{
+						"label": "Start New Run (Reset All Flags, Calendar, Bonds & Party)",
+						"conditions": [],
+						"effects": [
+							{"type": "new_run"}
+						],
+						"next": null
+					},
+					{
+						"label": "Stay here.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			}
+		}
+	}
+}

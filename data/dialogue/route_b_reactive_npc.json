@@ -1,0 +1,135 @@
+{
+	"route_b_reactive_npc": {
+		"entry_nodes": [
+			{
+				"conditions": [
+					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+				],
+				"node": "greet_tactician"
+			},
+			{
+				"conditions": [],
+				"node": "greet_unexpected"
+			}
+		],
+		"nodes": {
+			"greet_tactician": {
+				"speaker": "Scholar Veyra",
+				"text": "Welcome to the Astral Observatory — Route B: Tactician Path! Because you recruited Tactician in Chapter 1 (locking out Vanguard), the arcane conduits opened for your squad.",
+				"choices": [
+					{
+						"label": "Review my Chapter 1 Bond & Choice Ledger.",
+						"conditions": [],
+						"effects": [],
+						"branches": [
+							{
+								"conditions": [
+									{"flag": "bond_done_brawler_ch1_afternoon", "op": "==", "value": true},
+									{"flag": "bond_missed_striker_ch1_afternoon", "op": "==", "value": true}
+								],
+								"next": "bond_brawler_done_striker_missed"
+							},
+							{
+								"conditions": [
+									{"flag": "bond_done_striker_ch1_afternoon", "op": "==", "value": true},
+									{"flag": "bond_missed_brawler_ch1_afternoon", "op": "==", "value": true}
+								],
+								"next": "bond_striker_done_brawler_missed"
+							},
+							{
+								"conditions": [
+									{"flag": "bond_done_brawler_ch1_afternoon", "op": "==", "value": true}
+								],
+								"next": "bond_brawler_done"
+							},
+							{
+								"conditions": [
+									{"flag": "bond_done_striker_ch1_afternoon", "op": "==", "value": true}
+								],
+								"next": "bond_striker_done"
+							},
+							{
+								"conditions": [
+									{"flag": "bond_missed_brawler_ch1_afternoon", "op": "==", "value": true},
+									{"flag": "bond_missed_striker_ch1_afternoon", "op": "==", "value": true}
+								],
+								"next": "bond_both_missed"
+							},
+							{
+								"conditions": [],
+								"next": "bond_none_resolved"
+							}
+						]
+					},
+					{
+						"label": "Ask about my Agile discipline.",
+						"conditions": [
+							{"flag": "skilltree_agile", "op": "==", "value": true}
+						],
+						"effects": [],
+						"next": "remark_agile"
+					},
+					{
+						"label": "Ask about my Bulwark discipline.",
+						"conditions": [
+							{"flag": "skilltree_bulwark", "op": "==", "value": true}
+						],
+						"effects": [],
+						"next": "remark_bulwark"
+					},
+					{
+						"label": "I'll inspect the observatory.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			},
+			"greet_unexpected": {
+				"speaker": "Scholar Veyra",
+				"text": "Fascinating — you're standing inside Route B: Tactician Path without the choice_ch1_ally == ally_b flag! Did you load a debug scene directly?",
+				"next": null
+			},
+			"bond_brawler_done_striker_missed": {
+				"speaker": "Scholar Veyra",
+				"text": "The ledger records your Chapter 1 spar with Brawler (bond_done_brawler_ch1_afternoon) — wider Excellent timing windows make Tactician's Arcane Volley shine! Striker's afternoon drill went unanswered (bond_missed_striker_ch1_afternoon).",
+				"next": null
+			},
+			"bond_striker_done_brawler_missed": {
+				"speaker": "Scholar Veyra",
+				"text": "The ledger shows you completed Striker's drill (bond_done_striker_ch1_afternoon) — Watch Out! pairs brilliantly with a fragile Tactician lineup. Brawler's spar expired unplayed (bond_missed_brawler_ch1_afternoon).",
+				"next": null
+			},
+			"bond_brawler_done": {
+				"speaker": "Scholar Veyra",
+				"text": "Your Timing Boost from Brawler's bond (bond_done_brawler_ch1_afternoon) is actively synchronized with our Arcane Volley cadence.",
+				"next": null
+			},
+			"bond_striker_done": {
+				"speaker": "Scholar Veyra",
+				"text": "Your Watch Out! signal from Striker's bond (bond_done_striker_ch1_afternoon) gives Tactician a crucial safety net.",
+				"next": null
+			},
+			"bond_both_missed": {
+				"speaker": "Scholar Veyra",
+				"text": "Both Brawler and Striker's Chapter 1 events were missed (bond_missed_* flags set). Tactician's precision will have to compensate for the missing Bond Perks!",
+				"next": null
+			},
+			"bond_none_resolved": {
+				"speaker": "Scholar Veyra",
+				"text": "No Chapter 1 bond_done or bond_missed flags have been logged yet — you left before the Afternoon phase expired. Feel free to return to the hub and test the bond loop!",
+				"next": null
+			},
+			"remark_agile": {
+				"speaker": "Scholar Veyra",
+				"text": "Agile discipline on the Tactician Path — pure tempo and multi-hit synergy.",
+				"next": null
+			},
+			"remark_bulwark": {
+				"speaker": "Scholar Veyra",
+				"text": "Bulwark discipline paired with Tactician's SP Battery — a disciplined counter-caster formation!",
+				"next": null
+			}
+		}
+	}
+}

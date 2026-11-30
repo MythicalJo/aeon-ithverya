@@ -1,0 +1,84 @@
+{
+	"chapter_1_exit": {
+		"entry_nodes": [
+			{
+				"conditions": [
+					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+				],
+				"node": "confirm_vanguard"
+			},
+			{
+				"conditions": [
+					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+				],
+				"node": "confirm_tactician"
+			},
+			{
+				"conditions": [],
+				"node": "confirm_fallback"
+			}
+		],
+		"nodes": {
+			"confirm_vanguard": {
+				"speaker": "Chapter 1 Exit",
+				"text": "You allied with Vanguard in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route A: Vanguard Path.",
+				"choices": [
+					{
+						"label": "Advance to Finale (Load Next Chapter)",
+						"conditions": [],
+						"effects": [
+							{"type": "load_next_chapter", "route_key": "after_chapter_1"}
+						],
+						"next": null
+					},
+					{
+						"label": "Not yet — stay in the hub.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			},
+			"confirm_tactician": {
+				"speaker": "Chapter 1 Exit",
+				"text": "You allied with Tactician in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route B: Tactician Path.",
+				"choices": [
+					{
+						"label": "Advance to Finale (Load Next Chapter)",
+						"conditions": [],
+						"effects": [
+							{"type": "load_next_chapter", "route_key": "after_chapter_1"}
+						],
+						"next": null
+					},
+					{
+						"label": "Not yet — stay in the hub.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			},
+			"confirm_fallback": {
+				"speaker": "Chapter 1 Exit",
+				"text": "You have not chosen Vanguard or Tactician yet! Advancing now will trigger the default_fallback route in res://data/chapter_routes.json (Route A).",
+				"choices": [
+					{
+						"label": "Advance to Finale anyway (Default Fallback)",
+						"conditions": [],
+						"effects": [
+							{"type": "load_next_chapter", "route_key": "after_chapter_1"}
+						],
+						"next": null
+					},
+					{
+						"label": "Stay in the hub and choose an ally first.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			}
+		}
+	}
+}

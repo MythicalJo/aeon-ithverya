@@ -6,6 +6,7 @@ extends Node
 
 signal dialogue_state_changed(in_dialogue: bool)
 signal party_menu_state_changed(in_party_menu: bool)
+signal pause_state_changed(paused: bool)
 signal dialogue_requested(speaker: String, lines: Array[String])
 signal dialogue_tree_requested(dialogue_id: String, start_node: String)
 signal party_changed()
@@ -20,13 +21,19 @@ signal scene_transition_requested(scene_path: String)
 signal battle_started(encounter_data: Dictionary)
 signal battle_ended(result: String, encounter_data: Dictionary)
 signal difficulty_changed(timing_scale: float, damage_scale: float)
+signal game_saved(slot: int, success: bool)
+signal game_loaded(slot: int, success: bool)
+signal chapter_route_selected(route_key: String, route_id: String, scene_path: String)
+signal toast_requested(message: String, accent_color: Color)
 
 enum Difficulty { EASY, NORMAL, HARD }
 
 const DEBUG_OVERLAY_SCENE := preload("res://scenes/ui/debug_overlay.tscn")
+const PAUSE_MENU_SCENE_PATH := "res://scenes/ui/pause_menu.tscn"
 const BATTLE_ARENA_SCENE_PATH := "res://scenes/combat/battle_arena.tscn"
 const HERO_RESOURCE_PATH := "res://data/characters/hero.tres"
 const CHARACTER_DATA_DIR := "res://data/characters/"
+const SAVE_FORMAT_VERSION := 1
 
 var is_in_dialogue: bool = false:
 	set(value):
@@ -41,6 +48,13 @@ var is_in_party_menu: bool = false:
 			return
 		is_in_party_menu = value
 		party_menu_state_changed.emit(is_in_party_menu)
+
+var is_paused: bool = false:
+	set(value):
+		if is_paused == value:
+			return
+		is_paused = value
+		pause_state_changed.emit(is_paused)
 
 @export_group("Party & Roster")
 @export_range(1, 6, 1) var max_active_party_size: int = 3
@@ -60,6 +74,12 @@ var is_in_party_menu: bool = false:
 @export var combat_config: CombatConfig = preload("res://data/combat_config.tres")
 @export_range(0.0, 5.0, 0.1) var post_battle_grace_duration: float = 1.5
 
+@export_group("Save & Chapter Routing")
+@export_file("*.json") var chapter_routes_path: String = "res://data/chapter_routes.json"
+@export_file("*.tscn") var default_hub_scene_path: String = "res://scenes/world/test_hub.tscn"
+@export var save_file_prefix: String = "user://save_slot_"
+@export_range(1, 10, 1) var default_save_slot: int = 1
+
 var is_in_battle: bool = false
 var difficulty: Difficulty = Difficulty.NORMAL
 var difficulty_timing_scale: float = 1.0
@@ -74,6 +94,8 @@ var locked_allies: Array[String] = []
 var inventory: Array[String] = []
 var unlocked_skill_trees: Array[String] = []
 var current_world_scene: String = "res://scenes/world/test_hub.tscn"
+var current_scene_path: String = "res://scenes/world/test_hub.tscn"
+var player_position: Vector2 = Vector2.ZERO
 
 # Battle transition & return state
 var return_scene_path: String = "res://scenes/world/test_hub.tscn"
@@ -87,11 +109,13 @@ var encounter_grace_timer: float = 0.0
 var last_battle_result: String = ""
 
 var _debug_overlay: CanvasLayer = null
+var _pause_menu: CanvasLayer = null
 
 
 func _ready() -> void:
 	_initialize_starting_roster()
 	_mount_debug_overlay()
+	_mount_pause_menu()
 
 
 func _process(delta: float) -> void:
@@ -100,7 +124,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("debug_battle") and not is_in_battle:
+	if event.is_action_pressed("debug_battle") and not is_in_battle and not is_paused and not is_in_dialogue:
 		get_viewport().set_input_as_handled()
 		is_in_party_menu = false
 		var player_pos: Vector2 = Vector2.ZERO
@@ -232,6 +256,21 @@ func _mount_debug_overlay() -> void:
 		_debug_overlay = DEBUG_OVERLAY_SCENE.instantiate() as CanvasLayer
 		if _debug_overlay != null:
 			add_child(_debug_overlay)
+
+
+func _mount_pause_menu() -> void:
+	if _pause_menu != null:
+		return
+	if ResourceLoader.exists(PAUSE_MENU_SCENE_PATH):
+		var packed: Resource = ResourceLoader.load(PAUSE_MENU_SCENE_PATH)
+		if packed is PackedScene:
+			_pause_menu = (packed as PackedScene).instantiate() as CanvasLayer
+			if _pause_menu != null:
+				add_child(_pause_menu)
+
+
+func show_toast(message: String, accent_color: Color = Color(1.0, 0.90, 0.45, 1.0)) -> void:
+	toast_requested.emit(message, accent_color)
 
 
 func add_item(item_id: String) -> void:
@@ -440,7 +479,13 @@ func end_dialogue() -> void:
 
 
 func can_trigger_encounter() -> bool:
-	return not is_in_battle and not is_in_dialogue and not is_in_party_menu and encounter_grace_timer <= 0.0
+	return (
+		not is_in_battle
+		and not is_in_dialogue
+		and not is_in_party_menu
+		and not is_paused
+		and encounter_grace_timer <= 0.0
+	)
 
 
 func is_encounter_defeated(encounter_id: String) -> bool:
@@ -461,6 +506,7 @@ func start_battle(
 		return
 	is_in_dialogue = false
 	is_in_party_menu = false
+	is_paused = false
 	is_in_battle = true
 	current_encounter = encounter_data.duplicate(true)
 	last_encounter_enemy_id = str(current_encounter.get("encounter_id", ""))
@@ -469,6 +515,7 @@ func start_battle(
 	return_scene_path = from_scene if from_scene != "" else current_world_scene
 	if save_player_pos:
 		return_player_position = player_pos
+		player_position = player_pos
 		has_return_position = true
 	battle_started.emit(current_encounter)
 	call_deferred("transition_to_scene", BATTLE_ARENA_SCENE_PATH)
@@ -545,29 +592,266 @@ func set_difficulty(new_difficulty: Difficulty) -> void:
 	difficulty_changed.emit(difficulty_timing_scale, difficulty_damage_scale)
 
 
+func apply_difficulty_preset(new_difficulty: Difficulty, timing_scale: float, damage_scale: float) -> void:
+	difficulty = new_difficulty
+	difficulty_timing_scale = maxf(0.25, timing_scale)
+	difficulty_damage_scale = maxf(0.1, damage_scale)
+	difficulty_changed.emit(difficulty_timing_scale, difficulty_damage_scale)
+
+
+func get_difficulty_name() -> String:
+	match difficulty:
+		Difficulty.EASY:
+			return "Easy"
+		Difficulty.HARD:
+			return "Hard"
+		_:
+			return "Normal"
+
+
 func transition_to_scene(scene_path: String) -> Error:
 	scene_transition_requested.emit(scene_path)
 	return get_tree().change_scene_to_file(scene_path)
 
 
-func to_dict() -> Dictionary:
+func transition_to_world_scene(scene_path: String, clear_saved_position: bool = true) -> Error:
+	if scene_path.is_empty() or not ResourceLoader.exists(scene_path):
+		push_warning("GameState: Target world scene not found: '%s'" % scene_path)
+		return ERR_FILE_NOT_FOUND
+	is_in_dialogue = false
+	is_in_party_menu = false
+	is_paused = false
+	is_in_battle = false
+	if clear_saved_position:
+		has_return_position = false
+	current_world_scene = scene_path
+	current_scene_path = scene_path
+	return transition_to_scene(scene_path)
+
+
+func load_next_chapter(route_key: String) -> bool:
+	if route_key.is_empty():
+		push_warning("GameState: load_next_chapter called with empty route_key")
+		return false
+	if not FileAccess.file_exists(chapter_routes_path):
+		push_warning("GameState: Chapter routes file not found at '%s'" % chapter_routes_path)
+		return false
+
+	var file := FileAccess.open(chapter_routes_path, FileAccess.READ)
+	if file == null:
+		push_warning("GameState: Failed to open chapter routes file at '%s'" % chapter_routes_path)
+		return false
+	var raw_text: String = file.get_as_text()
+	file.close()
+
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if not (parsed is Dictionary):
+		push_warning("GameState: Invalid JSON root in '%s'" % chapter_routes_path)
+		return false
+
+	var routes_root: Dictionary = parsed as Dictionary
+	if not routes_root.has(route_key):
+		push_warning("GameState: Route key '%s' not found in '%s'" % [route_key, chapter_routes_path])
+		return false
+
+	var route_list_var: Variant = routes_root[route_key]
+	var route_entries: Array = []
+	if route_list_var is Array:
+		route_entries = route_list_var as Array
+	elif route_list_var is Dictionary and (route_list_var as Dictionary).has("routes"):
+		var nested: Variant = (route_list_var as Dictionary).get("routes", [])
+		if nested is Array:
+			route_entries = nested as Array
+
+	for entry_var: Variant in route_entries:
+		if not (entry_var is Dictionary):
+			continue
+		var entry: Dictionary = entry_var as Dictionary
+		var conds_var: Variant = entry.get("conditions", [])
+		var conditions: Array = conds_var as Array if conds_var is Array else []
+		if not FlagManager.evaluate_conditions(conditions):
+			continue
+
+		var target_scene: String = str(entry.get("scene_path", entry.get("scene", "")))
+		var route_id: String = str(entry.get("id", ""))
+		if target_scene.is_empty() or not ResourceLoader.exists(target_scene):
+			push_warning("GameState: Matched route '%s' has invalid scene path '%s'" % [route_id, target_scene])
+			return false
+
+		is_in_dialogue = false
+		is_in_party_menu = false
+		is_paused = false
+		is_in_battle = false
+		has_return_position = false
+		current_world_scene = target_scene
+		current_scene_path = target_scene
+		chapter_route_selected.emit(route_key, route_id, target_scene)
+		call_deferred("transition_to_scene", target_scene)
+		return true
+
+	push_warning("GameState: No matching route condition found for route_key '%s'" % route_key)
+	return false
+
+
+func reset_for_new_run() -> void:
+	is_in_dialogue = false
+	is_in_party_menu = false
+	is_paused = false
+	is_in_battle = false
+	has_return_position = false
+	return_player_position = Vector2.ZERO
+	player_position = Vector2.ZERO
+	current_encounter.clear()
+	last_encounter_enemy_id = ""
+	stunned_enemy_timers.clear()
+	defeated_encounter_ids.clear()
+	encounter_grace_timer = 0.0
+	last_battle_result = ""
+	consecutive_escapes = 0
+	recruited_roster.clear()
+	active_party.clear()
+	party_vitals.clear()
+	locked_allies.clear()
+	inventory.clear()
+	unlocked_skill_trees.clear()
+
+	FlagManager.reset_to_defaults()
+	BondManager.reset_to_defaults()
+	CalendarManager.reset_to_defaults()
+	_initialize_starting_roster()
+	party_vitals_changed.emit()
+	inventory_changed.emit("")
+	escape_streak_changed.emit(consecutive_escapes)
+
+	current_world_scene = default_hub_scene_path
+	current_scene_path = default_hub_scene_path
+	return_scene_path = default_hub_scene_path
+	call_deferred("transition_to_scene", default_hub_scene_path)
+
+
+func get_save_path(slot: int = 1) -> String:
+	return "%s%d.json" % [save_file_prefix, maxi(1, slot)]
+
+
+func has_save_file(slot: int = 1) -> bool:
+	return FileAccess.file_exists(get_save_path(slot))
+
+
+func _capture_live_world_state() -> void:
+	var scene_tree: SceneTree = get_tree()
+	if scene_tree != null:
+		var current_scene: Node = scene_tree.current_scene
+		if current_scene != null and not current_scene.scene_file_path.is_empty():
+			if current_scene.scene_file_path != BATTLE_ARENA_SCENE_PATH:
+				current_world_scene = current_scene.scene_file_path
+				current_scene_path = current_scene.scene_file_path
+		var player_node: Node = scene_tree.get_first_node_in_group("player")
+		if player_node is Node2D:
+			player_position = (player_node as Node2D).global_position
+	if current_scene_path.is_empty():
+		current_scene_path = current_world_scene if not current_world_scene.is_empty() else default_hub_scene_path
+
+
+func save_game(slot: int = 1) -> bool:
+	_capture_live_world_state()
+	var save_payload: Dictionary = {
+		"version": SAVE_FORMAT_VERSION,
+		"saved_at_unix": int(Time.get_unix_time_from_system()),
+		"flags": FlagManager.serialize(),
+		"calendar": CalendarManager.serialize(),
+		"bonds": BondManager.serialize(),
+		"game_state": serialize(),
+	}
+
+	var path: String = get_save_path(slot)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_warning("GameState: Failed to open save file '%s' (err %d)" % [path, FileAccess.get_open_error()])
+		game_saved.emit(slot, false)
+		return false
+	file.store_string(JSON.stringify(save_payload, "\t"))
+	file.close()
+	game_saved.emit(slot, true)
+	return true
+
+
+func load_game(slot: int = 1) -> bool:
+	var path: String = get_save_path(slot)
+	if not FileAccess.file_exists(path):
+		game_loaded.emit(slot, false)
+		return false
+
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_warning("GameState: Failed to read save file '%s' (err %d)" % [path, FileAccess.get_open_error()])
+		game_loaded.emit(slot, false)
+		return false
+	var raw_text: String = file.get_as_text()
+	file.close()
+
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if not (parsed is Dictionary):
+		push_warning("GameState: Corrupted save JSON in '%s'" % path)
+		game_loaded.emit(slot, false)
+		return false
+
+	var save_payload: Dictionary = parsed as Dictionary
+	var flags_data: Dictionary = save_payload.get("flags", {}) as Dictionary if save_payload.get("flags") is Dictionary else {}
+	var calendar_data: Dictionary = save_payload.get("calendar", {}) as Dictionary if save_payload.get("calendar") is Dictionary else {}
+	var bonds_data: Dictionary = save_payload.get("bonds", {}) as Dictionary if save_payload.get("bonds") is Dictionary else {}
+	var gs_data: Dictionary = save_payload.get("game_state", {}) as Dictionary if save_payload.get("game_state") is Dictionary else {}
+
+	is_in_dialogue = false
+	is_in_party_menu = false
+	is_paused = false
+	is_in_battle = false
+	stunned_enemy_timers.clear()
+	encounter_grace_timer = 0.0
+
+	FlagManager.deserialize(flags_data)
+	BondManager.deserialize(bonds_data)
+	CalendarManager.deserialize(calendar_data)
+	deserialize(gs_data)
+
+	var target_scene: String = current_scene_path
+	if target_scene.is_empty() or not ResourceLoader.exists(target_scene):
+		target_scene = default_hub_scene_path
+		current_scene_path = target_scene
+		current_world_scene = target_scene
+
+	return_scene_path = target_scene
+	return_player_position = player_position
+	has_return_position = true
+
+	game_loaded.emit(slot, true)
+	call_deferred("transition_to_scene", target_scene)
+	return true
+
+
+func serialize() -> Dictionary:
+	_capture_live_world_state()
 	return {
 		"recruited_roster": _serialize_character_list(recruited_roster),
 		"active_party": _serialize_character_list(active_party),
-		"party_vitals": party_vitals.duplicate(true),
 		"locked_allies": locked_allies.duplicate(),
+		"party_vitals": party_vitals.duplicate(true),
 		"inventory": inventory.duplicate(),
 		"unlocked_skill_trees": unlocked_skill_trees.duplicate(),
-		"current_world_scene": current_world_scene,
 		"defeated_encounter_ids": defeated_encounter_ids.duplicate(),
+		"consecutive_escapes": consecutive_escapes,
 		"difficulty": int(difficulty),
 		"difficulty_timing_scale": difficulty_timing_scale,
 		"difficulty_damage_scale": difficulty_damage_scale,
-		"consecutive_escapes": consecutive_escapes,
+		"current_scene_path": current_scene_path,
+		"current_world_scene": current_world_scene,
+		"player_position": {
+			"x": player_position.x,
+			"y": player_position.y,
+		},
 	}
 
 
-func from_dict(data: Dictionary) -> void:
+func deserialize(data: Dictionary) -> void:
 	recruited_roster.clear()
 	active_party.clear()
 
@@ -602,7 +886,24 @@ func from_dict(data: Dictionary) -> void:
 	else:
 		_ensure_locked_hero_at_slot_zero()
 
-	party_vitals = (data.get("party_vitals", {}) as Dictionary).duplicate(true)
+	party_vitals.clear()
+	var saved_vitals: Variant = data.get("party_vitals", {})
+	if saved_vitals is Dictionary:
+		for char_id_var: Variant in (saved_vitals as Dictionary).keys():
+			var char_id: String = str(char_id_var)
+			var entry_var: Variant = (saved_vitals as Dictionary)[char_id_var]
+			if entry_var is Dictionary:
+				var entry: Dictionary = entry_var as Dictionary
+				var char_data: CharacterData = _find_in_roster(char_id)
+				var raw_hp: int = int(entry.get("hp", char_data.max_hp if char_data != null else 50))
+				var raw_sp: int = int(entry.get("sp", char_data.max_sp if char_data != null else 20))
+				if char_data != null:
+					raw_hp = clampi(raw_hp, 0, char_data.max_hp)
+					raw_sp = clampi(raw_sp, 0, char_data.max_sp)
+				party_vitals[char_id] = {
+					"hp": maxi(0, raw_hp),
+					"sp": maxi(0, raw_sp),
+				}
 	for member: CharacterData in recruited_roster:
 		_ensure_character_vitals(member)
 
@@ -624,18 +925,44 @@ func from_dict(data: Dictionary) -> void:
 		for tree_id: Variant in saved_trees:
 			unlocked_skill_trees.append(str(tree_id))
 
-	current_world_scene = str(data.get("current_world_scene", "res://scenes/world/test_hub.tscn"))
+	var loaded_scene: String = str(data.get("current_scene_path", data.get("current_world_scene", default_hub_scene_path)))
+	if loaded_scene.is_empty():
+		loaded_scene = default_hub_scene_path
+	current_scene_path = loaded_scene
+	current_world_scene = loaded_scene
+
+	var saved_pos: Variant = data.get("player_position", null)
+	if saved_pos is Dictionary:
+		var pos_dict: Dictionary = saved_pos as Dictionary
+		player_position = Vector2(float(pos_dict.get("x", 0.0)), float(pos_dict.get("y", 0.0)))
+	elif saved_pos is Array and (saved_pos as Array).size() >= 2:
+		var pos_arr: Array = saved_pos as Array
+		player_position = Vector2(float(pos_arr[0]), float(pos_arr[1]))
+	else:
+		player_position = Vector2.ZERO
+
 	defeated_encounter_ids.clear()
 	var saved_encounters: Variant = data.get("defeated_encounter_ids", [])
 	if saved_encounters is Array:
 		for enc_id: Variant in saved_encounters:
 			defeated_encounter_ids.append(str(enc_id))
 
-	difficulty = int(data.get("difficulty", int(Difficulty.NORMAL))) as Difficulty
-	difficulty_timing_scale = float(data.get("difficulty_timing_scale", 1.0))
-	difficulty_damage_scale = float(data.get("difficulty_damage_scale", 1.0))
+	var diff_int: int = clampi(int(data.get("difficulty", int(Difficulty.NORMAL))), int(Difficulty.EASY), int(Difficulty.HARD))
+	difficulty = diff_int as Difficulty
+	difficulty_timing_scale = maxf(0.25, float(data.get("difficulty_timing_scale", normal_timing_scale)))
+	difficulty_damage_scale = maxf(0.1, float(data.get("difficulty_damage_scale", normal_damage_scale)))
 	consecutive_escapes = maxi(0, int(data.get("consecutive_escapes", 0)))
+
 	party_changed.emit()
 	party_vitals_changed.emit()
 	inventory_changed.emit("")
 	escape_streak_changed.emit(consecutive_escapes)
+	difficulty_changed.emit(difficulty_timing_scale, difficulty_damage_scale)
+
+
+func to_dict() -> Dictionary:
+	return serialize()
+
+
+func from_dict(data: Dictionary) -> void:
+	deserialize(data)

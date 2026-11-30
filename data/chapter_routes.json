@@ -1,0 +1,34 @@
+{
+	"after_chapter_1": [
+		{
+			"id": "route_a",
+			"label": "Route A: Vanguard Path",
+			"scene_path": "res://scenes/world/route_a.tscn",
+			"conditions": [
+				{
+					"flag": "choice_ch1_ally",
+					"op": "==",
+					"value": "ally_a"
+				}
+			]
+		},
+		{
+			"id": "route_b",
+			"label": "Route B: Tactician Path",
+			"scene_path": "res://scenes/world/route_b.tscn",
+			"conditions": [
+				{
+					"flag": "choice_ch1_ally",
+					"op": "==",
+					"value": "ally_b"
+				}
+			]
+		},
+		{
+			"id": "default_fallback",
+			"label": "Default Fallback (Route A: Vanguard Path)",
+			"scene_path": "res://scenes/world/route_a.tscn",
+			"conditions": []
+		}
+	]
+}

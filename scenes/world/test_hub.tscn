@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/test_hub.gd" id="1_hub_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/player.tscn" id="2_player_scene"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/party_menu.tscn" id="7_party_menu_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/calendar_hud.tscn" id="8_calendar_hud_scene"]
 [ext_resource type="PackedScene" path="res://scenes/world/rest_point.tscn" id="9_rest_point_scene"]
+[ext_resource type="PackedScene" path="res://scenes/world/chapter_portal.tscn" id="10_portal_scene"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(640, 16)
@@ -145,6 +146,12 @@ show_bond_status_tag = true
 
 [node name="RestPoint" parent="YSortRoot" instance=ExtResource("9_rest_point_scene")]
 position = Vector2(116, 192)
+
+[node name="ChapterExitGate" parent="YSortRoot" instance=ExtResource("10_portal_scene")]
+position = Vector2(320, 62)
+portal_name = "Chapter 1 Exit (Finale)"
+dialogue_id = "chapter_1_exit"
+prompt_text = "[E] Advance"
 
 [node name="SlimeSentinel" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]
 position = Vector2(448, 256)

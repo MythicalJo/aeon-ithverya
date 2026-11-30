@@ -203,7 +203,15 @@ func _on_phase_expiring(chapter: int, phase_name: String) -> void:
 		bonds_changed.emit()
 
 
-func to_dict() -> Dictionary:
+func reset_to_defaults() -> void:
+	bond_ranks.clear()
+	completed_events.clear()
+	missed_events.clear()
+	unlocked_perks.clear()
+	bonds_changed.emit()
+
+
+func serialize() -> Dictionary:
 	return {
 		"bond_ranks": bond_ranks.duplicate(true),
 		"completed_events": completed_events.duplicate(),
@@ -212,7 +220,7 @@ func to_dict() -> Dictionary:
 	}
 
 
-func from_dict(data: Dictionary) -> void:
+func deserialize(data: Dictionary) -> void:
 	bond_ranks.clear()
 	var saved_ranks: Variant = data.get("bond_ranks", {})
 	if saved_ranks is Dictionary:
@@ -244,3 +252,11 @@ func from_dict(data: Dictionary) -> void:
 				unlocked_perks.append(pid)
 
 	bonds_changed.emit()
+
+
+func to_dict() -> Dictionary:
+	return serialize()
+
+
+func from_dict(data: Dictionary) -> void:
+	deserialize(data)

@@ -428,6 +428,16 @@ func _execute_effects(effects: Array) -> void:
 					BondManager.complete_bond_event(event_id)
 			"advance_phase":
 				CalendarManager.advance_phase()
+			"load_next_chapter":
+				var route_key: String = str(effect.get("route_key", ""))
+				if not route_key.is_empty():
+					GameState.load_next_chapter(route_key)
+			"transition_scene":
+				var scene_path: String = str(effect.get("scene_path", ""))
+				if not scene_path.is_empty():
+					GameState.call_deferred("transition_to_world_scene", scene_path, true)
+			"new_run":
+				GameState.reset_for_new_run()
 			_:
 				push_warning("DialogueBox: Unknown dialogue effect type '%s'" % effect_type)
 

@@ -115,13 +115,30 @@ func clear_flags() -> void:
 	flag_changed.emit("", null)
 
 
-func to_dict() -> Dictionary:
+func reset_to_defaults() -> void:
+	_flags.clear()
+	_flags["prototype_started"] = true
+	flag_changed.emit("", null)
+
+
+func serialize() -> Dictionary:
 	return _flags.duplicate(true)
 
 
-func from_dict(data: Dictionary) -> void:
-	_flags = data.duplicate(true)
+func deserialize(data: Dictionary) -> void:
+	var source: Dictionary = data
+	if data.has("flags") and data["flags"] is Dictionary and data.size() == 1:
+		source = data["flags"] as Dictionary
+	_flags = source.duplicate(true)
 	flag_changed.emit("", null)
+
+
+func to_dict() -> Dictionary:
+	return serialize()
+
+
+func from_dict(data: Dictionary) -> void:
+	deserialize(data)
 
 
 func save_to_json(path: String = "user://flags.json") -> Error:

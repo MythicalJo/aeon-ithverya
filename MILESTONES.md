@@ -28,5 +28,5 @@ Build one pillar per milestone. Playtest and commit to Git after every completed
 - [x] Verify that Character B reacts differently in the next phase because you skipped them.
 
 ## Milestone 5: Branching Chapter Loader (Endgame Proof of Concept)
-- [ ] Create two tiny placeholder "Final Chapter" rooms (`Route_A.tscn` and `Route_B.tscn`).
-- [ ] Verify that finishing the hub chapter checks `FlagManager` and loads the matching route automatically, plus full Save/Load support for all flags, bonds, and inventory.
+- [x] Create two tiny placeholder "Final Chapter" rooms (`Route_A.tscn` and `Route_B.tscn`).
+- [x] Verify that finishing the hub chapter checks `FlagManager` and loads the matching route automatically, plus full Save/Load support for all flags, bonds, and inventory.

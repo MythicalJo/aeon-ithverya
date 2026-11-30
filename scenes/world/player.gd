@@ -37,7 +37,12 @@ func snap_camera() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if GameState.is_in_dialogue or GameState.is_in_battle or GameState.is_in_party_menu:
+	if (
+		GameState.is_in_dialogue
+		or GameState.is_in_battle
+		or GameState.is_in_party_menu
+		or GameState.is_paused
+	):
 		velocity = Vector2.ZERO
 		return
 

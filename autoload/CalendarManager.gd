@@ -187,7 +187,16 @@ func advance_phase() -> void:
 	phase_advanced.emit(current_chapter, new_phase_name)
 
 
-func to_dict() -> Dictionary:
+func reset_to_defaults() -> void:
+	_pending_phase_advance = false
+	_initialize_from_config()
+	bonding_points_changed.emit(bonding_points, max_bonding_points)
+	var phase_name: String = get_current_phase_name()
+	phase_changed.emit(current_chapter, phase_name, bonding_points)
+	phase_advanced.emit(current_chapter, phase_name)
+
+
+func serialize() -> Dictionary:
 	return {
 		"current_chapter": current_chapter,
 		"current_phase_index": current_phase_index,
@@ -196,7 +205,7 @@ func to_dict() -> Dictionary:
 	}
 
 
-func from_dict(data: Dictionary) -> void:
+func deserialize(data: Dictionary) -> void:
 	_ensure_config()
 	_pending_phase_advance = false
 	var phases: Array[String] = get_phase_order()
@@ -217,3 +226,11 @@ func from_dict(data: Dictionary) -> void:
 	var phase_name: String = get_current_phase_name()
 	phase_changed.emit(current_chapter, phase_name, bonding_points)
 	phase_advanced.emit(current_chapter, phase_name)
+
+
+func to_dict() -> Dictionary:
+	return serialize()
+
+
+func from_dict(data: Dictionary) -> void:
+	deserialize(data)

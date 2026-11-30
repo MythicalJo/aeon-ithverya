@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameState.is_in_battle or GameState.is_in_dialogue:
+	if GameState.is_in_battle or GameState.is_in_dialogue or GameState.is_paused:
 		return
 
 	if event.is_action_pressed("party_menu_toggle"):

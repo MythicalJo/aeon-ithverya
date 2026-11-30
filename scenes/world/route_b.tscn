@@ -1,0 +1,192 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/chapter_route_room.gd" id="1_route_script"]
+[ext_resource type="PackedScene" path="res://scenes/world/player.tscn" id="2_player_scene"]
+[ext_resource type="PackedScene" path="res://scenes/world/npc.tscn" id="3_npc_scene"]
+[ext_resource type="Script" path="res://scenes/world/obstacle_prop.gd" id="4_prop_script"]
+[ext_resource type="PackedScene" path="res://scenes/world/chapter_portal.tscn" id="5_portal_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/calendar_hud.tscn" id="6_calendar_hud_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="7_dialogue_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/party_menu.tscn" id="8_party_menu_scene"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
+size = Vector2(540, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
+size = Vector2(16, 320)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar"]
+size = Vector2(22, 10)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sign"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.08, 0.1, 0.24, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.88, 1, 1)
+
+[node name="RouteB" type="Node2D"]
+script = ExtResource("1_route_script")
+room_bounds = Rect2i(0, 0, 540, 320)
+
+[node name="FloorLayer" type="Node2D" parent="."]
+z_index = -10
+
+[node name="FloorRect" type="ColorRect" parent="FloorLayer"]
+offset_right = 540.0
+offset_bottom = 320.0
+color = Color(0.14, 0.17, 0.3, 1)
+
+[node name="CenterCarpet" type="ColorRect" parent="FloorLayer"]
+offset_left = 148.0
+offset_top = 92.0
+offset_right = 392.0
+offset_bottom = 248.0
+color = Color(0.2, 0.23, 0.42, 1)
+
+[node name="CyanTrimTop" type="ColorRect" parent="FloorLayer"]
+offset_left = 148.0
+offset_top = 92.0
+offset_right = 392.0
+offset_bottom = 96.0
+color = Color(0.42, 0.88, 1, 0.85)
+
+[node name="CyanTrimBottom" type="ColorRect" parent="FloorLayer"]
+offset_left = 148.0
+offset_top = 244.0
+offset_right = 392.0
+offset_bottom = 248.0
+color = Color(0.42, 0.88, 1, 0.85)
+
+[node name="WallVisualTop" type="ColorRect" parent="FloorLayer"]
+offset_right = 540.0
+offset_bottom = 16.0
+color = Color(0.08, 0.1, 0.2, 1)
+
+[node name="WallVisualBottom" type="ColorRect" parent="FloorLayer"]
+offset_top = 304.0
+offset_right = 540.0
+offset_bottom = 320.0
+color = Color(0.08, 0.1, 0.2, 1)
+
+[node name="WallVisualLeft" type="ColorRect" parent="FloorLayer"]
+offset_right = 16.0
+offset_bottom = 320.0
+color = Color(0.08, 0.1, 0.2, 1)
+
+[node name="WallVisualRight" type="ColorRect" parent="FloorLayer"]
+offset_left = 524.0
+offset_right = 540.0
+offset_bottom = 320.0
+color = Color(0.08, 0.1, 0.2, 1)
+
+[node name="RouteBanner" type="PanelContainer" parent="FloorLayer"]
+offset_left = 136.0
+offset_top = 26.0
+offset_right = 404.0
+offset_bottom = 66.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sign")
+
+[node name="VBox" type="VBoxContainer" parent="FloorLayer/RouteBanner"]
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="TitleLabel" type="Label" parent="FloorLayer/RouteBanner/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "ROUTE B: TACTICIAN PATH"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="FloorLayer/RouteBanner/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.88, 1, 0.94)
+theme_override_font_sizes/font_size = 7
+text = "Astral Observatory Finale — Talk to Scholar Veyra to check Chapter 1 reactivity"
+horizontal_alignment = 1
+
+[node name="PerimeterWalls" type="StaticBody2D" parent="."]
+
+[node name="TopWall" type="CollisionShape2D" parent="PerimeterWalls"]
+position = Vector2(270, 8)
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="BottomWall" type="CollisionShape2D" parent="PerimeterWalls"]
+position = Vector2(270, 312)
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="LeftWall" type="CollisionShape2D" parent="PerimeterWalls"]
+position = Vector2(8, 160)
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="RightWall" type="CollisionShape2D" parent="PerimeterWalls"]
+position = Vector2(532, 160)
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="YSortRoot" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSortRoot" instance=ExtResource("2_player_scene")]
+position = Vector2(270, 214)
+
+[node name="ScholarVeyra" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+position = Vector2(270, 136)
+npc_name = "Scholar Veyra"
+dialogue_id = "route_b_reactive_npc"
+hair_color = Color(0.86, 0.88, 1, 1)
+cloak_color = Color(0.32, 0.28, 0.72, 1)
+trim_color = Color(0.46, 0.92, 1, 1)
+sash_color = Color(0.94, 0.82, 0.42, 1)
+
+[node name="ReturnGate" parent="YSortRoot" instance=ExtResource("5_portal_scene")]
+position = Vector2(270, 282)
+portal_name = "Return to Hub / New Run"
+dialogue_id = "route_return_hub"
+prompt_text = "[E] Gate"
+frame_color = Color(0.24, 0.28, 0.54, 1)
+frame_highlight_color = Color(0.56, 0.84, 1, 1)
+inner_glow_color = Color(0.36, 0.78, 0.98, 1)
+core_glow_color = Color(0.84, 0.98, 1, 1)
+label_color = Color(0.68, 0.94, 1, 1)
+
+[node name="AstralObeliskLeft" type="StaticBody2D" parent="YSortRoot"]
+position = Vector2(156, 152)
+script = ExtResource("4_prop_script")
+prop_size = Vector2i(22, 44)
+top_face_height = 10
+fill_color = Color(0.24, 0.3, 0.56, 1)
+top_color = Color(0.48, 0.78, 0.96, 1)
+outline_color = Color(0.08, 0.1, 0.22, 1)
+
+[node name="Sprite" type="Sprite2D" parent="YSortRoot/AstralObeliskLeft"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/AstralObeliskLeft"]
+position = Vector2(0, -5)
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="AstralObeliskRight" type="StaticBody2D" parent="YSortRoot"]
+position = Vector2(384, 152)
+script = ExtResource("4_prop_script")
+prop_size = Vector2i(22, 44)
+top_face_height = 10
+fill_color = Color(0.24, 0.3, 0.56, 1)
+top_color = Color(0.48, 0.78, 0.96, 1)
+outline_color = Color(0.08, 0.1, 0.22, 1)
+
+[node name="Sprite" type="Sprite2D" parent="YSortRoot/AstralObeliskRight"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/AstralObeliskRight"]
+position = Vector2(0, -5)
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="CalendarHUD" parent="." instance=ExtResource("6_calendar_hud_scene")]
+
+[node name="DialogueBox" parent="." instance=ExtResource("7_dialogue_scene")]
+
+[node name="PartyMenu" parent="." instance=ExtResource("8_party_menu_scene")]

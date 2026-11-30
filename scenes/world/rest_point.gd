@@ -27,10 +27,17 @@ func _ready() -> void:
 	_interaction_area.body_entered.connect(_on_body_entered)
 	_interaction_area.body_exited.connect(_on_body_exited)
 	GameState.dialogue_state_changed.connect(_on_dialogue_state_changed)
+	GameState.party_menu_state_changed.connect(_on_dialogue_state_changed)
+	GameState.pause_state_changed.connect(_on_dialogue_state_changed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _player_in_range or GameState.is_in_dialogue or GameState.is_in_party_menu:
+	if (
+		not _player_in_range
+		or GameState.is_in_dialogue
+		or GameState.is_in_party_menu
+		or GameState.is_paused
+	):
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
@@ -55,7 +62,12 @@ func _on_dialogue_state_changed(_in_dialogue: bool) -> void:
 
 
 func _update_prompt_visibility() -> void:
-	_prompt_panel.visible = _player_in_range and not GameState.is_in_dialogue
+	_prompt_panel.visible = (
+		_player_in_range
+		and not GameState.is_in_dialogue
+		and not GameState.is_in_party_menu
+		and not GameState.is_paused
+	)
 
 
 func _create_bench_texture() -> ImageTexture:

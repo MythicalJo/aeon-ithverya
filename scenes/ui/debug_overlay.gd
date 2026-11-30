@@ -16,6 +16,7 @@ extends CanvasLayer
 @onready var _inventory_label: Label = $Panel/VBox/InventoryLabel
 @onready var _skill_trees_label: Label = $Panel/VBox/SkillTreesLabel
 @onready var _escape_streak_label: Label = $Panel/VBox/EscapeStreakLabel
+@onready var _difficulty_label: Label = $Panel/VBox/DifficultyLabel
 @onready var _flags_label: Label = $Panel/VBox/FlagsLabel
 
 
@@ -28,6 +29,7 @@ func _ready() -> void:
 	GameState.party_vitals_changed.connect(_on_party_vitals_changed)
 	GameState.inventory_changed.connect(_on_inventory_changed)
 	GameState.escape_streak_changed.connect(_on_escape_streak_changed)
+	GameState.difficulty_changed.connect(_on_difficulty_changed)
 	_refresh()
 
 
@@ -66,6 +68,10 @@ func _on_inventory_changed(_item_id: String) -> void:
 
 
 func _on_escape_streak_changed(_streak: int) -> void:
+	_refresh()
+
+
+func _on_difficulty_changed(_timing_scale: float, _damage_scale: float) -> void:
 	_refresh()
 
 
@@ -153,6 +159,12 @@ func _refresh() -> void:
 		_skill_trees_label.text = "Skill Trees: %s" % ", ".join(PackedStringArray(active_trees))
 
 	_escape_streak_label.text = "Escape Streak: %d" % GameState.consecutive_escapes
+	if _difficulty_label != null:
+		_difficulty_label.text = "Difficulty: %s (Timing %.2fx / Dmg %.2fx)" % [
+			GameState.get_difficulty_name(),
+			GameState.difficulty_timing_scale,
+			GameState.difficulty_damage_scale,
+		]
 
 	# Story Flags
 	var all_flags: Dictionary = FlagManager.get_all_flags()

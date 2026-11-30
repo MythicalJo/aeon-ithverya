@@ -112,6 +112,12 @@ theme_override_colors/font_color = Color(1, 0.76, 0.48, 1)
 theme_override_font_sizes/font_size = 7
 text = "Escape Streak: 0"
 
+[node name="DifficultyLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 7
+text = "Difficulty: Normal (Timing 1.00x / Dmg 1.00x)"
+
 [node name="FlagsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.95, 0.78, 1)
@@ -123,4 +129,5 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.78, 0.92, 1)
 theme_override_font_sizes/font_size = 7
-text = "[P/Tab] Party  [F2] Battle  [F3] Heal  [F4] Phase  [F5] Slime"
+text = "[Esc] Pause  [F6/F7] Save/Load  [P/Tab] Party  [F2] Battle  [F3] Heal  [F4] Phase  [F5] Slime"
+autowrap_mode = 3
