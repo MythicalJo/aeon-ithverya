@@ -3,9 +3,9 @@
 		"entry_nodes": [
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
 				],
-				"node": "greet_tactician"
+				"node": "greet_route_b"
 			},
 			{
 				"conditions": [],
@@ -13,9 +13,9 @@
 			}
 		],
 		"nodes": {
-			"greet_tactician": {
+			"greet_route_b": {
 				"speaker": "Scholar Veyra",
-				"text": "Welcome to the Astral Observatory — Route B: Tactician Path! Because you recruited Tactician in Chapter 1 (locking out Vanguard), the arcane conduits opened for your squad.",
+				"text": "Welcome to the Astral Observatory, {name:hero_1}! Because you recruited {name:hero_6b} in Chapter 1 (locking out {name:hero_6a}), the arcane conduits opened for your squad.",
 				"choices": [
 					{
 						"label": "Review my Chapter 1 Bond & Choice Ledger.",
@@ -87,32 +87,32 @@
 			},
 			"greet_unexpected": {
 				"speaker": "Scholar Veyra",
-				"text": "Fascinating — you're standing inside Route B: Tactician Path without the choice_ch1_ally == ally_b flag! Did you load a debug scene directly?",
+				"text": "Fascinating — you're standing inside Route B without the choice_ch1_ally == hero_6b flag! Did you load a debug scene directly?",
 				"next": null
 			},
 			"bond_brawler_done_striker_missed": {
 				"speaker": "Scholar Veyra",
-				"text": "The ledger records your Chapter 1 spar with Brawler (bond_done_brawler_ch1_afternoon) — wider Excellent timing windows make Tactician's Arcane Volley shine! Striker's afternoon drill went unanswered (bond_missed_striker_ch1_afternoon).",
+				"text": "The ledger records your Chapter 1 spar with {name:hero_3} (bond_done_brawler_ch1_afternoon) — wider Excellent timing windows make {name:hero_6b}'s Arcane Volley shine! {name:hero_2}'s afternoon drill went unanswered (bond_missed_striker_ch1_afternoon).",
 				"next": null
 			},
 			"bond_striker_done_brawler_missed": {
 				"speaker": "Scholar Veyra",
-				"text": "The ledger shows you completed Striker's drill (bond_done_striker_ch1_afternoon) — Watch Out! pairs brilliantly with a fragile Tactician lineup. Brawler's spar expired unplayed (bond_missed_brawler_ch1_afternoon).",
+				"text": "The ledger shows you completed {name:hero_2}'s drill (bond_done_striker_ch1_afternoon) — Watch Out! pairs brilliantly with {name:hero_6b}. {name:hero_3}'s spar expired unplayed (bond_missed_brawler_ch1_afternoon).",
 				"next": null
 			},
 			"bond_brawler_done": {
 				"speaker": "Scholar Veyra",
-				"text": "Your Timing Boost from Brawler's bond (bond_done_brawler_ch1_afternoon) is actively synchronized with our Arcane Volley cadence.",
+				"text": "Your Timing Boost from {name:hero_3}'s bond (bond_done_brawler_ch1_afternoon) is actively synchronized with {name:hero_6b}'s Arcane Volley cadence.",
 				"next": null
 			},
 			"bond_striker_done": {
 				"speaker": "Scholar Veyra",
-				"text": "Your Watch Out! signal from Striker's bond (bond_done_striker_ch1_afternoon) gives Tactician a crucial safety net.",
+				"text": "Your Watch Out! signal from {name:hero_2}'s bond (bond_done_striker_ch1_afternoon) gives {name:hero_6b} a crucial safety net.",
 				"next": null
 			},
 			"bond_both_missed": {
 				"speaker": "Scholar Veyra",
-				"text": "Both Brawler and Striker's Chapter 1 events were missed (bond_missed_* flags set). Tactician's precision will have to compensate for the missing Bond Perks!",
+				"text": "Both {name:hero_3} and {name:hero_2}'s Chapter 1 events were missed (bond_missed_* flags set). {name:hero_6b}'s precision will have to compensate for the missing Bond Perks!",
 				"next": null
 			},
 			"bond_none_resolved": {
@@ -122,12 +122,12 @@
 			},
 			"remark_agile": {
 				"speaker": "Scholar Veyra",
-				"text": "Agile discipline on the Tactician Path — pure tempo and multi-hit synergy.",
+				"text": "Agile discipline on Route B — pure tempo and multi-hit synergy.",
 				"next": null
 			},
 			"remark_bulwark": {
 				"speaker": "Scholar Veyra",
-				"text": "Bulwark discipline paired with Tactician's SP Battery — a disciplined counter-caster formation!",
+				"text": "Bulwark discipline paired with {name:hero_6b}'s SP Battery — a disciplined counter-caster formation!",
 				"next": null
 			}
 		}

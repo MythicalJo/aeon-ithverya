@@ -103,7 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_move_cursor(1)
 		return
 
-	if event.is_action_pressed("combat_action_b"):
+	if event.is_action_pressed("combat_hero_2"):
 		get_viewport().set_input_as_handled()
 		if _focus_column == FocusColumn.ACTIVE:
 			_bench_slot(_active_cursor)
@@ -111,7 +111,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bench_slot(_selected_active_slot)
 		return
 
-	if event.is_action_pressed("interact") or event.is_action_pressed("combat_action_a"):
+	if event.is_action_pressed("interact") or event.is_action_pressed("combat_confirm"):
 		get_viewport().set_input_as_handled()
 		_confirm_selection()
 
@@ -295,7 +295,8 @@ func _refresh() -> void:
 
 		if member != null:
 			var lock_tag: String = " [LOCKED]" if member.is_locked_in_party else ""
-			label_text = "%s%d. %s [%s]%s" % [prefix, i + 1, member.display_name, member.class_tag.capitalize(), lock_tag]
+			var power_summary: String = _format_power_tags(member)
+			label_text = "%s%d. %s%s%s" % [prefix, i + 1, member.display_name, power_summary, lock_tag]
 			if member.is_locked_in_party:
 				color = Color(0.66, 0.90, 1.0, 1.0) if is_focused else Color(0.55, 0.78, 0.90, 1.0)
 			elif is_picked:
@@ -333,7 +334,7 @@ func _refresh() -> void:
 				color = Color(1.0, 0.68, 0.52, 1.0) if is_focused else Color(0.88, 0.56, 0.48, 1.0)
 			else:
 				var bench_char: CharacterData = entry.get("character", null) as CharacterData
-				text = "%s%s [%s]" % [prefix, bench_char.display_name, bench_char.class_tag.capitalize()]
+				text = "%s%s%s" % [prefix, bench_char.display_name, _format_power_tags(bench_char)]
 				color = Color(1.0, 0.90, 0.35, 1.0) if is_focused else Color(0.92, 0.95, 1.0, 1.0)
 			var btn := _make_row_button(text, color)
 			btn.pressed.connect(_on_bench_entry_activated.bind(j))
@@ -391,6 +392,15 @@ func _update_detail_text() -> void:
 			inspected.defend_stance_label,
 			lock_note,
 		]
+
+
+func _format_power_tags(member: CharacterData) -> String:
+	if member == null or member.power_tags.is_empty():
+		return ""
+	var formatted: PackedStringArray = PackedStringArray()
+	for tag: String in member.power_tags:
+		formatted.append(tag.replace("_", " ").capitalize())
+	return " [%s]" % ", ".join(formatted)
 
 
 func _clear_box(container: Control) -> void:

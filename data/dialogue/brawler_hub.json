@@ -20,18 +20,77 @@
 		],
 		"nodes": {
 			"bonded_evening": {
-				"speaker": "Brawler",
-				"text": "Still pumped from our afternoon spar! With Timing Boost unlocked, your Excellent and Perfect windows in combat are noticeably wider—go test it on the Slime!",
-				"next": null
+				"speaker": "{name:hero_3}",
+				"text": "Still pumped from our afternoon spar, {name:hero_1}! With Timing Boost unlocked, your Excellent and Perfect windows in combat are noticeably wider—go test it on the Slime!",
+				"choices": [
+					{
+						"label": "Join my party, {name:hero_3}!",
+						"conditions": [
+							{"flag": "recruited_hero_3", "op": "not_exists"}
+						],
+						"effects": [
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_3.tres"},
+							{"type": "set_flag", "flag": "recruited_hero_3", "value": true}
+						],
+						"next": "recruited_confirm"
+					},
+					{
+						"label": "Catch you later!",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
 			},
 			"missed_evening": {
-				"speaker": "Brawler",
-				"text": "Heh... waited for you at the sparring post all afternoon, you know. Guess you had bigger priorities. Maybe next chapter I'll teach you that timing trick.",
-				"next": null
+				"speaker": "{name:hero_3}",
+				"text": "Heh... waited for you at the sparring post all afternoon, {name:hero_1}. Guess you had bigger priorities. Maybe next chapter I'll teach you that timing trick.",
+				"choices": [
+					{
+						"label": "Join my party anyway, {name:hero_3}!",
+						"conditions": [
+							{"flag": "recruited_hero_3", "op": "not_exists"}
+						],
+						"effects": [
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_3.tres"},
+							{"type": "set_flag", "flag": "recruited_hero_3", "value": true}
+						],
+						"next": "recruited_confirm"
+					},
+					{
+						"label": "Sorry about that!",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
 			},
 			"default_talk": {
-				"speaker": "Brawler",
-				"text": "Always ready to trade punches when you have the time!",
+				"speaker": "{name:hero_3}",
+				"text": "Always ready to trade punches when you have the time, {name:hero_1}!",
+				"choices": [
+					{
+						"label": "Join my party, {name:hero_3}!",
+						"conditions": [
+							{"flag": "recruited_hero_3", "op": "not_exists"}
+						],
+						"effects": [
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_3.tres"},
+							{"type": "set_flag", "flag": "recruited_hero_3", "value": true}
+						],
+						"next": "recruited_confirm"
+					},
+					{
+						"label": "See you around.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			},
+			"recruited_confirm": {
+				"speaker": "{name:hero_3}",
+				"text": "Count me in! Press [P] to arrange the active lineup anytime.",
 				"next": null
 			}
 		}

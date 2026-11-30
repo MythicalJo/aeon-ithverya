@@ -31,9 +31,17 @@ enum Difficulty { EASY, NORMAL, HARD }
 const DEBUG_OVERLAY_SCENE := preload("res://scenes/ui/debug_overlay.tscn")
 const PAUSE_MENU_SCENE_PATH := "res://scenes/ui/pause_menu.tscn"
 const BATTLE_ARENA_SCENE_PATH := "res://scenes/combat/battle_arena.tscn"
-const HERO_RESOURCE_PATH := "res://data/characters/hero.tres"
+const HERO_RESOURCE_PATH := "res://data/characters/hero_1.tres"
 const CHARACTER_DATA_DIR := "res://data/characters/"
-const SAVE_FORMAT_VERSION := 1
+const SAVE_FORMAT_VERSION := 2
+const LEGACY_CHARACTER_ID_MAP := {
+	"hero": "hero_1",
+	"ally_a": "hero_6a",
+	"ally_b": "hero_6b",
+	"ally_c": "hero_3",
+	"ally_d": "hero_2",
+	"ally_e": "hero_4",
+}
 
 var is_in_dialogue: bool = false:
 	set(value):
@@ -59,7 +67,7 @@ var is_paused: bool = false:
 @export_group("Party & Roster")
 @export_range(1, 6, 1) var max_active_party_size: int = 3
 @export var starting_roster_paths: Array[String] = [
-	"res://data/characters/hero.tres",
+	"res://data/characters/hero_1.tres",
 ]
 
 @export_group("Difficulty Scaling")
@@ -110,6 +118,7 @@ var last_battle_result: String = ""
 
 var _debug_overlay: CanvasLayer = null
 var _pause_menu: CanvasLayer = null
+var _name_token_regex: RegEx = null
 
 
 func _ready() -> void:
@@ -435,15 +444,64 @@ func get_active_skill_trees() -> Array[String]:
 	return trees
 
 
+func normalize_character_id(character_id: String) -> String:
+	var trimmed: String = character_id.strip_edges()
+	if trimmed.is_empty():
+		return ""
+	if LEGACY_CHARACTER_ID_MAP.has(trimmed):
+		return str(LEGACY_CHARACTER_ID_MAP[trimmed])
+	return trimmed
+
+
+func get_character_name(character_id: String) -> String:
+	var normalized_id: String = normalize_character_id(character_id)
+	if normalized_id.is_empty():
+		return ""
+	var roster_match: CharacterData = _find_in_roster(normalized_id)
+	if roster_match != null and not roster_match.display_name.is_empty():
+		return roster_match.display_name
+	var resolved_path: String = _resolve_character_path(normalized_id)
+	if not resolved_path.is_empty() and ResourceLoader.exists(resolved_path):
+		var loaded: Resource = ResourceLoader.load(resolved_path)
+		if loaded is CharacterData:
+			var char_data: CharacterData = loaded as CharacterData
+			if not char_data.display_name.is_empty():
+				return char_data.display_name
+	return normalized_id
+
+
+func resolve_name_tokens(raw_text: String) -> String:
+	if raw_text.is_empty() or not raw_text.contains("{name:"):
+		return raw_text
+	if _name_token_regex == null:
+		_name_token_regex = RegEx.new()
+		_name_token_regex.compile("\\{name:([a-zA-Z0-9_]+)\\}")
+	var result: String = raw_text
+	var matches: Array[RegExMatch] = _name_token_regex.search_all(raw_text)
+	for i: int in range(matches.size() - 1, -1, -1):
+		var m: RegExMatch = matches[i]
+		var char_id: String = m.get_string(1)
+		var display: String = get_character_name(char_id)
+		result = result.substr(0, m.get_start()) + display + result.substr(m.get_end())
+	return result
+
+
 func _resolve_character_path(path_or_id: String) -> String:
 	var trimmed: String = path_or_id.strip_edges()
 	if trimmed.is_empty():
 		return ""
 	if trimmed.begins_with("res://"):
+		var base_id: String = trimmed.get_file().get_basename()
+		if LEGACY_CHARACTER_ID_MAP.has(base_id):
+			return CHARACTER_DATA_DIR + str(LEGACY_CHARACTER_ID_MAP[base_id]) + ".tres"
 		return trimmed
 	if trimmed.ends_with(".tres"):
+		var base_id: String = trimmed.get_basename()
+		if LEGACY_CHARACTER_ID_MAP.has(base_id):
+			return CHARACTER_DATA_DIR + str(LEGACY_CHARACTER_ID_MAP[base_id]) + ".tres"
 		return CHARACTER_DATA_DIR + trimmed
-	return CHARACTER_DATA_DIR + trimmed + ".tres"
+	var normalized: String = normalize_character_id(trimmed)
+	return CHARACTER_DATA_DIR + normalized + ".tres"
 
 
 func _serialize_character_list(members: Array[CharacterData]) -> Array[String]:
@@ -809,6 +867,9 @@ func load_game(slot: int = 1) -> bool:
 	encounter_grace_timer = 0.0
 
 	FlagManager.deserialize(flags_data)
+	var saved_ally_choice: String = str(FlagManager.get_flag("choice_ch1_ally", ""))
+	if LEGACY_CHARACTER_ID_MAP.has(saved_ally_choice):
+		FlagManager.set_flag("choice_ch1_ally", str(LEGACY_CHARACTER_ID_MAP[saved_ally_choice]))
 	BondManager.deserialize(bonds_data)
 	CalendarManager.deserialize(calendar_data)
 	deserialize(gs_data)
@@ -890,7 +951,7 @@ func deserialize(data: Dictionary) -> void:
 	var saved_vitals: Variant = data.get("party_vitals", {})
 	if saved_vitals is Dictionary:
 		for char_id_var: Variant in (saved_vitals as Dictionary).keys():
-			var char_id: String = str(char_id_var)
+			var char_id: String = normalize_character_id(str(char_id_var))
 			var entry_var: Variant = (saved_vitals as Dictionary)[char_id_var]
 			if entry_var is Dictionary:
 				var entry: Dictionary = entry_var as Dictionary
@@ -911,7 +972,9 @@ func deserialize(data: Dictionary) -> void:
 	var saved_locked: Variant = data.get("locked_allies", [])
 	if saved_locked is Array:
 		for ally_id: Variant in saved_locked:
-			locked_allies.append(str(ally_id))
+			var normalized_locked: String = normalize_character_id(str(ally_id))
+			if not normalized_locked.is_empty() and not locked_allies.has(normalized_locked):
+				locked_allies.append(normalized_locked)
 
 	inventory.clear()
 	var saved_inventory: Variant = data.get("inventory", [])

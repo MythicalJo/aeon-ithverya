@@ -2,31 +2,31 @@
 	"after_chapter_1": [
 		{
 			"id": "route_a",
-			"label": "Route A: Vanguard Path",
+			"label": "Route A: Bastion Path (hero_6a)",
 			"scene_path": "res://scenes/world/route_a.tscn",
 			"conditions": [
 				{
 					"flag": "choice_ch1_ally",
 					"op": "==",
-					"value": "ally_a"
+					"value": "hero_6a"
 				}
 			]
 		},
 		{
 			"id": "route_b",
-			"label": "Route B: Tactician Path",
+			"label": "Route B: Observatory Path (hero_6b)",
 			"scene_path": "res://scenes/world/route_b.tscn",
 			"conditions": [
 				{
 					"flag": "choice_ch1_ally",
 					"op": "==",
-					"value": "ally_b"
+					"value": "hero_6b"
 				}
 			]
 		},
 		{
 			"id": "default_fallback",
-			"label": "Default Fallback (Route A: Vanguard Path)",
+			"label": "Default Fallback (Route A)",
 			"scene_path": "res://scenes/world/route_a.tscn",
 			"conditions": []
 		}

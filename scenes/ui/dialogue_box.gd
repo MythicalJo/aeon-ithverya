@@ -63,13 +63,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_move_choice_cursor(1)
 			return
-		if event.is_action_pressed("interact") or event.is_action_pressed("combat_action_a"):
+		if event.is_action_pressed("interact") or event.is_action_pressed("combat_confirm"):
 			get_viewport().set_input_as_handled()
 			_select_choice(_choice_cursor)
 			return
 		return
 
-	if event.is_action_pressed("interact") or event.is_action_pressed("combat_action_a"):
+	if event.is_action_pressed("interact") or event.is_action_pressed("combat_confirm"):
 		get_viewport().set_input_as_handled()
 		if _using_tree:
 			_advance_tree_node()
@@ -89,7 +89,7 @@ func _on_dialogue_requested(speaker: String, lines: Array[String]) -> void:
 	_choice_margin.visible = false
 	_visible_choices.clear()
 	_clear_choice_buttons()
-	_speaker_label.text = speaker
+	_speaker_label.text = GameState.resolve_name_tokens(speaker)
 	_lines = lines.duplicate()
 	_current_index = 0
 	_is_open = true
@@ -99,7 +99,7 @@ func _on_dialogue_requested(speaker: String, lines: Array[String]) -> void:
 
 
 func _display_linear_line() -> void:
-	_body_label.text = _lines[_current_index]
+	_body_label.text = GameState.resolve_name_tokens(_lines[_current_index])
 	var step_text: String = "(%d/%d)" % [_current_index + 1, _lines.size()]
 	if _current_index < _lines.size() - 1:
 		_prompt_label.text = "[E / Enter / Space] Next %s" % step_text
@@ -222,7 +222,7 @@ func _enter_tree_node(node_id: String) -> void:
 	if node_effects is Array:
 		_execute_effects(node_effects as Array)
 
-	_speaker_label.text = str(_current_node.get("speaker", ""))
+	_speaker_label.text = GameState.resolve_name_tokens(str(_current_node.get("speaker", "")))
 
 	_node_pages.clear()
 	var text_variant: Variant = _current_node.get("text", "")
@@ -239,7 +239,7 @@ func _enter_tree_node(node_id: String) -> void:
 
 
 func _display_tree_page() -> void:
-	_body_label.text = _node_pages[_node_page_index]
+	_body_label.text = GameState.resolve_name_tokens(_node_pages[_node_page_index])
 	var on_last_page: bool = _node_page_index >= _node_pages.size() - 1
 
 	_visible_choices.clear()
@@ -310,7 +310,7 @@ func _update_choice_selection_visuals() -> void:
 		var choice: Dictionary = _visible_choices[i]
 		var is_selected: bool = i == _choice_cursor
 		var prefix: String = "> " if is_selected else "  "
-		btn.text = prefix + str(choice.get("label", "..."))
+		btn.text = prefix + GameState.resolve_name_tokens(str(choice.get("label", "...")))
 		var text_color: Color = Color(1.0, 0.90, 0.35, 1.0) if is_selected else Color(0.90, 0.93, 1.0, 1.0)
 		btn.add_theme_color_override("font_color", text_color)
 		btn.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.55, 1.0))

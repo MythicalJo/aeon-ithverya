@@ -117,10 +117,11 @@ func _refresh() -> void:
 			if member != null:
 				var lock_suffix: String = "*" if member.is_locked_in_party else ""
 				var vitals: Dictionary = GameState.get_vitals(member)
+				var powers_text: String = ", ".join(PackedStringArray(member.power_tags)) if not member.power_tags.is_empty() else "none"
 				party_lines.append("  %s%s [%s] HP %d/%d SP %d/%d" % [
 					member.display_name,
 					lock_suffix,
-					member.class_tag.capitalize(),
+					powers_text,
 					int(vitals.get("hp", member.max_hp)),
 					member.max_hp,
 					int(vitals.get("sp", member.max_sp)),
@@ -136,7 +137,8 @@ func _refresh() -> void:
 		var bench_names: PackedStringArray = PackedStringArray()
 		for member: CharacterData in bench:
 			if member != null:
-				bench_names.append("%s [%s]" % [member.display_name, member.class_tag.capitalize()])
+				var powers_text: String = ", ".join(PackedStringArray(member.power_tags)) if not member.power_tags.is_empty() else "none"
+				bench_names.append("%s [%s]" % [member.display_name, powers_text])
 		_bench_label.text = "Bench Roster: %s" % ", ".join(bench_names)
 
 	# Locked Allies

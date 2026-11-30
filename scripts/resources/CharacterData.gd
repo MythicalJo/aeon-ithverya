@@ -2,13 +2,15 @@
 class_name CharacterData
 extends Resource
 
-## Data-driven playable character stats, class identity, and class-specific Defend stance.
+## Data-driven playable character stats, editable codename, personal skills,
+## shared story-linked power tags, and individual Defend stance.
 
 enum DefendStanceType { REFLEX_BOOST, SP_BATTERY, EMPOWER_NEXT, ALLY_COVER }
 
-@export var character_id: String = "hero"
-@export var display_name: String = "Hero"
-@export var class_tag: String = "duelist"
+@export var character_id: String = "hero_1"
+@export var display_name: String = "Ike"
+@export var power_tags: Array[String] = []
+@export var personal_skills: Array[AttackData] = []
 @export var max_hp: int = 50
 @export var max_sp: int = 20
 @export var base_attack: int = 10

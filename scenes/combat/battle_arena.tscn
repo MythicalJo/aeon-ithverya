@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/combat/battle_arena.gd" id="1_arena_script"]
 [ext_resource type="Resource" path="res://data/combat_config.tres" id="2_combat_config"]
@@ -80,59 +80,108 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(1, 0.88, 0.4, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_badge"]
+content_margin_left = 3.0
+content_margin_top = 1.0
+content_margin_right = 3.0
+content_margin_bottom = 1.0
+bg_color = Color(0.06, 0.07, 0.12, 0.84)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.56, 0.76, 0.85)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_target_prompt"]
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+bg_color = Color(0.06, 0.06, 0.11, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.88, 0.24, 1)
+
 [node name="BattleArena" type="Node2D"]
 script = ExtResource("1_arena_script")
 combat_config = ExtResource("2_combat_config")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(240, 135)
+zoom = Vector2(0.78, 0.78)
 
 [node name="ArenaBackground" type="Node2D" parent="."]
 z_index = -10
 
 [node name="SkyRect" type="ColorRect" parent="ArenaBackground"]
-offset_right = 480.0
-offset_bottom = 270.0
+offset_left = -320.0
+offset_top = -220.0
+offset_right = 800.0
+offset_bottom = 480.0
 color = Color(0.1, 0.11, 0.17, 1)
 
 [node name="HorizonBand" type="ColorRect" parent="ArenaBackground"]
-offset_top = 112.0
-offset_right = 480.0
-offset_bottom = 144.0
+offset_left = -320.0
+offset_top = 86.0
+offset_right = 800.0
+offset_bottom = 118.0
 color = Color(0.15, 0.16, 0.24, 1)
 
 [node name="FloorBase" type="ColorRect" parent="ArenaBackground"]
-offset_top = 144.0
-offset_right = 480.0
-offset_bottom = 270.0
+offset_left = -320.0
+offset_top = 118.0
+offset_right = 800.0
+offset_bottom = 480.0
 color = Color(0.2, 0.22, 0.28, 1)
 
 [node name="ArenaMat" type="ColorRect" parent="ArenaBackground"]
-offset_left = 36.0
-offset_top = 148.0
-offset_right = 444.0
-offset_bottom = 198.0
+offset_left = -16.0
+offset_top = 122.0
+offset_right = 496.0
+offset_bottom = 208.0
 color = Color(0.26, 0.25, 0.35, 1)
 
 [node name="MatTrimTop" type="ColorRect" parent="ArenaBackground"]
-offset_left = 36.0
-offset_top = 148.0
-offset_right = 444.0
-offset_bottom = 150.0
+offset_left = -16.0
+offset_top = 122.0
+offset_right = 496.0
+offset_bottom = 124.0
 color = Color(0.45, 0.47, 0.62, 1)
 
 [node name="MatTrimBottom" type="ColorRect" parent="ArenaBackground"]
-offset_left = 36.0
-offset_top = 196.0
-offset_right = 444.0
-offset_bottom = 198.0
+offset_left = -16.0
+offset_top = 206.0
+offset_right = 496.0
+offset_bottom = 208.0
 color = Color(0.14, 0.15, 0.22, 1)
+
+[node name="FormationMarkers" type="Node2D" parent="."]
+
+[node name="PartySlot1" type="Marker2D" parent="FormationMarkers"]
+position = Vector2(150, 160)
+
+[node name="PartySlot2" type="Marker2D" parent="FormationMarkers"]
+position = Vector2(76, 134)
+
+[node name="PartySlot3" type="Marker2D" parent="FormationMarkers"]
+position = Vector2(56, 188)
+
+[node name="EnemySlot1" type="Marker2D" parent="FormationMarkers"]
+position = Vector2(400, 162)
+
+[node name="TelegraphLine" type="Line2D" parent="."]
+visible = false
+z_index = 4
+width = 2.0
+default_color = Color(1, 0.88, 0.24, 0.65)
 
 [node name="Actors" type="Node2D" parent="."]
 y_sort_enabled = true
 
 [node name="PlayerActor" type="Node2D" parent="Actors"]
-position = Vector2(124, 174)
+position = Vector2(150, 160)
 
 [node name="Shadow" type="Sprite2D" parent="Actors/PlayerActor"]
 position = Vector2(0, 1)
@@ -147,23 +196,66 @@ position = Vector2(16, -24)
 scale = Vector2(1.5, 1.5)
 offset = Vector2(0, -6)
 
+[node name="TargetReticle" type="Sprite2D" parent="Actors/PlayerActor"]
+visible = false
+z_index = 15
+position = Vector2(0, -22)
+
 [node name="TargetArrow" type="Sprite2D" parent="Actors/PlayerActor"]
 visible = false
+z_index = 16
 position = Vector2(0, -56)
+
+[node name="TargetPromptPanel" type="PanelContainer" parent="Actors/PlayerActor"]
+visible = false
+z_index = 18
+offset_left = -46.0
+offset_top = -82.0
+offset_right = 46.0
+offset_bottom = -64.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_target_prompt")
+
+[node name="TargetPromptLabel" type="Label" parent="Actors/PlayerActor/TargetPromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.28, 1)
+theme_override_font_sizes/font_size = 9
+text = "[Z/A] DODGE!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SlotBadgePanel" type="PanelContainer" parent="Actors/PlayerActor"]
+z_index = 12
+offset_left = -19.0
+offset_top = 6.0
+offset_right = 19.0
+offset_bottom = 19.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot_badge")
+
+[node name="SlotBadgeLabel" type="Label" parent="Actors/PlayerActor/SlotBadgePanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 1, 0.95)
+theme_override_font_sizes/font_size = 7
+text = "[Z/A]"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="LockoutLabel" type="Label" parent="Actors/PlayerActor"]
 visible = false
+z_index = 14
 offset_left = -28.0
-offset_top = 6.0
+offset_top = 20.0
 offset_right = 28.0
-offset_bottom = 18.0
-theme_override_colors/font_color = Color(0.85, 0.58, 0.58, 1)
+offset_bottom = 32.0
+theme_override_colors/font_color = Color(0.95, 0.56, 0.56, 1)
 theme_override_font_sizes/font_size = 7
-text = "LOCKED"
+text = "TIRED"
 horizontal_alignment = 1
 
 [node name="ChargeBarRoot" type="Node2D" parent="Actors/PlayerActor"]
 visible = false
+z_index = 17
 position = Vector2(0, -58)
 
 [node name="BgRect" type="ColorRect" parent="Actors/PlayerActor/ChargeBarRoot"]
@@ -203,11 +295,11 @@ theme_override_colors/font_color = Color(1, 0.95, 0.75, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 8
-text = "HOLD [X/Shift]!"
+text = "HOLD [Z/A]!"
 horizontal_alignment = 1
 
 [node name="EnemyActor" type="Node2D" parent="Actors"]
-position = Vector2(356, 174)
+position = Vector2(400, 162)
 
 [node name="Shadow" type="Sprite2D" parent="Actors/EnemyActor"]
 position = Vector2(0, 1)
@@ -219,10 +311,10 @@ scale = Vector2(2, 2)
 [node name="TelegraphPanel" type="PanelContainer" parent="Actors/EnemyActor"]
 visible = false
 z_index = 20
-offset_left = -40.0
-offset_top = -70.0
-offset_right = 40.0
-offset_bottom = -50.0
+offset_left = -44.0
+offset_top = -72.0
+offset_right = 44.0
+offset_bottom = -52.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_telegraph")
 
 [node name="TelegraphLabel" type="Label" parent="Actors/EnemyActor/TelegraphPanel"]
@@ -278,7 +370,7 @@ theme_override_constants/separation = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.92, 0.98, 1)
 theme_override_font_sizes/font_size = 8
-text = "Hero [Duelist]"
+text = "[Z/A] Ike"
 text_overrun_behavior = 3
 
 [node name="HPBar" type="ProgressBar" parent="HUD/Root/TopBar/PartyCards/PlayerCard/VBox"]
@@ -460,7 +552,7 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 8
-text = "Press [Z / Space / E] to return to Hub"
+text = "Press [Z / Space / Enter] to return to Hub"
 horizontal_alignment = 1
 
 [node name="EscapePanel" type="PanelContainer" parent="HUD/Root"]
@@ -488,7 +580,7 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.36, 1)
 theme_override_font_sizes/font_size = 9
-text = "MASH [Z/SPACE] TO ESCAPE!"
+text = "MASH [Z/A] TO ESCAPE!"
 horizontal_alignment = 1
 
 [node name="MashBar" type="ProgressBar" parent="HUD/Root/EscapePanel/VBox"]

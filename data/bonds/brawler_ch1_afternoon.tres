@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_bond_event_data")
 event_id = "brawler_ch1_afternoon"
-character_id = "ally_c"
+character_id = "hero_3"
 required_rank = 0
 valid_chapter = 1
 valid_phases = Array[String](["Afternoon"])

@@ -4,12 +4,12 @@ extends Resource
 
 ## Data-driven player offensive attack definition for interactive Mario & Luigi combat.
 
-enum AttackCategory { REGULAR, CLASS_SPECIAL, DUO_TRIO }
+enum AttackCategory { REGULAR, SPECIAL_SKILL, DUO_TRIO }
 enum CommandType { TIMED_STRIKE, CHARGE_RELEASE, RHYTHM_COMBO }
 
 @export var move_name: String = "Jump Strike"
 @export var category: AttackCategory = AttackCategory.REGULAR
-@export var required_class_tag: String = ""  # Empty = anyone; e.g. "duelist" for Class Specials
+@export var required_power_tag: String = ""  # Empty = personal/universal; e.g. "aether_spark" for shared power skills
 @export var base_power: int = 10
 @export var sp_cost: int = 0
 @export var command_type: CommandType = CommandType.TIMED_STRIKE
@@ -20,7 +20,6 @@ enum CommandType { TIMED_STRIKE, CHARGE_RELEASE, RHYTHM_COMBO }
 @export var requires_bond_rank: int = 0
 
 @export_group("Action Command Tuning")
-@export var action_input: StringName = &"combat_action_a"
 @export var sp_gain: int = 3                 # SP regenerated on Regular attacks
 @export var excellent_multiplier: float = 1.5
 @export var good_multiplier: float = 1.25
@@ -30,4 +29,4 @@ enum CommandType { TIMED_STRIKE, CHARGE_RELEASE, RHYTHM_COMBO }
 @export var charge_peak_duration: float = 0.22
 @export var charge_overcharge_grace: float = 0.35
 @export var applies_stagger: bool = false
-@export var prompt_hint: String = "Press [Z/Space] right on impact!"
+@export var prompt_hint: String = "Press {btn} right on impact!"

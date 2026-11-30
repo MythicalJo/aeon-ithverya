@@ -172,4 +172,4 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.78, 0.96, 1)
 theme_override_font_sizes/font_size = 7
-text = "[W/S] Move  [A/D] Column  [E/Space] Swap  [X/Shift] Bench Slot  [P/Tab/Esc] Close"
+text = "[W/S] Move  [A/D] Column  [Z/E/Space] Swap  [X] Bench Slot  [P/Tab/Esc] Close"

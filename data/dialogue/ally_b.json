@@ -3,13 +3,13 @@
 		"entry_nodes": [
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
 				],
 				"node": "already_joined"
 			},
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
 				],
 				"node": "locked_out"
 			},
@@ -20,21 +20,21 @@
 		],
 		"nodes": {
 			"offer": {
-				"speaker": "Tactician",
-				"text": "Looking for precision over brute force? I bring SP Battery to fuel specials and Arcane Volley for multi-hit chains. Be aware: Vanguard refuses to work with me.",
+				"speaker": "{name:hero_6b}",
+				"text": "Looking for precision over brute force, {name:hero_1}? I bring SP Battery to fuel specials and Arcane Volley for multi-hit chains. Be aware: {name:hero_6a} refuses to work with me.",
 				"choices": [
 					{
-						"label": "Join my party, Tactician! (Locks out Vanguard)",
+						"label": "Join my party, {name:hero_6b}! (Locks out {name:hero_6a})",
 						"conditions": [],
 						"effects": [
-							{"type": "recruit_ally", "character_resource_path": "res://data/characters/ally_b.tres"},
-							{"type": "lock_ally", "character_id": "ally_a"},
-							{"type": "set_flag", "flag": "choice_ch1_ally", "value": "ally_b"}
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_6b.tres"},
+							{"type": "lock_ally", "character_id": "hero_6a"},
+							{"type": "set_flag", "flag": "choice_ch1_ally", "value": "hero_6b"}
 						],
 						"next": "joined_confirm"
 					},
 					{
-						"label": "Let me talk to Vanguard first.",
+						"label": "Let me talk to {name:hero_6a} first.",
 						"conditions": [],
 						"effects": [],
 						"next": "decline_for_now"
@@ -42,23 +42,23 @@
 				]
 			},
 			"joined_confirm": {
-				"speaker": "Tactician",
-				"text": "An optimal decision. I've joined your active party — touch the Slime Sentinel or press [F2] to test our synergy!",
+				"speaker": "{name:hero_6b}",
+				"text": "An optimal decision, {name:hero_1}. I've joined your roster — touch the Slime Sentinel or press [F2] to test our synergy!",
 				"next": null
 			},
 			"decline_for_now": {
-				"speaker": "Tactician",
+				"speaker": "{name:hero_6b}",
 				"text": "Weigh your options carefully. Once you choose, the other walks away.",
 				"next": null
 			},
 			"already_joined": {
-				"speaker": "Tactician",
-				"text": "Our formation is set. Use my SP Battery stance whenever you need extra SP for Arcane Volley.",
+				"speaker": "{name:hero_6b}",
+				"text": "Our formation is set, {name:hero_1}. Use my SP Battery stance whenever you need extra SP for Arcane Volley or Aether Surge.",
 				"next": null
 			},
 			"locked_out": {
-				"speaker": "Tactician",
-				"text": "You picked Vanguard's reckless charges over my strategy? Then this partnership is over before it began.",
+				"speaker": "{name:hero_6b}",
+				"text": "You picked {name:hero_6a}'s reckless charges over my strategy? Then this partnership is over before it began.",
 				"next": null
 			}
 		}

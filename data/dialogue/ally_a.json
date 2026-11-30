@@ -3,13 +3,13 @@
 		"entry_nodes": [
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
 				],
 				"node": "already_joined"
 			},
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
 				],
 				"node": "locked_out"
 			},
@@ -20,21 +20,21 @@
 		],
 		"nodes": {
 			"offer": {
-				"speaker": "Vanguard",
-				"text": "Need a frontline wall? I bring Ally Cover to intercept hits for you and Aegis Bash to crack armor. Fair warning: Tactician won't travel with me.",
+				"speaker": "{name:hero_6a}",
+				"text": "Need a frontline wall, {name:hero_1}? I bring Ally Cover to intercept hits and Aegis Bash to crack armor. Fair warning: {name:hero_6b} won't travel with me.",
 				"choices": [
 					{
-						"label": "Join my party, Vanguard! (Locks out Tactician)",
+						"label": "Join my party, {name:hero_6a}! (Locks out {name:hero_6b})",
 						"conditions": [],
 						"effects": [
-							{"type": "recruit_ally", "character_resource_path": "res://data/characters/ally_a.tres"},
-							{"type": "lock_ally", "character_id": "ally_b"},
-							{"type": "set_flag", "flag": "choice_ch1_ally", "value": "ally_a"}
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_6a.tres"},
+							{"type": "lock_ally", "character_id": "hero_6b"},
+							{"type": "set_flag", "flag": "choice_ch1_ally", "value": "hero_6a"}
 						],
 						"next": "joined_confirm"
 					},
 					{
-						"label": "Let me talk to Tactician first.",
+						"label": "Let me talk to {name:hero_6b} first.",
 						"conditions": [],
 						"effects": [],
 						"next": "decline_for_now"
@@ -42,23 +42,23 @@
 				]
 			},
 			"joined_confirm": {
-				"speaker": "Vanguard",
-				"text": "Shield raised and ready! I'm in your active party now — touch the Slime Sentinel or press [F2] to fight side by side.",
+				"speaker": "{name:hero_6a}",
+				"text": "Shield raised and ready, {name:hero_1}! I'm in your roster now — touch the Slime Sentinel or press [F2] to fight side by side.",
 				"next": null
 			},
 			"decline_for_now": {
-				"speaker": "Vanguard",
+				"speaker": "{name:hero_6a}",
 				"text": "Take your time. Just know you can only bring one of us.",
 				"next": null
 			},
 			"already_joined": {
-				"speaker": "Vanguard",
-				"text": "I've got your flank! Use my Ally Cover stance in combat if you want me to intercept hits meant for you.",
+				"speaker": "{name:hero_6a}",
+				"text": "I've got your flank, {name:hero_1}! Use my Ally Cover stance in combat if you want me to intercept hits meant for the squad.",
 				"next": null
 			},
 			"locked_out": {
-				"speaker": "Vanguard",
-				"text": "You threw in your lot with Tactician instead of me. Save your breath — I'm not marching under their orders.",
+				"speaker": "{name:hero_6a}",
+				"text": "You threw in your lot with {name:hero_6b} instead of me. Save your breath — I'm not marching under their orders.",
 				"next": null
 			}
 		}

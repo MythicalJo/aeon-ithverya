@@ -130,7 +130,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cycle_difficulty(1)
 			return
 
-	if event.is_action_pressed("interact") or event.is_action_pressed("combat_action_a"):
+	if event.is_action_pressed("interact") or event.is_action_pressed("combat_confirm"):
 		get_viewport().set_input_as_handled()
 		_activate_option(_cursor)
 		return

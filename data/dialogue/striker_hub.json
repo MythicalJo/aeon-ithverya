@@ -20,18 +20,77 @@
 		],
 		"nodes": {
 			"bonded_evening": {
-				"speaker": "Striker",
-				"text": "Good work today. Watch Out! is ready—if a heavy blow would drop someone in battle, you'll survive at 1 HP and fire a counterattack right back.",
-				"next": null
+				"speaker": "{name:hero_2}",
+				"text": "Good work today, {name:hero_1}. Watch Out! is ready — if a heavy blow would drop someone in battle, you'll survive at 1 HP and fire a counterattack right back.",
+				"choices": [
+					{
+						"label": "Join my party, {name:hero_2}!",
+						"conditions": [
+							{"flag": "recruited_hero_2", "op": "not_exists"}
+						],
+						"effects": [
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_2.tres"},
+							{"type": "set_flag", "flag": "recruited_hero_2", "value": true}
+						],
+						"next": "recruited_confirm"
+					},
+					{
+						"label": "Got it, thanks!",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
 			},
 			"missed_evening": {
-				"speaker": "Striker",
-				"text": "You never showed up for our afternoon drill. I ended up running the footwork solo... Try not to take a fatal hit out there without our signal.",
-				"next": null
+				"speaker": "{name:hero_2}",
+				"text": "You never showed up for our afternoon drill, {name:hero_1}. I ended up running the footwork solo... Try not to take a fatal hit out there without our signal.",
+				"choices": [
+					{
+						"label": "Join my party anyway, {name:hero_2}!",
+						"conditions": [
+							{"flag": "recruited_hero_2", "op": "not_exists"}
+						],
+						"effects": [
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_2.tres"},
+							{"type": "set_flag", "flag": "recruited_hero_2", "value": true}
+						],
+						"next": "recruited_confirm"
+					},
+					{
+						"label": "I'll be careful.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
 			},
 			"default_talk": {
-				"speaker": "Striker",
-				"text": "Stay sharp. Speed wins fights before they even start.",
+				"speaker": "{name:hero_2}",
+				"text": "Stay sharp, {name:hero_1}. Speed wins fights before they even start.",
+				"choices": [
+					{
+						"label": "Join my party, {name:hero_2}!",
+						"conditions": [
+							{"flag": "recruited_hero_2", "op": "not_exists"}
+						],
+						"effects": [
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_2.tres"},
+							{"type": "set_flag", "flag": "recruited_hero_2", "value": true}
+						],
+						"next": "recruited_confirm"
+					},
+					{
+						"label": "See you soon.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			},
+			"recruited_confirm": {
+				"speaker": "{name:hero_2}",
+				"text": "Ready when you are! Press [P] to swap party slots anytime.",
 				"next": null
 			}
 		}

@@ -23,7 +23,7 @@
 		"nodes": {
 			"start": {
 				"speaker": "Guide",
-				"text": "Before you step into battle, answer two quick questions. First: which piece of starting gear will you pack?",
+				"text": "Before you step into battle, {name:hero_1}, answer two quick questions. First: which piece of starting gear will you pack?",
 				"choices": [
 					{
 						"label": "Feather Boots (Swift footwork & light step)",
@@ -49,7 +49,7 @@
 			},
 			"question_2": {
 				"speaker": "Guide",
-				"text": "Good choice. Second: which combat discipline will you unlock for this run?",
+				"text": "Good choice, {name:hero_1}. Second: which combat discipline will you unlock for this run?",
 				"choices": [
 					{
 						"label": "Skill Tree A: Agile (+20ms Dodge Window, +1 Jump Chain Hit)",
@@ -87,7 +87,7 @@
 			},
 			"after_quiz_agile": {
 				"speaker": "Guide",
-				"text": "You already chose the Agile discipline! Press [F1] to review your gear, flags, and active Skill Tree.",
+				"text": "You already chose the Agile discipline, {name:hero_1}! Press [F1] to review your gear, flags, and active Skill Tree.",
 				"choices": [
 					{
 						"label": "Remind me what Agile Tree boosts in combat.",
@@ -122,13 +122,13 @@
 						"branches": [
 							{
 								"conditions": [
-									{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
 								],
 								"next": "ally_remark_a"
 							},
 							{
 								"conditions": [
-									{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
 								],
 								"next": "ally_remark_b"
 							}
@@ -144,7 +144,7 @@
 			},
 			"after_quiz_bulwark": {
 				"speaker": "Guide",
-				"text": "You already chose the Bulwark discipline! Press [F1] to review your gear, flags, and active Skill Tree.",
+				"text": "You already chose the Bulwark discipline, {name:hero_1}! Press [F1] to review your gear, flags, and active Skill Tree.",
 				"choices": [
 					{
 						"label": "Remind me what Bulwark Tree boosts in combat.",
@@ -179,13 +179,13 @@
 						"branches": [
 							{
 								"conditions": [
-									{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
 								],
 								"next": "ally_remark_a"
 							},
 							{
 								"conditions": [
-									{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
 								],
 								"next": "ally_remark_b"
 							}
@@ -221,12 +221,12 @@
 			},
 			"ally_remark_a": {
 				"speaker": "Guide",
-				"text": "Recruiting Vanguard gives you Ally Cover and Aegis Bash. Tactician won't join now, so lean on Vanguard's shield!",
+				"text": "Recruiting {name:hero_6a} gives you Ally Cover and Aegis Bash. {name:hero_6b} won't join now, so lean on {name:hero_6a}'s shield!",
 				"next": null
 			},
 			"ally_remark_b": {
 				"speaker": "Guide",
-				"text": "Recruiting Tactician gives you SP Battery and Arcane Volley. Vanguard won't join now, so keep the pressure high!",
+				"text": "Recruiting {name:hero_6b} gives you SP Battery and Arcane Volley. {name:hero_6a} won't join now, so keep the pressure high!",
 				"next": null
 			}
 		}

@@ -83,3 +83,10 @@ extends Resource
 @export_range(0.1, 1.0, 0.02) var enemy_return_duration: float = 0.32
 @export_range(0.1, 1.0, 0.02) var dodge_hop_duration: float = 0.34
 @export_range(10.0, 80.0, 2.0) var dodge_hop_height: float = 42.0
+
+@export_group("Battle Camera & Layout")
+@export_range(0.5, 1.5, 0.02) var battle_camera_zoom: float = 0.78
+@export_range(0.0, 40.0, 1.0) var enemy_telegraph_pullback_distance: float = 16.0
+@export_range(0.0, 0.5, 0.02) var enemy_telegraph_aim_tilt_radians: float = 0.16
+@export_range(0.0, 20.0, 1.0) var enemy_telegraph_line_width: float = 2.0
+@export var slot_prompt_badges: PackedStringArray = PackedStringArray(["[Z/A]", "[X/B]", "[C/X]"])

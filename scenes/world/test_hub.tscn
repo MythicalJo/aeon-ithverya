@@ -102,46 +102,48 @@ cloak_color = Color(0.22, 0.56, 0.44, 1)
 trim_color = Color(0.56, 0.92, 0.72, 1)
 sash_color = Color(0.94, 0.82, 0.36, 1)
 
-[node name="VanguardNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+[node name="IggyNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
 position = Vector2(142, 246)
-npc_name = "Vanguard"
+npc_name = "{name:hero_6a}"
 dialogue_id = "ally_a"
 hair_color = Color(0.32, 0.18, 0.14, 1)
 cloak_color = Color(0.76, 0.24, 0.28, 1)
 trim_color = Color(0.86, 0.88, 0.94, 1)
 sash_color = Color(0.96, 0.78, 0.3, 1)
-linked_ally_id = "ally_a"
+linked_ally_id = "hero_6a"
 
-[node name="TacticianNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+[node name="SophNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
 position = Vector2(222, 290)
-npc_name = "Tactician"
+npc_name = "{name:hero_6b}"
 dialogue_id = "ally_b"
 hair_color = Color(0.86, 0.84, 0.94, 1)
 cloak_color = Color(0.42, 0.32, 0.78, 1)
 trim_color = Color(0.66, 0.56, 0.96, 1)
 sash_color = Color(0.42, 0.92, 0.98, 1)
-linked_ally_id = "ally_b"
+linked_ally_id = "hero_6b"
 
-[node name="BrawlerNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+[node name="GlennNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
 position = Vector2(316, 138)
-npc_name = "Brawler"
+npc_name = "{name:hero_3}"
 dialogue_id = "brawler_hub"
 hair_color = Color(0.24, 0.14, 0.12, 1)
 cloak_color = Color(0.84, 0.44, 0.18, 1)
 trim_color = Color(0.98, 0.72, 0.36, 1)
 sash_color = Color(0.95, 0.9, 0.52, 1)
-bond_character_id = "ally_c"
+linked_ally_id = "hero_3"
+bond_character_id = "hero_3"
 show_bond_status_tag = true
 
-[node name="StrikerNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+[node name="KeiraNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
 position = Vector2(390, 138)
-npc_name = "Striker"
+npc_name = "{name:hero_2}"
 dialogue_id = "striker_hub"
 hair_color = Color(0.14, 0.22, 0.18, 1)
 cloak_color = Color(0.22, 0.68, 0.42, 1)
 trim_color = Color(0.54, 0.94, 0.68, 1)
 sash_color = Color(0.96, 0.88, 0.42, 1)
-bond_character_id = "ally_d"
+linked_ally_id = "hero_2"
+bond_character_id = "hero_2"
 show_bond_status_tag = true
 
 [node name="RestPoint" parent="YSortRoot" instance=ExtResource("9_rest_point_scene")]

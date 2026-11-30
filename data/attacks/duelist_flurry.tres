@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_attack_data")
-move_name = "Duelist Flurry"
+move_name = "Blade Flurry"
 category = 1
-required_class_tag = "duelist"
+required_power_tag = ""
 base_power = 14
 sp_cost = 6
 command_type = 0
@@ -15,7 +15,6 @@ excellent_window = 0.06
 good_window = 0.13
 max_chain_hits = 3
 requires_bond_rank = 0
-action_input = &"combat_action_a"
 sp_gain = 0
 excellent_multiplier = 1.5
 good_multiplier = 1.25
@@ -25,4 +24,4 @@ charge_low_duration = 0.55
 charge_peak_duration = 0.22
 charge_overcharge_grace = 0.35
 applies_stagger = false
-prompt_hint = "Duelist Special (6 SP): Press [Z/Space] on impact to chain up to 3 hits!"
+prompt_hint = "Personal Skill (6 SP): Press {btn} on impact to chain up to 3 hits!"

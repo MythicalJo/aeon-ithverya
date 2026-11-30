@@ -3,15 +3,15 @@
 		"entry_nodes": [
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
 				],
-				"node": "confirm_vanguard"
+				"node": "confirm_route_a"
 			},
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_b"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
 				],
-				"node": "confirm_tactician"
+				"node": "confirm_route_b"
 			},
 			{
 				"conditions": [],
@@ -19,9 +19,9 @@
 			}
 		],
 		"nodes": {
-			"confirm_vanguard": {
+			"confirm_route_a": {
 				"speaker": "Chapter 1 Exit",
-				"text": "You allied with Vanguard in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route A: Vanguard Path.",
+				"text": "You allied with {name:hero_6a} in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route A: Bastion Path.",
 				"choices": [
 					{
 						"label": "Advance to Finale (Load Next Chapter)",
@@ -39,9 +39,9 @@
 					}
 				]
 			},
-			"confirm_tactician": {
+			"confirm_route_b": {
 				"speaker": "Chapter 1 Exit",
-				"text": "You allied with Tactician in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route B: Tactician Path.",
+				"text": "You allied with {name:hero_6b} in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route B: Observatory Path.",
 				"choices": [
 					{
 						"label": "Advance to Finale (Load Next Chapter)",
@@ -61,7 +61,7 @@
 			},
 			"confirm_fallback": {
 				"speaker": "Chapter 1 Exit",
-				"text": "You have not chosen Vanguard or Tactician yet! Advancing now will trigger the default_fallback route in res://data/chapter_routes.json (Route A).",
+				"text": "You have not chosen {name:hero_6a} or {name:hero_6b} yet! Advancing now will trigger the default_fallback route in res://data/chapter_routes.json (Route A).",
 				"choices": [
 					{
 						"label": "Advance to Finale anyway (Default Fallback)",

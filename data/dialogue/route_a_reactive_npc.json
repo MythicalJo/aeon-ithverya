@@ -3,9 +3,9 @@
 		"entry_nodes": [
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "ally_a"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
 				],
-				"node": "greet_vanguard"
+				"node": "greet_route_a"
 			},
 			{
 				"conditions": [],
@@ -13,9 +13,9 @@
 			}
 		],
 		"nodes": {
-			"greet_vanguard": {
+			"greet_route_a": {
 				"speaker": "Commander Hale",
-				"text": "Welcome to the Iron Bastion — Route A: Vanguard Path! Word reached us that you sided with Vanguard in Chapter 1, locking out Tactician.",
+				"text": "Welcome to the Iron Bastion, {name:hero_1}! Word reached us that you sided with {name:hero_6a} in Chapter 1, locking out {name:hero_6b}.",
 				"choices": [
 					{
 						"label": "Check my Chapter 1 Bond & Choice Report.",
@@ -87,7 +87,7 @@
 			},
 			"greet_fallback": {
 				"speaker": "Commander Hale",
-				"text": "You arrived on Route A via the Default Fallback! Neither Vanguard nor Tactician was recruited in Chapter 1, so the bastion took you in anyway.",
+				"text": "You arrived on Route A via the Default Fallback, {name:hero_1}! Neither {name:hero_6a} nor {name:hero_6b} was recruited in Chapter 1, so the bastion took you in anyway.",
 				"choices": [
 					{
 						"label": "Check my Chapter 1 Bond & Choice Report.",
@@ -143,27 +143,27 @@
 			},
 			"bond_brawler_done_striker_missed": {
 				"speaker": "Commander Hale",
-				"text": "Our scouts logged your afternoon spar with Brawler (bond_done_brawler_ch1_afternoon) — Timing Boost fits the Vanguard frontline! Striker noticed you missed their drill (bond_missed_striker_ch1_afternoon), though.",
+				"text": "Our scouts logged your afternoon spar with {name:hero_3} (bond_done_brawler_ch1_afternoon) — Timing Boost fits {name:hero_6a}'s frontline! {name:hero_2} noticed you missed their drill (bond_missed_striker_ch1_afternoon), though.",
 				"next": null
 			},
 			"bond_striker_done_brawler_missed": {
 				"speaker": "Commander Hale",
-				"text": "Striker vouched for you after your afternoon drill (bond_done_striker_ch1_afternoon) — Watch Out! will save lives at the gate. Brawler grumbled that you stood them up (bond_missed_brawler_ch1_afternoon).",
+				"text": "{name:hero_2} vouched for you after your afternoon drill (bond_done_striker_ch1_afternoon) — Watch Out! will save lives at the gate. {name:hero_3} grumbled that you stood them up (bond_missed_brawler_ch1_afternoon).",
 				"next": null
 			},
 			"bond_brawler_done": {
 				"speaker": "Commander Hale",
-				"text": "Brawler speaks highly of your Chapter 1 training (bond_done_brawler_ch1_afternoon). Your Timing Boost perk is active for the finale!",
+				"text": "{name:hero_3} speaks highly of your Chapter 1 training (bond_done_brawler_ch1_afternoon). Your Timing Boost perk is active for the finale!",
 				"next": null
 			},
 			"bond_striker_done": {
 				"speaker": "Commander Hale",
-				"text": "Striker reported a clean afternoon drill with you (bond_done_striker_ch1_afternoon). Watch Out! gives our frontline serious staying power.",
+				"text": "{name:hero_2} reported a clean afternoon drill with you (bond_done_striker_ch1_afternoon). Watch Out! gives our frontline serious staying power.",
 				"next": null
 			},
 			"bond_both_missed": {
 				"speaker": "Commander Hale",
-				"text": "You skipped both Brawler and Striker during Chapter 1's afternoon phase (both bond_missed flags are set). They still hold the line, but without their Bond Perks.",
+				"text": "You skipped both {name:hero_3} and {name:hero_2} during Chapter 1's afternoon phase (both bond_missed flags are set). They still hold the line, but without their Bond Perks.",
 				"next": null
 			},
 			"bond_none_resolved": {
@@ -173,12 +173,12 @@
 			},
 			"remark_agile": {
 				"speaker": "Commander Hale",
-				"text": "An Agile specialist on the Vanguard Path? Your wider Dodge windows pair nicely with Vanguard's Ally Cover.",
+				"text": "An Agile specialist on Route A? Your wider Dodge windows pair nicely with {name:hero_6a}'s Ally Cover.",
 				"next": null
 			},
 			"remark_bulwark": {
 				"speaker": "Commander Hale",
-				"text": "Bulwark discipline plus the Vanguard Path — an unbreakable steel wall! Your boosted Parry Counters will crush anything at the gate.",
+				"text": "Bulwark discipline alongside {name:hero_6a} — an unbreakable steel wall! Your boosted Parry Counters will crush anything at the gate.",
 				"next": null
 			}
 		}

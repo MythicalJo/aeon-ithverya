@@ -2,11 +2,11 @@
 	"striker_ch1_afternoon": {
 		"nodes": {
 			"start": {
-				"speaker": "Striker",
-				"text": "Got a minute this afternoon? I'm practicing emergency cover footwork so we never go down to a heavy hit. (Costs 1 BP — advances time to Evening and expires Brawler's Afternoon event.)",
+				"speaker": "{name:hero_2}",
+				"text": "Got a minute this afternoon, {name:hero_1}? I'm practicing emergency cover footwork so we never go down to a heavy hit. (Costs 1 BP — advances time to Evening and expires {name:hero_3}'s Afternoon event.)",
 				"choices": [
 					{
-						"label": "Spend 1 BP: Drill with Striker (Unlock Watch Out!)",
+						"label": "Spend 1 BP: Drill with {name:hero_2} (Unlock Watch Out!)",
 						"conditions": [],
 						"effects": [
 							{"type": "complete_bond_event", "event_id": "striker_ch1_afternoon"}
@@ -14,7 +14,7 @@
 						"next": "bond_complete"
 					},
 					{
-						"label": "Hold on — let me talk to Brawler first.",
+						"label": "Hold on — let me talk to {name:hero_3} first.",
 						"conditions": [],
 						"effects": [],
 						"next": "decline"
@@ -22,15 +22,15 @@
 				]
 			},
 			"bond_complete": {
-				"speaker": "Striker",
+				"speaker": "{name:hero_2}",
 				"text": [
-					"Locked in. If a lethal blow ever comes your way, I'll call it out so you hang on at 1 HP and snap back with a counter!",
-					"[Bond Rank Up: Striker Rank 1! Unlocked Combat Perk: Watch Out! (Survive lethal blow at 1 HP + bonus counter, once per battle). Time will advance to Evening.]"
+					"Locked in, {name:hero_1}. If a lethal blow ever comes our way, I'll call it out so you hang on at 1 HP and snap back with a counter!",
+					"[Bond Rank Up: {name:hero_2} Rank 1! Unlocked Combat Perk: Watch Out! (Survive lethal blow at 1 HP + bonus counter, once per battle). Time will advance to Evening.]"
 				],
 				"next": null
 			},
 			"decline": {
-				"speaker": "Striker",
+				"speaker": "{name:hero_2}",
 				"text": "Alright, I'll be here until evening. Don't forget about me.",
 				"next": null
 			}

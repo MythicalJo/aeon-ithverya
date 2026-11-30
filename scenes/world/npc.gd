@@ -7,9 +7,9 @@ extends StaticBody2D
 @export var npc_name: String = "Archivist Mira"
 @export var dialogue_id: String = ""
 @export var dialogue_lines: Array[String] = [
-	"Welcome to the Aeon of Ithverya graybox hub! Walk behind those stone pillars to test the 2D Y-sorting.",
+	"Welcome to the Aeon of Ithverya graybox hub, {name:hero_1}! Walk behind those stone pillars to test the 2D Y-sorting.",
 	"Your movement is locked while we talk, and you can press F1 at any time to inspect Chapter, Phase, BP, Bonds, and active Flags.",
-	"Talk to Brawler or Striker during Afternoon to test competing missable Bond Events, or use the Rest Bench / [F4] to advance time!"
+	"Talk to {name:hero_3} or {name:hero_2} during Afternoon to test competing missable Bond Events, or invite them and {name:hero_6a}/{name:hero_6b} to test a 3-hero battle!"
 ]
 
 @export_group("Placeholder Appearance")
@@ -137,17 +137,18 @@ func _update_prompt_visibility() -> void:
 
 
 func _refresh_reactivity_visuals() -> void:
-	var label_text: String = npc_name
+	var resolved_name: String = GameState.resolve_name_tokens(npc_name)
+	var label_text: String = resolved_name
 	var label_color: Color = Color(0.95, 0.96, 1.0, 0.92)
 	var sprite_tint: Color = Color.WHITE
 
 	if not linked_ally_id.is_empty():
 		if GameState.is_ally_recruited(linked_ally_id):
-			label_text = "%s [IN PARTY]" % npc_name
+			label_text = "%s [IN PARTY]" % resolved_name
 			label_color = Color(0.55, 1.0, 0.72, 1.0)
 			sprite_tint = recruited_tint
 		elif GameState.is_ally_locked(linked_ally_id):
-			label_text = "%s [LOCKED]" % npc_name
+			label_text = "%s [LOCKED]" % resolved_name
 			label_color = Color(0.95, 0.48, 0.52, 0.92)
 			sprite_tint = locked_tint
 
@@ -156,7 +157,7 @@ func _refresh_reactivity_visuals() -> void:
 		has_bond_event = BondManager.get_available_event(bond_character_id) != null
 		var rank: int = BondManager.get_bond_rank(bond_character_id)
 		if rank > 0:
-			label_text = "%s [Rank %d]" % [npc_name, rank]
+			label_text = "%s [Rank %d]" % [label_text, rank]
 			label_color = Color(1.0, 0.90, 0.42, 1.0)
 
 	if _status_tag_panel != null and _status_tag_label != null:

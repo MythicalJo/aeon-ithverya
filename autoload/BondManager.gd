@@ -225,7 +225,8 @@ func deserialize(data: Dictionary) -> void:
 	var saved_ranks: Variant = data.get("bond_ranks", {})
 	if saved_ranks is Dictionary:
 		for key: Variant in (saved_ranks as Dictionary).keys():
-			bond_ranks[str(key)] = int((saved_ranks as Dictionary)[key])
+			var norm_id: String = GameState.normalize_character_id(str(key))
+			bond_ranks[norm_id] = int((saved_ranks as Dictionary)[key])
 
 	completed_events.clear()
 	var saved_completed: Variant = data.get("completed_events", [])
