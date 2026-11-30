@@ -5,7 +5,7 @@ extends CanvasLayer
 ## trees in res://data/dialogue/*.json (GameState.dialogue_tree_requested) with
 ## conditional starting nodes, conditional choice filtering, keyboard/gamepad
 ## navigation, and reactivity effects (set_flag, add_flag_int, add_item,
-## recruit_ally, lock_ally).
+## recruit_ally, lock_ally, complete_bond_event, advance_phase).
 
 const DIALOGUE_DIR := "res://data/dialogue/"
 
@@ -422,6 +422,10 @@ func _execute_effects(effects: Array) -> void:
 				var ally_id: String = str(effect.get("character_id", ""))
 				if not ally_id.is_empty():
 					GameState.lock_ally(ally_id)
+			"complete_bond_event":
+				var event_id: String = str(effect.get("event_id", ""))
+				if not event_id.is_empty():
+					BondManager.complete_bond_event(event_id)
 			"advance_phase":
 				CalendarManager.advance_phase()
 			_:

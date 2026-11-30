@@ -1,12 +1,15 @@
 extends CanvasLayer
 
 ## Persistent debug overlay toggled with debug_toggle (F1).
-## Displays Chapter, Time Phase, Bonding Points, Active Party (X/Y), Bench Roster,
-## Locked Allies, Inventory, active Skill Trees, and active Story Flags live via signals.
+## Displays Chapter/Phase/BP, Bond Ranks, Completed Bonds, Missed Bonds, Unlocked Perks,
+## Active Party (X/Y), Bench Roster, Locked Allies, Inventory, active Skill Trees,
+## Escape Streak, and active Story Flags live via signals.
 
-@onready var _chapter_label: Label = $Panel/VBox/ChapterLabel
-@onready var _phase_label: Label = $Panel/VBox/PhaseLabel
-@onready var _bp_label: Label = $Panel/VBox/BPLabel
+@onready var _calendar_label: Label = $Panel/VBox/CalendarLabel
+@onready var _bond_ranks_label: Label = $Panel/VBox/BondRanksLabel
+@onready var _completed_bonds_label: Label = $Panel/VBox/CompletedBondsLabel
+@onready var _missed_bonds_label: Label = $Panel/VBox/MissedBondsLabel
+@onready var _unlocked_perks_label: Label = $Panel/VBox/UnlockedPerksLabel
 @onready var _party_label: Label = $Panel/VBox/PartyLabel
 @onready var _bench_label: Label = $Panel/VBox/BenchLabel
 @onready var _locked_label: Label = $Panel/VBox/LockedLabel
@@ -18,8 +21,9 @@ extends CanvasLayer
 
 func _ready() -> void:
 	FlagManager.flag_changed.connect(_on_flag_changed)
-	CalendarManager.phase_advanced.connect(_on_phase_advanced)
+	CalendarManager.phase_changed.connect(_on_phase_changed)
 	CalendarManager.bonding_points_changed.connect(_on_bp_changed)
+	BondManager.bonds_changed.connect(_on_bonds_changed)
 	GameState.party_changed.connect(_on_party_changed)
 	GameState.party_vitals_changed.connect(_on_party_vitals_changed)
 	GameState.inventory_changed.connect(_on_inventory_changed)
@@ -37,11 +41,15 @@ func _on_flag_changed(_flag_name: String, _value: Variant) -> void:
 	_refresh()
 
 
-func _on_phase_advanced(_chapter: int, _new_phase: String) -> void:
+func _on_phase_changed(_chapter: int, _new_phase: String, _bp: int) -> void:
 	_refresh()
 
 
 func _on_bp_changed(_current_bp: int, _max_bp: int) -> void:
+	_refresh()
+
+
+func _on_bonds_changed() -> void:
 	_refresh()
 
 
@@ -62,9 +70,36 @@ func _on_escape_streak_changed(_streak: int) -> void:
 
 
 func _refresh() -> void:
-	_chapter_label.text = "Chapter: %s" % CalendarManager.get_chapter_label()
-	_phase_label.text = "Phase: %s" % CalendarManager.time_phase
-	_bp_label.text = "BP: %s" % CalendarManager.get_bp_label()
+	_calendar_label.text = CalendarManager.get_hud_text()
+
+	# Bond Ranks
+	if BondManager.bond_ranks.is_empty():
+		_bond_ranks_label.text = "Bond Ranks: (none)"
+	else:
+		var rank_keys: Array = BondManager.bond_ranks.keys()
+		rank_keys.sort()
+		var rank_parts: PackedStringArray = PackedStringArray()
+		for k: Variant in rank_keys:
+			rank_parts.append("%s:Lv%d" % [str(k), int(BondManager.bond_ranks[k])])
+		_bond_ranks_label.text = "Bond Ranks: %s" % ", ".join(rank_parts)
+
+	# Completed Bonds
+	if BondManager.completed_events.is_empty():
+		_completed_bonds_label.text = "Completed Bonds: (none)"
+	else:
+		_completed_bonds_label.text = "Completed Bonds: %s" % ", ".join(PackedStringArray(BondManager.completed_events))
+
+	# Missed Bonds
+	if BondManager.missed_events.is_empty():
+		_missed_bonds_label.text = "Missed Bonds: (none)"
+	else:
+		_missed_bonds_label.text = "Missed Bonds: %s" % ", ".join(PackedStringArray(BondManager.missed_events))
+
+	# Unlocked Perks
+	if BondManager.unlocked_perks.is_empty():
+		_unlocked_perks_label.text = "Unlocked Perks: (none)"
+	else:
+		_unlocked_perks_label.text = "Unlocked Perks: %s" % ", ".join(PackedStringArray(BondManager.unlocked_perks))
 
 	# Active Party (X/max) with persisted HP/SP vitals
 	var party_header: String = "Active Party (%d/%d):" % [GameState.active_party.size(), GameState.max_active_party_size]

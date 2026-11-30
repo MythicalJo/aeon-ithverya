@@ -1,0 +1,31 @@
+{
+	"rest_advance_time": {
+		"nodes": {
+			"start": {
+				"speaker": "Rest Bench",
+				"text": "Rest here and let time pass to the next phase? Any unplayed bond events in the current phase will expire.",
+				"choices": [
+					{
+						"label": "Rest / Advance Time (Advance Phase)",
+						"conditions": [],
+						"effects": [
+							{"type": "advance_phase"}
+						],
+						"next": "rested"
+					},
+					{
+						"label": "Stay in the current phase.",
+						"conditions": [],
+						"effects": [],
+						"next": null
+					}
+				]
+			},
+			"rested": {
+				"speaker": "Rest Bench",
+				"text": "You catch your breath as the light shifts. Time has moved forward to the next phase!",
+				"next": null
+			}
+		}
+	}
+}

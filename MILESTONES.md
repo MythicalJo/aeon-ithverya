@@ -22,10 +22,10 @@ Build one pillar per milestone. Playtest and commit to Git after every completed
 - [x] Build an **Ally Choice Test**: Choosing Option A recruits Placeholder Ally A and locks out Ally B (reflected in `GameState` and usable in Combat).
 
 ## Milestone 4: Trails Semi-Calendar & Missable Bonds
-- [ ] Implement `CalendarManager` with 1 test chapter, 2 time phases, and `1 Bonding Point` per phase.
-- [ ] Place **2 Bond Events** in the hub (Character A and Character B).
-- [ ] Spending your point on Character A advances the phase, **expires Character B's event**, sets a `missed_char_b_ch1` flag, and unlocks a combat passive for Character A.
-- [ ] Verify that Character B reacts differently in the next phase because you skipped them.
+- [x] Implement `CalendarManager` with 1 test chapter, 2 time phases, and `1 Bonding Point` per phase.
+- [x] Place **2 Bond Events** in the hub (Character A and Character B).
+- [x] Spending your point on Character A advances the phase, **expires Character B's event**, sets a `missed_char_b_ch1` flag, and unlocks a combat passive for Character A.
+- [x] Verify that Character B reacts differently in the next phase because you skipped them.
 
 ## Milestone 5: Branching Chapter Loader (Endgame Proof of Concept)
 - [ ] Create two tiny placeholder "Final Chapter" rooms (`Route_A.tscn` and `Route_B.tscn`).

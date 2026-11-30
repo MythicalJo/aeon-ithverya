@@ -2,14 +2,14 @@ extends StaticBody2D
 
 ## Interactable NPC with procedural placeholder sprite, Area2D proximity trigger,
 ## floating [E] Talk prompt, optional nameplate, JSON branching dialogue support,
-## and live visual reactivity for recruited/locked allies.
+## floating [BOND]/[TALK] status tag, and live visual reactivity for allies & bonds.
 
 @export var npc_name: String = "Archivist Mira"
 @export var dialogue_id: String = ""
 @export var dialogue_lines: Array[String] = [
 	"Welcome to the Aeon of Ithverya graybox hub! Walk behind those stone pillars to test the 2D Y-sorting.",
-	"Your movement is locked while we talk, and you can press F1 at any time to inspect Chapter, Phase, BP, and active Flags.",
-	"Talk to the Guide for the Starting Quiz, or recruit Vanguard or Tactician before testing battle!"
+	"Your movement is locked while we talk, and you can press F1 at any time to inspect Chapter, Phase, BP, Bonds, and active Flags.",
+	"Talk to Brawler or Striker during Afternoon to test competing missable Bond Events, or use the Rest Bench / [F4] to advance time!"
 ]
 
 @export_group("Placeholder Appearance")
@@ -24,22 +24,45 @@ extends StaticBody2D
 @export var locked_tint: Color = Color(0.54, 0.44, 0.50, 0.72)
 @export var recruited_tint: Color = Color(0.86, 1.08, 0.92, 1.0)
 
+@export_group("Bond System")
+@export var bond_character_id: String = ""
+@export var show_bond_status_tag: bool = false
+@export var bond_tag_text: String = "[BOND]"
+@export var talk_tag_text: String = "[TALK]"
+@export var bond_tag_text_color: Color = Color(1.0, 0.88, 0.34, 1.0)
+@export var bond_tag_border_color: Color = Color(1.0, 0.82, 0.26, 0.96)
+@export var talk_tag_text_color: Color = Color(0.82, 0.90, 0.98, 0.92)
+@export var talk_tag_border_color: Color = Color(0.42, 0.54, 0.70, 0.82)
+
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _interaction_area: Area2D = $InteractionArea
 @onready var _prompt_panel: PanelContainer = $InteractPrompt
+@onready var _prompt_label: Label = $InteractPrompt/Label
 @onready var _name_label: Label = $NameLabel
+@onready var _status_tag_panel: PanelContainer = $StatusTag
+@onready var _status_tag_label: Label = $StatusTag/Label
 
 var _player_in_range: bool = false
+var _status_tag_style: StyleBoxFlat = null
 
 
 func _ready() -> void:
 	_sprite.texture = _create_placeholder_texture()
 	_prompt_panel.visible = false
+	if _status_tag_panel != null:
+		var base_style := _status_tag_panel.get_theme_stylebox("panel") as StyleBoxFlat
+		if base_style != null:
+			_status_tag_style = base_style.duplicate() as StyleBoxFlat
+			_status_tag_panel.add_theme_stylebox_override("panel", _status_tag_style)
+
 	_interaction_area.body_entered.connect(_on_body_entered)
 	_interaction_area.body_exited.connect(_on_body_exited)
 	GameState.dialogue_state_changed.connect(_on_dialogue_state_changed)
 	GameState.party_changed.connect(_refresh_reactivity_visuals)
 	FlagManager.flag_changed.connect(_on_flag_changed)
+	CalendarManager.phase_changed.connect(_on_phase_changed)
+	CalendarManager.bonding_points_changed.connect(_on_bp_changed)
+	BondManager.bonds_changed.connect(_refresh_reactivity_visuals)
 	_refresh_reactivity_visuals()
 
 
@@ -48,6 +71,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
+		if not bond_character_id.is_empty():
+			var avail_event: BondEventData = BondManager.get_available_event(bond_character_id)
+			if avail_event != null and not avail_event.dialogue_id.is_empty():
+				GameState.start_dialogue_tree(avail_event.dialogue_id)
+				return
 		if not dialogue_id.is_empty():
 			GameState.start_dialogue_tree(dialogue_id)
 		else:
@@ -74,8 +102,26 @@ func _on_flag_changed(_flag_name: String, _value: Variant) -> void:
 	_refresh_reactivity_visuals()
 
 
+func _on_phase_changed(_chapter: int, _new_phase_name: String, _bp: int) -> void:
+	_refresh_reactivity_visuals()
+
+
+func _on_bp_changed(_current_bp: int, _max_bp: int) -> void:
+	_refresh_reactivity_visuals()
+
+
 func _update_prompt_visibility() -> void:
 	_prompt_panel.visible = _player_in_range and not GameState.is_in_dialogue
+	if _prompt_label != null:
+		var has_bond: bool = not bond_character_id.is_empty() and BondManager.get_available_event(bond_character_id) != null
+		_prompt_label.text = "[E] Bond" if has_bond else "[E] Talk"
+	if _prompt_panel != null:
+		if _status_tag_panel != null and _status_tag_panel.visible:
+			_prompt_panel.offset_top = -52.0
+			_prompt_panel.offset_bottom = -38.0
+		else:
+			_prompt_panel.offset_top = -38.0
+			_prompt_panel.offset_bottom = -24.0
 
 
 func _refresh_reactivity_visuals() -> void:
@@ -93,11 +139,37 @@ func _refresh_reactivity_visuals() -> void:
 			label_color = Color(0.95, 0.48, 0.52, 0.92)
 			sprite_tint = locked_tint
 
+	var has_bond_event: bool = false
+	if not bond_character_id.is_empty():
+		has_bond_event = BondManager.get_available_event(bond_character_id) != null
+		var rank: int = BondManager.get_bond_rank(bond_character_id)
+		if rank > 0:
+			label_text = "%s [Rank %d]" % [npc_name, rank]
+			label_color = Color(1.0, 0.90, 0.42, 1.0)
+
+	if _status_tag_panel != null and _status_tag_label != null:
+		if show_bond_status_tag and not bond_character_id.is_empty():
+			_status_tag_panel.visible = true
+			if has_bond_event:
+				_status_tag_label.text = bond_tag_text
+				_status_tag_label.add_theme_color_override("font_color", bond_tag_text_color)
+				if _status_tag_style != null:
+					_status_tag_style.border_color = bond_tag_border_color
+			else:
+				_status_tag_label.text = talk_tag_text
+				_status_tag_label.add_theme_color_override("font_color", talk_tag_text_color)
+				if _status_tag_style != null:
+					_status_tag_style.border_color = talk_tag_border_color
+		else:
+			_status_tag_panel.visible = false
+
 	_sprite.modulate = sprite_tint
 	if _name_label != null:
 		_name_label.visible = show_nameplate
 		_name_label.text = label_text
 		_name_label.add_theme_color_override("font_color", label_color)
+
+	_update_prompt_visibility()
 
 
 func _create_placeholder_texture() -> ImageTexture:

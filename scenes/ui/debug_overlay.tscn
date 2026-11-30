@@ -20,9 +20,9 @@ script = ExtResource("1_debug_script")
 
 [node name="Panel" type="PanelContainer" parent="."]
 offset_left = 6.0
-offset_top = 6.0
-offset_right = 224.0
-offset_bottom = 132.0
+offset_top = 26.0
+offset_right = 236.0
+offset_bottom = 180.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
@@ -37,23 +37,39 @@ theme_override_colors/font_color = Color(0.45, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 8
 text = "[F1] DEBUG OVERLAY"
 
-[node name="ChapterLabel" type="Label" parent="Panel/VBox"]
+[node name="CalendarLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 8
-text = "Chapter: Chapter 1"
+theme_override_colors/font_color = Color(1, 0.92, 0.56, 1)
+theme_override_font_sizes/font_size = 7
+text = "Chapter 1 | Afternoon | BP: 1/1"
 
-[node name="PhaseLabel" type="Label" parent="Panel/VBox"]
+[node name="BondRanksLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 8
-text = "Phase: Afternoon"
+theme_override_colors/font_color = Color(1, 0.84, 0.45, 1)
+theme_override_font_sizes/font_size = 7
+text = "Bond Ranks: (none)"
+autowrap_mode = 3
 
-[node name="BPLabel" type="Label" parent="Panel/VBox"]
+[node name="CompletedBondsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
-theme_override_font_sizes/font_size = 8
-text = "BP: 2/2"
+theme_override_colors/font_color = Color(0.55, 1, 0.72, 1)
+theme_override_font_sizes/font_size = 7
+text = "Completed Bonds: (none)"
+autowrap_mode = 3
+
+[node name="MissedBondsLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.56, 0.56, 1)
+theme_override_font_sizes/font_size = 7
+text = "Missed Bonds: (none)"
+autowrap_mode = 3
+
+[node name="UnlockedPerksLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 1, 1)
+theme_override_font_sizes/font_size = 7
+text = "Unlocked Perks: (none)"
+autowrap_mode = 3
 
 [node name="PartyLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
@@ -107,4 +123,4 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.78, 0.92, 1)
 theme_override_font_sizes/font_size = 7
-text = "[P/Tab] Party  [F2] Battle  [F3] Heal  [F4] Slime"
+text = "[P/Tab] Party  [F2] Battle  [F3] Heal  [F4] Phase  [F5] Slime"

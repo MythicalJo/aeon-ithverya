@@ -1,0 +1,39 @@
+{
+	"brawler_hub": {
+		"entry_nodes": [
+			{
+				"conditions": [
+					{"flag": "bond_done_brawler_ch1_afternoon", "op": "==", "value": true}
+				],
+				"node": "bonded_evening"
+			},
+			{
+				"conditions": [
+					{"flag": "bond_missed_brawler_ch1_afternoon", "op": "==", "value": true}
+				],
+				"node": "missed_evening"
+			},
+			{
+				"conditions": [],
+				"node": "default_talk"
+			}
+		],
+		"nodes": {
+			"bonded_evening": {
+				"speaker": "Brawler",
+				"text": "Still pumped from our afternoon spar! With Timing Boost unlocked, your Excellent and Perfect windows in combat are noticeably wider—go test it on the Slime!",
+				"next": null
+			},
+			"missed_evening": {
+				"speaker": "Brawler",
+				"text": "Heh... waited for you at the sparring post all afternoon, you know. Guess you had bigger priorities. Maybe next chapter I'll teach you that timing trick.",
+				"next": null
+			},
+			"default_talk": {
+				"speaker": "Brawler",
+				"text": "Always ready to trade punches when you have the time!",
+				"next": null
+			}
+		}
+	}
+}

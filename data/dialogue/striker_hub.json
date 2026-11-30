@@ -1,0 +1,39 @@
+{
+	"striker_hub": {
+		"entry_nodes": [
+			{
+				"conditions": [
+					{"flag": "bond_done_striker_ch1_afternoon", "op": "==", "value": true}
+				],
+				"node": "bonded_evening"
+			},
+			{
+				"conditions": [
+					{"flag": "bond_missed_striker_ch1_afternoon", "op": "==", "value": true}
+				],
+				"node": "missed_evening"
+			},
+			{
+				"conditions": [],
+				"node": "default_talk"
+			}
+		],
+		"nodes": {
+			"bonded_evening": {
+				"speaker": "Striker",
+				"text": "Good work today. Watch Out! is ready—if a heavy blow would drop someone in battle, you'll survive at 1 HP and fire a counterattack right back.",
+				"next": null
+			},
+			"missed_evening": {
+				"speaker": "Striker",
+				"text": "You never showed up for our afternoon drill. I ended up running the footwork solo... Try not to take a fatal hit out there without our signal.",
+				"next": null
+			},
+			"default_talk": {
+				"speaker": "Striker",
+				"text": "Stay sharp. Speed wins fights before they even start.",
+				"next": null
+			}
+		}
+	}
+}

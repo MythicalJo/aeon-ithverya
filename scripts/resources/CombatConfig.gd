@@ -55,6 +55,12 @@ extends Resource
 @export_range(0.0, 0.2, 0.005) var bulwark_parry_window_bonus: float = 0.020
 @export_range(0.0, 2.0, 0.05) var bulwark_counter_damage_bonus: float = 0.25
 
+@export_group("Bond Perks")
+@export_range(0.0, 0.2, 0.005) var bond_timing_boost_bonus: float = 0.015
+@export_range(0.1, 3.0, 0.05) var bond_watch_out_counter_mult: float = 0.50
+@export_range(1, 10, 1) var bond_watch_out_survive_hp: int = 1
+@export_range(0, 5, 1) var bond_watch_out_uses_per_battle: int = 1
+
 @export_group("Escape Mash Settings")
 @export_range(0.5, 5.0, 0.1) var escape_duration: float = 2.0
 @export_range(3.0, 30.0, 1.0) var escape_base_presses: float = 10.0

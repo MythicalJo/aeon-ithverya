@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/test_hub.gd" id="1_hub_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/player.tscn" id="2_player_scene"]
@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="5_dialogue_scene"]
 [ext_resource type="PackedScene" path="res://scenes/world/overworld_enemy.tscn" id="6_enemy_scene"]
 [ext_resource type="PackedScene" path="res://scenes/ui/party_menu.tscn" id="7_party_menu_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/calendar_hud.tscn" id="8_calendar_hud_scene"]
+[ext_resource type="PackedScene" path="res://scenes/world/rest_point.tscn" id="9_rest_point_scene"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(640, 16)
@@ -119,6 +121,31 @@ trim_color = Color(0.66, 0.56, 0.96, 1)
 sash_color = Color(0.42, 0.92, 0.98, 1)
 linked_ally_id = "ally_b"
 
+[node name="BrawlerNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+position = Vector2(316, 138)
+npc_name = "Brawler"
+dialogue_id = "brawler_hub"
+hair_color = Color(0.24, 0.14, 0.12, 1)
+cloak_color = Color(0.84, 0.44, 0.18, 1)
+trim_color = Color(0.98, 0.72, 0.36, 1)
+sash_color = Color(0.95, 0.9, 0.52, 1)
+bond_character_id = "ally_c"
+show_bond_status_tag = true
+
+[node name="StrikerNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+position = Vector2(390, 138)
+npc_name = "Striker"
+dialogue_id = "striker_hub"
+hair_color = Color(0.14, 0.22, 0.18, 1)
+cloak_color = Color(0.22, 0.68, 0.42, 1)
+trim_color = Color(0.54, 0.94, 0.68, 1)
+sash_color = Color(0.96, 0.88, 0.42, 1)
+bond_character_id = "ally_d"
+show_bond_status_tag = true
+
+[node name="RestPoint" parent="YSortRoot" instance=ExtResource("9_rest_point_scene")]
+position = Vector2(116, 192)
+
 [node name="SlimeSentinel" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]
 position = Vector2(448, 256)
 
@@ -166,6 +193,8 @@ outline_color = Color(0.14, 0.16, 0.22, 1)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/StonePillarRight"]
 position = Vector2(0, -6)
 shape = SubResource("RectangleShape2D_monolith")
+
+[node name="CalendarHUD" parent="." instance=ExtResource("8_calendar_hud_scene")]
 
 [node name="DialogueBox" parent="." instance=ExtResource("5_dialogue_scene")]
 

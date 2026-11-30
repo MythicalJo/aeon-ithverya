@@ -1,0 +1,39 @@
+{
+	"brawler_ch1_afternoon": {
+		"nodes": {
+			"start": {
+				"speaker": "Brawler",
+				"text": "Hey! Afternoon's the best time to sharpen your impact rhythm. Want to run a quick sparring drill? (Costs 1 BP — advances time to Evening and expires Striker's Afternoon event.)",
+				"choices": [
+					{
+						"label": "Spend 1 BP: Spar with Brawler (Unlock Timing Boost)",
+						"conditions": [],
+						"effects": [
+							{"type": "complete_bond_event", "event_id": "brawler_ch1_afternoon"}
+						],
+						"next": "bond_complete"
+					},
+					{
+						"label": "Not right now — let me check on Striker first.",
+						"conditions": [],
+						"effects": [],
+						"next": "decline"
+					}
+				]
+			},
+			"bond_complete": {
+				"speaker": "Brawler",
+				"text": [
+					"BAM! Feel that sweet spot? Keep that cadence in battle and you'll nail Excellent strikes and Perfect parries way easier.",
+					"[Bond Rank Up: Brawler Rank 1! Unlocked Combat Perk: Timing Boost (+Excellent / +Perfect windows). Time will advance to Evening.]"
+				],
+				"next": null
+			},
+			"decline": {
+				"speaker": "Brawler",
+				"text": "No rush, just don't leave me hanging all afternoon!",
+				"next": null
+			}
+		}
+	}
+}

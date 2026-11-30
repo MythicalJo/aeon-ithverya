@@ -1,7 +1,7 @@
 extends Node2D
 
 ## Graybox hub room. Restores player position after battles, configures Camera2D room bounds,
-## and supports [F3] debug slime spawning for repeated combat playtesting.
+## and supports [F3] party heal, [F4] manual phase advance, and [F5] debug slime spawning.
 
 const OVERWORLD_ENEMY_SCENE := preload("res://scenes/world/overworld_enemy.tscn")
 const DEFAULT_SLIME_SPAWN: Vector2 = Vector2(448.0, 256.0)
@@ -28,11 +28,15 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameState.is_in_dialogue or GameState.is_in_battle:
+	if GameState.is_in_dialogue or GameState.is_in_battle or GameState.is_in_party_menu:
 		return
 	if event.is_action_pressed("debug_heal_party"):
 		get_viewport().set_input_as_handled()
 		GameState.heal_all_party()
+		return
+	if event.is_action_pressed("debug_advance_phase"):
+		get_viewport().set_input_as_handled()
+		CalendarManager.advance_phase()
 		return
 	if event.is_action_pressed("debug_spawn_enemy"):
 		get_viewport().set_input_as_handled()

@@ -236,6 +236,7 @@ var _zoom_punch: float = 0.0
 # Telemetry for result summary
 var _excellent_count: int = 0
 var _counter_count: int = 0
+var _bond_watch_out_uses_left: int = 0
 var _rng := RandomNumberGenerator.new()
 
 # Active Escape mash state
@@ -256,6 +257,7 @@ func _ready() -> void:
 
 	_enemy_hp = enemy_max_hp
 	_potions_left = starting_potions
+	_bond_watch_out_uses_left = combat_config.bond_watch_out_uses_per_battle if _has_bond_watch_out() else 0
 
 	var encounter: Dictionary = GameState.current_encounter
 	if encounter.has("enemy_name") and str(encounter["enemy_name"]) != "":
@@ -400,6 +402,14 @@ func _has_bulwark_tree() -> bool:
 	return bool(FlagManager.get_flag("skilltree_bulwark", false))
 
 
+func _has_bond_timing_boost() -> bool:
+	return BondManager.has_perk("perk_bond_timing_boost")
+
+
+func _has_bond_watch_out() -> bool:
+	return BondManager.has_perk("perk_bond_watch_out")
+
+
 func _get_effective_max_chain_hits(attack: AttackData) -> int:
 	if attack == null:
 		return 1
@@ -479,10 +489,13 @@ func _enter_state(new_state: BattleState) -> void:
 			_menu_panel.visible = false
 			_banner_label.text = "BATTLE START! — %s appears!" % _enemy_name
 			var active_trees: Array[String] = GameState.get_active_skill_trees()
-			var tree_note: String = ""
+			var bonus_notes: PackedStringArray = PackedStringArray()
 			if not active_trees.is_empty():
-				tree_note = "\nActive Skill Trees: %s" % ", ".join(PackedStringArray(active_trees))
-			_info_label.text = "[Z/Space] Confirm / Dodge / Guard   [X/Shift] Hammer / Parry   [Esc/C] Back%s" % tree_note
+				bonus_notes.append("Skill Trees: %s" % ", ".join(PackedStringArray(active_trees)))
+			if not BondManager.unlocked_perks.is_empty():
+				bonus_notes.append("Bond Perks: %s" % ", ".join(PackedStringArray(BondManager.unlocked_perks)))
+			var suffix_note: String = "" if bonus_notes.is_empty() else ("\n" + " | ".join(bonus_notes))
+			_info_label.text = "[Z/Space] Confirm / Dodge / Guard   [X/Shift] Hammer / Parry   [Esc/C] Back%s" % suffix_note
 		BattleState.TURN_QUEUE_NEXT:
 			_telegraph_panel.visible = false
 			_hide_all_unit_overlays()
@@ -991,14 +1004,15 @@ func _get_offense_excellent_window() -> float:
 		return 0.0
 	var timing_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
 	var empower_bonus: float = combat_config.empower_next_window_bonus if (_active_unit != null and _active_unit.empower_next_active) else 0.0
-	return _active_attack.excellent_window * timing_scale + empower_bonus
+	var bond_bonus: float = combat_config.bond_timing_boost_bonus if _has_bond_timing_boost() else 0.0
+	return _active_attack.excellent_window * timing_scale + empower_bonus + bond_bonus
 
 
 func _get_offense_good_window() -> float:
 	if _active_attack == null:
 		return 0.0
 	var timing_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
-	return _active_attack.good_window * timing_scale
+	return maxf(_active_attack.good_window * timing_scale, _get_offense_excellent_window())
 
 
 func _start_player_attack() -> void:
@@ -1208,7 +1222,8 @@ func _get_effective_charge_peak_duration() -> float:
 		return 0.0
 	var timing_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
 	var empower_bonus: float = combat_config.empower_next_window_bonus if (_active_unit != null and _active_unit.empower_next_active) else 0.0
-	return _active_attack.charge_peak_duration * timing_scale + empower_bonus
+	var bond_bonus: float = combat_config.bond_timing_boost_bonus if _has_bond_timing_boost() else 0.0
+	return _active_attack.charge_peak_duration * timing_scale + empower_bonus + bond_bonus
 
 
 func _process_charge_release(delta: float) -> void:
@@ -1419,20 +1434,19 @@ func _get_defense_windows(is_parry: bool, defender: PartyUnit = null) -> Vector2
 	var stance_bonus: float = 0.0
 	if unit != null and unit.stance_active and unit.active_stance_type == CharacterData.DefendStanceType.REFLEX_BOOST:
 		stance_bonus = combat_config.reflex_boost_window_bonus
+	var bond_perfect_bonus: float = combat_config.bond_timing_boost_bonus if _has_bond_timing_boost() else 0.0
 	var tree_bonus: float = 0.0
 	if is_parry:
 		if _has_bulwark_tree():
 			tree_bonus = combat_config.bulwark_parry_window_bonus
-		return Vector2(
-			combat_config.parry_perfect_window * diff_scale + stance_bonus + tree_bonus,
-			combat_config.parry_good_window * diff_scale + stance_bonus + tree_bonus
-		)
+		var parry_perfect: float = combat_config.parry_perfect_window * diff_scale + stance_bonus + tree_bonus + bond_perfect_bonus
+		var parry_good: float = maxf(parry_perfect, combat_config.parry_good_window * diff_scale + stance_bonus + tree_bonus)
+		return Vector2(parry_perfect, parry_good)
 	if _has_agile_tree():
 		tree_bonus = combat_config.agile_dodge_window_bonus
-	return Vector2(
-		combat_config.dodge_perfect_window * diff_scale + stance_bonus + tree_bonus,
-		combat_config.dodge_good_window * diff_scale + stance_bonus + tree_bonus
-	)
+	var dodge_perfect: float = combat_config.dodge_perfect_window * diff_scale + stance_bonus + tree_bonus + bond_perfect_bonus
+	var dodge_good: float = maxf(dodge_perfect, combat_config.dodge_good_window * diff_scale + stance_bonus + tree_bonus)
+	return Vector2(dodge_perfect, dodge_good)
 
 
 func _pick_enemy_target_and_defender() -> void:
@@ -1839,16 +1853,39 @@ func _resolve_enemy_impact() -> void:
 		final_player_dmg = maxi(1, roundi(raw_dmg * remaining_ratio))
 
 	var def_pos: Vector2 = _defender_unit.actor_root.position
+	var watch_out_triggered: bool = false
 	if final_player_dmg > 0:
-		_defender_unit.hp = maxi(0, _defender_unit.hp - final_player_dmg)
-		_defender_unit.flash_timer = 0.16
-		_spawn_floating_text(def_pos + Vector2(-18, -32), "-%d" % final_player_dmg, Color(1.0, 0.38, 0.38, 1.0), 10)
-		if not _defender_unit.is_alive():
-			_spawn_floating_text(def_pos + Vector2(0, -40), "KO!", Color(1.0, 0.32, 0.36, 1.0), 11)
+		var would_ko: bool = _defender_unit.hp - final_player_dmg <= 0
+		if would_ko and _has_bond_watch_out() and _bond_watch_out_uses_left > 0:
+			watch_out_triggered = true
+			_bond_watch_out_uses_left -= 1
+			var survive_hp: int = mini(_defender_unit.max_hp, maxi(1, combat_config.bond_watch_out_survive_hp))
+			_defender_unit.hp = survive_hp
+			_defender_unit.flash_timer = 0.16
+			_spawn_floating_text(def_pos + Vector2(-18, -32), "-%d" % final_player_dmg, Color(1.0, 0.38, 0.38, 1.0), 10)
+			_spawn_floating_text(def_pos + Vector2(0, -72), "WATCH OUT!", Color(1.0, 0.92, 0.32, 1.0), 12)
+			_spawn_floating_text(def_pos + Vector2(0, -40), "SURVIVED (%d HP)!" % survive_hp, Color(0.45, 1.0, 0.80, 1.0), 9)
+			_banner_label.text = "WATCH OUT! Bond saves %s at %d HP and fires a counterattack!" % [_defender_unit.data.display_name, survive_hp]
+			var watch_out_dmg: int = maxi(1, roundi(float(_active_enemy_move.base_power) * combat_config.bond_watch_out_counter_mult))
+			_enemy_hp = maxi(0, _enemy_hp - watch_out_dmg)
+			_enemy_flash_timer = 0.18
+			_counter_count += 1
+			_spawn_floating_text(_enemy_actor.position + Vector2(0, -56), "BOND COUNTER -%d" % watch_out_dmg, Color(1.0, 0.88, 0.30, 1.0), 10)
+			hitstop = maxf(hitstop, combat_config.hitstop_excellent)
+			shake_strength = maxf(shake_strength, combat_config.camera_shake_strength * 1.25)
+			zoom_amount = maxf(zoom_amount, combat_config.camera_zoom_punch * 1.15)
+			_enemy_hits_remaining = 1
+		else:
+			_defender_unit.hp = maxi(0, _defender_unit.hp - final_player_dmg)
+			_defender_unit.flash_timer = 0.16
+			_spawn_floating_text(def_pos + Vector2(-18, -32), "-%d" % final_player_dmg, Color(1.0, 0.38, 0.38, 1.0), 10)
+			if not _defender_unit.is_alive():
+				_spawn_floating_text(def_pos + Vector2(0, -40), "KO!", Color(1.0, 0.32, 0.36, 1.0), 11)
 	else:
 		_spawn_floating_text(def_pos + Vector2(-16, -32), "0", Color(0.55, 1.0, 0.78, 1.0), 9)
 
-	_spawn_floating_text(def_pos + Vector2(0, -56), label_text, label_color, 11)
+	if not watch_out_triggered or _defense_grade != DefenseGrade.MISS:
+		_spawn_floating_text(def_pos + Vector2(0, -56), label_text, label_color, 11)
 
 	# Execute Parry Counter damage back to enemy (scaled by Bulwark Skill Tree if unlocked)
 	if counter_mult > 0.0:
