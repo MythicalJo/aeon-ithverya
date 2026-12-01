@@ -5,9 +5,9 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 10.0
-content_margin_top = 8.0
+content_margin_top = 6.0
 content_margin_right = 10.0
-content_margin_bottom = 8.0
+content_margin_bottom = 6.0
 bg_color = Color(0.07, 0.08, 0.13, 0.96)
 border_width_left = 2
 border_width_top = 2
@@ -17,9 +17,9 @@ border_color = Color(0.98, 0.84, 0.38, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inner"]
 content_margin_left = 6.0
-content_margin_top = 4.0
+content_margin_top = 3.0
 content_margin_right = 6.0
-content_margin_bottom = 4.0
+content_margin_bottom = 3.0
 bg_color = Color(0.1, 0.12, 0.19, 0.92)
 border_width_left = 1
 border_width_top = 1
@@ -89,17 +89,17 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -138.0
-offset_top = -108.0
-offset_right = 138.0
-offset_bottom = 108.0
+offset_left = -152.0
+offset_top = -112.0
+offset_right = 152.0
+offset_bottom = 112.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="VBox" type="VBoxContainer" parent="Root/MainPanel"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
 [node name="TitleLabel" type="Label" parent="Root/MainPanel/VBox"]
 layout_mode = 2
@@ -136,6 +136,64 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 8
 text = "  CRT Filter: Subtle"
 alignment = 0
+
+[node name="CurvatureRow" type="HBoxContainer" parent="Root/MainPanel/VBox/MenuList"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="NameLabel" type="Label" parent="Root/MainPanel/VBox/MenuList/CurvatureRow"]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 7
+text = "    Curvature"
+vertical_alignment = 1
+
+[node name="Slider" type="HSlider" parent="Root/MainPanel/VBox/MenuList/CurvatureRow"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+value = 20.0
+
+[node name="ValueLabel" type="Label" parent="Root/MainPanel/VBox/MenuList/CurvatureRow"]
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 7
+text = "20%"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="AberrationRow" type="HBoxContainer" parent="Root/MainPanel/VBox/MenuList"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="NameLabel" type="Label" parent="Root/MainPanel/VBox/MenuList/AberrationRow"]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 7
+text = "    Color Bleed"
+vertical_alignment = 1
+
+[node name="Slider" type="HSlider" parent="Root/MainPanel/VBox/MenuList/AberrationRow"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+value = 31.0
+
+[node name="ValueLabel" type="Label" parent="Root/MainPanel/VBox/MenuList/AberrationRow"]
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 7
+text = "31%"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="ControlsButton" type="Button" parent="Root/MainPanel/VBox/MenuList"]
 layout_mode = 2

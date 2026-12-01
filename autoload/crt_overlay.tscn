@@ -6,13 +6,13 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("3_crt_shader")
-shader_parameter/curvature = 0.035
-shader_parameter/corner_radius = 0.045
+shader_parameter/curvature = 0.012
+shader_parameter/corner_radius = 0.025
 shader_parameter/corner_softness = 0.012
-shader_parameter/scanline_opacity = 0.14
+shader_parameter/scanline_opacity = 0.12
 shader_parameter/scanline_count = 270.0
 shader_parameter/vignette_strength = 0.2
-shader_parameter/aberration_amount = 0.0008
+shader_parameter/aberration_amount = 0.0022
 shader_parameter/brightness_boost = 1.08
 
 [node name="CrtOverlay" type="CanvasLayer"]

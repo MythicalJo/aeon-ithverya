@@ -1,22 +1,22 @@
-[gd_resource type="Resource" script_class="CrtConfig" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CrtConfig" load_steps=2 format=3 uid="uid://mfu602mnr7ww"]
 
 [ext_resource type="Script" path="res://scripts/resources/CrtConfig.gd" id="1_crt_config"]
 
 [resource]
 script = ExtResource("1_crt_config")
-subtle_curvature = 0.035
-subtle_corner_radius = 0.045
+subtle_curvature = 0.012
+subtle_corner_radius = 0.025
 subtle_corner_softness = 0.012
-subtle_scanline_opacity = 0.14
+subtle_scanline_opacity = 0.12
 subtle_scanline_count = 270.0
 subtle_vignette_strength = 0.2
-subtle_aberration_amount = 0.0008
+subtle_aberration_amount = 0.0022
 subtle_brightness_boost = 1.08
-classic_curvature = 0.075
-classic_corner_radius = 0.07
+classic_curvature = 0.03
+classic_corner_radius = 0.045
 classic_corner_softness = 0.012
-classic_scanline_opacity = 0.28
+classic_scanline_opacity = 0.24
 classic_scanline_count = 270.0
 classic_vignette_strength = 0.35
-classic_aberration_amount = 0.0018
+classic_aberration_amount = 0.0038
 classic_brightness_boost = 1.14

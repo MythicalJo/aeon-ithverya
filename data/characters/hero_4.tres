@@ -6,7 +6,7 @@
 
 [resource]
 script = ExtResource("1_character_data")
-character_id = "hero_4"
+character_id = "hero_Ignis"
 display_name = "Lucy"
 power_tags = Array[String](["gale_pulse"])
 personal_skills = Array[ExtResource("2_attack_data")]([ExtResource("3_personal_skill")])

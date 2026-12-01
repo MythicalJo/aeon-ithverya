@@ -1,8 +1,9 @@
 extends CanvasLayer
 
-## Exploration Pause / Save-Load / Controls Menu toggled on [Esc].
+## Exploration Pause / Save-Load / Display / Controls Menu toggled on [Esc].
 ## Supports Save Game (Slot 1), Load Game (Slot 1), Inspector-editable Difficulty presets
-## (Easy / Normal / Hard), Controls Remapping, Resume, and [F6] Quick Save / [F7] Quick Load.
+## (Easy / Normal / Hard), CRT Filter preset & live Curvature / Color Bleed sliders,
+## Controls Remapping, Resume, and [F6] Quick Save / [F7] Quick Load.
 ## Mounted persistently on GameState so toasts survive scene reloads on Load Game.
 
 enum MenuOption {
@@ -10,6 +11,8 @@ enum MenuOption {
 	LOAD_GAME,
 	DIFFICULTY,
 	CRT_FILTER,
+	CRT_CURVATURE,
+	CRT_ABERRATION,
 	CONTROLS,
 	RESUME,
 }
@@ -38,6 +41,14 @@ enum MenuOption {
 @onready var _load_button: Button = $Root/MainPanel/VBox/MenuList/LoadButton
 @onready var _difficulty_button: Button = $Root/MainPanel/VBox/MenuList/DifficultyButton
 @onready var _crt_button: Button = $Root/MainPanel/VBox/MenuList/CrtButton
+@onready var _curvature_row: HBoxContainer = $Root/MainPanel/VBox/MenuList/CurvatureRow
+@onready var _curvature_name_label: Label = $Root/MainPanel/VBox/MenuList/CurvatureRow/NameLabel
+@onready var _curvature_slider: HSlider = $Root/MainPanel/VBox/MenuList/CurvatureRow/Slider
+@onready var _curvature_value_label: Label = $Root/MainPanel/VBox/MenuList/CurvatureRow/ValueLabel
+@onready var _aberration_row: HBoxContainer = $Root/MainPanel/VBox/MenuList/AberrationRow
+@onready var _aberration_name_label: Label = $Root/MainPanel/VBox/MenuList/AberrationRow/NameLabel
+@onready var _aberration_slider: HSlider = $Root/MainPanel/VBox/MenuList/AberrationRow/Slider
+@onready var _aberration_value_label: Label = $Root/MainPanel/VBox/MenuList/AberrationRow/ValueLabel
 @onready var _controls_button: Button = $Root/MainPanel/VBox/MenuList/ControlsButton
 @onready var _resume_button: Button = $Root/MainPanel/VBox/MenuList/ResumeButton
 @onready var _scale_info_label: Label = $Root/MainPanel/VBox/ScaleInfoLabel
@@ -49,7 +60,8 @@ var _cursor: int = 0
 var _toast_timer: float = 0.0
 var _toast_style: StyleBoxFlat = null
 var _empty_style: StyleBoxEmpty = StyleBoxEmpty.new()
-var _menu_buttons: Array[Button] = []
+var _option_buttons: Dictionary = {}
+var _syncing_sliders: bool = false
 
 
 func _ready() -> void:
@@ -61,31 +73,94 @@ func _ready() -> void:
 			_controls_menu.connect("back_requested", _on_controls_back)
 
 	_empty_style.content_margin_left = 4.0
-	_empty_style.content_margin_top = 2.0
+	_empty_style.content_margin_top = 1.5
 	_empty_style.content_margin_right = 4.0
-	_empty_style.content_margin_bottom = 2.0
+	_empty_style.content_margin_bottom = 1.5
 
 	var base_toast_style := _toast_panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if base_toast_style != null:
 		_toast_style = base_toast_style.duplicate() as StyleBoxFlat
 		_toast_panel.add_theme_stylebox_override("panel", _toast_style)
 
-	_menu_buttons = [_save_button, _load_button, _difficulty_button, _crt_button, _controls_button, _resume_button]
-	for i: int in range(_menu_buttons.size()):
-		var btn: Button = _menu_buttons[i]
+	_option_buttons = {
+		MenuOption.SAVE_GAME: _save_button,
+		MenuOption.LOAD_GAME: _load_button,
+		MenuOption.DIFFICULTY: _difficulty_button,
+		MenuOption.CRT_FILTER: _crt_button,
+		MenuOption.CONTROLS: _controls_button,
+		MenuOption.RESUME: _resume_button,
+	}
+	for opt_var: Variant in _option_buttons.keys():
+		var opt: int = int(opt_var)
+		var btn: Button = _option_buttons[opt] as Button
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.add_theme_stylebox_override("normal", _empty_style)
 		btn.add_theme_stylebox_override("hover", _empty_style)
 		btn.add_theme_stylebox_override("pressed", _empty_style)
 		btn.add_theme_stylebox_override("focus", _empty_style)
-		btn.mouse_entered.connect(_set_cursor.bind(i))
-		btn.pressed.connect(_activate_option.bind(i))
+		btn.mouse_entered.connect(_set_cursor.bind(opt))
+		btn.pressed.connect(_activate_option.bind(opt))
+
+	_setup_crt_sliders()
 
 	GameState.pause_state_changed.connect(_on_pause_state_changed)
 	GameState.difficulty_changed.connect(_on_difficulty_changed)
 	GameState.toast_requested.connect(_show_toast)
 	CrtOverlay.mode_changed.connect(_on_crt_mode_changed)
+	CrtOverlay.tuning_changed.connect(_on_crt_tuning_changed)
 	_refresh()
+
+
+func _setup_crt_sliders() -> void:
+	var track_style := StyleBoxFlat.new()
+	track_style.bg_color = Color(0.14, 0.17, 0.26, 0.95)
+	track_style.border_color = Color(0.36, 0.44, 0.62, 0.9)
+	track_style.set_border_width_all(1)
+	track_style.content_margin_top = 2.0
+	track_style.content_margin_bottom = 2.0
+
+	var fill_style := StyleBoxFlat.new()
+	fill_style.bg_color = Color(0.38, 0.78, 0.96, 1.0)
+	fill_style.content_margin_top = 2.0
+	fill_style.content_margin_bottom = 2.0
+
+	var fill_highlight_style := fill_style.duplicate() as StyleBoxFlat
+	fill_highlight_style.bg_color = Color(1.0, 0.88, 0.38, 1.0)
+
+	var grabber_tex := _make_slider_grabber_texture(Color(0.92, 0.96, 1.0, 1.0))
+	var grabber_hi_tex := _make_slider_grabber_texture(Color(1.0, 0.92, 0.45, 1.0))
+
+	var slider_pairs: Array[Array] = [
+		[_curvature_row, _curvature_slider, MenuOption.CRT_CURVATURE, _on_curvature_slider_changed],
+		[_aberration_row, _aberration_slider, MenuOption.CRT_ABERRATION, _on_aberration_slider_changed],
+	]
+	for pair: Array in slider_pairs:
+		var row: HBoxContainer = pair[0] as HBoxContainer
+		var slider: HSlider = pair[1] as HSlider
+		var opt: int = int(pair[2])
+		var handler: Callable = pair[3] as Callable
+
+		row.mouse_entered.connect(_set_cursor.bind(opt))
+		slider.focus_mode = Control.FOCUS_NONE
+		slider.min_value = 0.0
+		slider.max_value = 100.0
+		slider.step = 1.0
+		slider.add_theme_stylebox_override("slider", track_style)
+		slider.add_theme_stylebox_override("grabber_area", fill_style)
+		slider.add_theme_stylebox_override("grabber_area_highlight", fill_highlight_style)
+		slider.add_theme_icon_override("grabber", grabber_tex)
+		slider.add_theme_icon_override("grabber_highlight", grabber_hi_tex)
+		slider.mouse_entered.connect(_set_cursor.bind(opt))
+		slider.value_changed.connect(handler)
+
+
+func _make_slider_grabber_texture(fill_color: Color) -> ImageTexture:
+	var img := Image.create(5, 9, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.08, 0.1, 0.16, 1.0))
+	for y: int in range(1, 8):
+		for x: int in range(1, 4):
+			img.set_pixel(x, y, fill_color)
+	return ImageTexture.create_from_image(img)
 
 
 func _process(delta: float) -> void:
@@ -136,24 +211,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_move_cursor(1)
 		return
 
-	if _cursor == MenuOption.DIFFICULTY:
-		if event.is_action_pressed("combat_left"):
+	if event.is_action_pressed("combat_left") or event.is_action_pressed("combat_right"):
+		var step_dir: int = -1 if event.is_action_pressed("combat_left") else 1
+		if _handle_horizontal_adjustment(step_dir):
 			get_viewport().set_input_as_handled()
-			_cycle_difficulty(-1)
-			return
-		if event.is_action_pressed("combat_right"):
-			get_viewport().set_input_as_handled()
-			_cycle_difficulty(1)
-			return
-
-	if _cursor == MenuOption.CRT_FILTER:
-		if event.is_action_pressed("combat_left"):
-			get_viewport().set_input_as_handled()
-			_cycle_crt_mode(-1)
-			return
-		if event.is_action_pressed("combat_right"):
-			get_viewport().set_input_as_handled()
-			_cycle_crt_mode(1)
 			return
 
 	if event.is_action_pressed("interact") or event.is_action_pressed("combat_confirm"):
@@ -166,10 +227,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close()
 
 
+func _handle_horizontal_adjustment(step_dir: int) -> bool:
+	match _cursor:
+		MenuOption.DIFFICULTY:
+			_cycle_difficulty(step_dir)
+			return true
+		MenuOption.CRT_FILTER:
+			_cycle_crt_mode(step_dir)
+			return true
+		MenuOption.CRT_CURVATURE:
+			CrtOverlay.step_curvature(step_dir)
+			return true
+		MenuOption.CRT_ABERRATION:
+			CrtOverlay.step_aberration(step_dir)
+			return true
+	return false
+
+
 func _open() -> void:
 	_is_open = true
 	_in_controls = false
-	_cursor = 0
+	_cursor = MenuOption.SAVE_GAME
 	GameState.is_paused = true
 	_root.visible = true
 	_main_panel.visible = true
@@ -221,24 +299,55 @@ func _on_difficulty_changed(_timing_scale: float, _damage_scale: float) -> void:
 
 
 func _on_crt_mode_changed(_new_mode: CrtOverlay.Mode) -> void:
+	if not _is_option_navigable(_cursor):
+		_cursor = MenuOption.CRT_FILTER
 	if _is_open:
 		_refresh()
 
 
+func _on_crt_tuning_changed(_curvature: float, _aberration: float) -> void:
+	if _is_open:
+		_refresh()
+
+
+func _on_curvature_slider_changed(value: float) -> void:
+	if _syncing_sliders:
+		return
+	CrtOverlay.set_curvature_percent(value, true)
+
+
+func _on_aberration_slider_changed(value: float) -> void:
+	if _syncing_sliders:
+		return
+	CrtOverlay.set_aberration_percent(value, true)
+
+
+func _is_option_navigable(option: int) -> bool:
+	if option == MenuOption.CRT_CURVATURE or option == MenuOption.CRT_ABERRATION:
+		return CrtOverlay.current_mode != CrtOverlay.Mode.OFF
+	return true
+
+
 func _move_cursor(delta: int) -> void:
-	_cursor = (_cursor + delta + _menu_buttons.size()) % _menu_buttons.size()
-	_refresh()
+	var total: int = MenuOption.size()
+	var candidate: int = _cursor
+	for _attempt: int in range(total):
+		candidate = posmod(candidate + delta, total)
+		if _is_option_navigable(candidate):
+			_cursor = candidate
+			_refresh()
+			return
 
 
 func _set_cursor(index: int) -> void:
-	if index < 0 or index >= _menu_buttons.size() or index == _cursor:
+	if index < 0 or index >= MenuOption.size() or index == _cursor or not _is_option_navigable(index):
 		return
 	_cursor = index
 	_refresh()
 
 
 func _activate_option(index: int) -> void:
-	_cursor = clampi(index, 0, _menu_buttons.size() - 1)
+	_cursor = clampi(index, 0, MenuOption.size() - 1)
 	match _cursor:
 		MenuOption.SAVE_GAME:
 			_trigger_save()
@@ -248,6 +357,10 @@ func _activate_option(index: int) -> void:
 			_cycle_difficulty(1)
 		MenuOption.CRT_FILTER:
 			_cycle_crt_mode(1)
+		MenuOption.CRT_CURVATURE:
+			CrtOverlay.step_curvature(1)
+		MenuOption.CRT_ABERRATION:
+			CrtOverlay.step_aberration(1)
 		MenuOption.CONTROLS:
 			_open_controls()
 		MenuOption.RESUME:
@@ -320,24 +433,51 @@ func _show_toast(message: String, accent_color: Color = Color(1.0, 0.90, 0.45, 1
 
 
 func _refresh() -> void:
-	var labels: Array[String] = [
-		"Save Game (Slot %d)" % default_save_slot,
-		"Load Game (Slot %d)" % default_save_slot,
-		"Difficulty: < %s >" % GameState.get_difficulty_name(),
-		"CRT Filter: %s" % CrtOverlay.get_mode_name(),
-		"Controls",
-		"Resume",
-	]
+	var button_labels := {
+		MenuOption.SAVE_GAME: "Save Game (Slot %d)" % default_save_slot,
+		MenuOption.LOAD_GAME: "Load Game (Slot %d)" % default_save_slot,
+		MenuOption.DIFFICULTY: "Difficulty: < %s >" % GameState.get_difficulty_name(),
+		MenuOption.CRT_FILTER: "CRT Filter: %s" % CrtOverlay.get_mode_name(),
+		MenuOption.CONTROLS: "Controls",
+		MenuOption.RESUME: "Resume",
+	}
 
-	for i: int in range(_menu_buttons.size()):
-		var btn: Button = _menu_buttons[i]
-		var selected: bool = i == _cursor
+	for opt_var: Variant in _option_buttons.keys():
+		var opt: int = int(opt_var)
+		var btn: Button = _option_buttons[opt] as Button
+		var selected: bool = opt == _cursor
 		var prefix: String = "> " if selected else "  "
-		btn.text = prefix + labels[i]
+		btn.text = prefix + str(button_labels.get(opt, ""))
 		var color: Color = Color(1.0, 0.90, 0.35, 1.0) if selected else Color(0.90, 0.94, 1.0, 1.0)
 		btn.add_theme_color_override("font_color", color)
 		btn.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.55, 1.0))
 		btn.add_theme_color_override("font_pressed_color", Color(0.55, 1.0, 0.72, 1.0))
+
+	var crt_enabled: bool = CrtOverlay.current_mode != CrtOverlay.Mode.OFF
+	_curvature_row.visible = crt_enabled
+	_aberration_row.visible = crt_enabled
+
+	_syncing_sliders = true
+	var curv_pct: float = CrtOverlay.get_curvature_percent()
+	var curv_selected: bool = _cursor == MenuOption.CRT_CURVATURE
+	_curvature_name_label.text = (">   " if curv_selected else "    ") + "Curvature"
+	_curvature_name_label.add_theme_color_override(
+		"font_color",
+		Color(1.0, 0.90, 0.35, 1.0) if curv_selected else Color(0.84, 0.90, 1.0, 1.0)
+	)
+	_curvature_slider.value = curv_pct
+	_curvature_value_label.text = "%d%%" % roundi(curv_pct)
+
+	var ab_pct: float = CrtOverlay.get_aberration_percent()
+	var ab_selected: bool = _cursor == MenuOption.CRT_ABERRATION
+	_aberration_name_label.text = (">   " if ab_selected else "    ") + "Color Bleed"
+	_aberration_name_label.add_theme_color_override(
+		"font_color",
+		Color(1.0, 0.90, 0.35, 1.0) if ab_selected else Color(0.84, 0.90, 1.0, 1.0)
+	)
+	_aberration_slider.value = ab_pct
+	_aberration_value_label.text = "%d%%" % roundi(ab_pct)
+	_syncing_sliders = false
 
 	if _scale_info_label != null:
 		_scale_info_label.text = "Timing Window: %.2fx  |  Enemy Damage: %.2fx" % [
