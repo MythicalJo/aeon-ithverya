@@ -9,6 +9,7 @@ enum MenuOption {
 	SAVE_GAME,
 	LOAD_GAME,
 	DIFFICULTY,
+	CRT_FILTER,
 	CONTROLS,
 	RESUME,
 }
@@ -36,6 +37,7 @@ enum MenuOption {
 @onready var _save_button: Button = $Root/MainPanel/VBox/MenuList/SaveButton
 @onready var _load_button: Button = $Root/MainPanel/VBox/MenuList/LoadButton
 @onready var _difficulty_button: Button = $Root/MainPanel/VBox/MenuList/DifficultyButton
+@onready var _crt_button: Button = $Root/MainPanel/VBox/MenuList/CrtButton
 @onready var _controls_button: Button = $Root/MainPanel/VBox/MenuList/ControlsButton
 @onready var _resume_button: Button = $Root/MainPanel/VBox/MenuList/ResumeButton
 @onready var _scale_info_label: Label = $Root/MainPanel/VBox/ScaleInfoLabel
@@ -68,7 +70,7 @@ func _ready() -> void:
 		_toast_style = base_toast_style.duplicate() as StyleBoxFlat
 		_toast_panel.add_theme_stylebox_override("panel", _toast_style)
 
-	_menu_buttons = [_save_button, _load_button, _difficulty_button, _controls_button, _resume_button]
+	_menu_buttons = [_save_button, _load_button, _difficulty_button, _crt_button, _controls_button, _resume_button]
 	for i: int in range(_menu_buttons.size()):
 		var btn: Button = _menu_buttons[i]
 		btn.focus_mode = Control.FOCUS_NONE
@@ -82,6 +84,7 @@ func _ready() -> void:
 	GameState.pause_state_changed.connect(_on_pause_state_changed)
 	GameState.difficulty_changed.connect(_on_difficulty_changed)
 	GameState.toast_requested.connect(_show_toast)
+	CrtOverlay.mode_changed.connect(_on_crt_mode_changed)
 	_refresh()
 
 
@@ -141,6 +144,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("combat_right"):
 			get_viewport().set_input_as_handled()
 			_cycle_difficulty(1)
+			return
+
+	if _cursor == MenuOption.CRT_FILTER:
+		if event.is_action_pressed("combat_left"):
+			get_viewport().set_input_as_handled()
+			_cycle_crt_mode(-1)
+			return
+		if event.is_action_pressed("combat_right"):
+			get_viewport().set_input_as_handled()
+			_cycle_crt_mode(1)
 			return
 
 	if event.is_action_pressed("interact") or event.is_action_pressed("combat_confirm"):
@@ -207,6 +220,11 @@ func _on_difficulty_changed(_timing_scale: float, _damage_scale: float) -> void:
 		_refresh()
 
 
+func _on_crt_mode_changed(_new_mode: CrtOverlay.Mode) -> void:
+	if _is_open:
+		_refresh()
+
+
 func _move_cursor(delta: int) -> void:
 	_cursor = (_cursor + delta + _menu_buttons.size()) % _menu_buttons.size()
 	_refresh()
@@ -228,6 +246,8 @@ func _activate_option(index: int) -> void:
 			_trigger_load()
 		MenuOption.DIFFICULTY:
 			_cycle_difficulty(1)
+		MenuOption.CRT_FILTER:
+			_cycle_crt_mode(1)
 		MenuOption.CONTROLS:
 			_open_controls()
 		MenuOption.RESUME:
@@ -282,6 +302,12 @@ func _cycle_difficulty(step: int) -> void:
 	_refresh()
 
 
+func _cycle_crt_mode(step: int) -> void:
+	CrtOverlay.cycle_mode(step)
+	_show_toast("CRT FILTER: %s" % CrtOverlay.get_mode_name().to_upper(), toast_info_color)
+	_refresh()
+
+
 func _show_toast(message: String, accent_color: Color = Color(1.0, 0.90, 0.45, 1.0)) -> void:
 	if _toast_label == null or _toast_panel == null:
 		return
@@ -298,6 +324,7 @@ func _refresh() -> void:
 		"Save Game (Slot %d)" % default_save_slot,
 		"Load Game (Slot %d)" % default_save_slot,
 		"Difficulty: < %s >" % GameState.get_difficulty_name(),
+		"CRT Filter: %s" % CrtOverlay.get_mode_name(),
 		"Controls",
 		"Resume",
 	]

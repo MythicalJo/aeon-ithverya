@@ -90,9 +90,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -138.0
-offset_top = -100.0
+offset_top = -108.0
 offset_right = 138.0
-offset_bottom = 100.0
+offset_bottom = 108.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -129,6 +129,12 @@ alignment = 0
 layout_mode = 2
 theme_override_font_sizes/font_size = 8
 text = "  Difficulty: < Normal >"
+alignment = 0
+
+[node name="CrtButton" type="Button" parent="Root/MainPanel/VBox/MenuList"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "  CRT Filter: Subtle"
 alignment = 0
 
 [node name="ControlsButton" type="Button" parent="Root/MainPanel/VBox/MenuList"]
@@ -172,7 +178,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.78, 0.96, 1)
 theme_override_font_sizes/font_size = 6
-text = "[W/S] Move  [A/D] Difficulty  [E/Space] Select  [Esc] Resume"
+text = "[W/S] Move  [A/D] Adjust  [E/Space] Select  [Esc] Resume"
 horizontal_alignment = 1
 
 [node name="ControlsMenu" parent="Root" instance=ExtResource("2_controls_menu_scene")]

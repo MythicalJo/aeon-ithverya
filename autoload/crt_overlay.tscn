@@ -1,0 +1,31 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://autoload/CrtOverlay.gd" id="1_crt_overlay_script"]
+[ext_resource type="Resource" path="res://data/crt_config.tres" id="2_crt_config"]
+[ext_resource type="Shader" path="res://shaders/crt_overlay.gdshader" id="3_crt_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("3_crt_shader")
+shader_parameter/curvature = 0.035
+shader_parameter/corner_radius = 0.045
+shader_parameter/corner_softness = 0.012
+shader_parameter/scanline_opacity = 0.14
+shader_parameter/scanline_count = 270.0
+shader_parameter/vignette_strength = 0.2
+shader_parameter/aberration_amount = 0.0008
+shader_parameter/brightness_boost = 1.08
+
+[node name="CrtOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 100
+script = ExtResource("1_crt_overlay_script")
+config = ExtResource("2_crt_config")
+
+[node name="ScreenFilter" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_crt")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

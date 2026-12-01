@@ -22,6 +22,7 @@ CalendarManager="*res://autoload/CalendarManager.gd"
 BondManager="*res://autoload/BondManager.gd"
 InputManager="*res://autoload/InputManager.gd"
 GameState="*res://autoload/GameState.gd"
+CrtOverlay="*res://autoload/crt_overlay.tscn"
 
 [display]
 
