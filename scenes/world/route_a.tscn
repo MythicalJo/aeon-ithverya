@@ -16,7 +16,7 @@ size = Vector2(800, 32)
 size = Vector2(32, 480)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar"]
-size = Vector2(28, 14)
+size = Vector2(18, 8)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sign"]
 content_margin_left = 10.0
@@ -157,8 +157,8 @@ core_glow_color = Color(1, 0.88, 0.56, 1)
 [node name="BastionPillarLeft" type="StaticBody2D" parent="YSortRoot"]
 position = Vector2(240, 240)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(32, 64)
-top_face_height = 18
+prop_size = Vector2i(20, 44)
+top_face_height = 12
 fill_color = Color(0.52, 0.28, 0.26, 1)
 top_color = Color(0.76, 0.48, 0.38, 1)
 outline_color = Color(0.18, 0.08, 0.08, 1)
@@ -166,14 +166,14 @@ outline_color = Color(0.18, 0.08, 0.08, 1)
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/BastionPillarLeft"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/BastionPillarLeft"]
-position = Vector2(0, -7)
+position = Vector2(0, -4)
 shape = SubResource("RectangleShape2D_pillar")
 
 [node name="BastionPillarRight" type="StaticBody2D" parent="YSortRoot"]
 position = Vector2(560, 240)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(32, 64)
-top_face_height = 18
+prop_size = Vector2i(20, 44)
+top_face_height = 12
 fill_color = Color(0.52, 0.28, 0.26, 1)
 top_color = Color(0.76, 0.48, 0.38, 1)
 outline_color = Color(0.18, 0.08, 0.08, 1)
@@ -181,7 +181,7 @@ outline_color = Color(0.18, 0.08, 0.08, 1)
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/BastionPillarRight"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/BastionPillarRight"]
-position = Vector2(0, -7)
+position = Vector2(0, -4)
 shape = SubResource("RectangleShape2D_pillar")
 
 [node name="CalendarHUD" parent="." instance=ExtResource("6_calendar_hud_scene")]

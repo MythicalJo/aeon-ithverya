@@ -27,8 +27,7 @@ var _player_in_range: bool = false
 func _ready() -> void:
 	_sprite.texture = _create_portal_texture()
 	_prompt_panel.visible = false
-	if _prompt_label != null:
-		_prompt_label.text = prompt_text
+	_update_prompt_text()
 	if _name_label != null:
 		_name_label.text = portal_name
 		_name_label.add_theme_color_override("font_color", label_color)
@@ -37,6 +36,7 @@ func _ready() -> void:
 	GameState.dialogue_state_changed.connect(_on_modal_state_changed)
 	GameState.party_menu_state_changed.connect(_on_modal_state_changed)
 	GameState.pause_state_changed.connect(_on_modal_state_changed)
+	InputManager.bindings_changed.connect(_update_prompt_text)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -70,6 +70,16 @@ func _on_modal_state_changed(_active: bool) -> void:
 	_update_prompt_visibility()
 
 
+func _update_prompt_text() -> void:
+	if _prompt_label == null:
+		return
+	var verb: String = prompt_text
+	var close_bracket: int = prompt_text.find("]")
+	if close_bracket != -1:
+		verb = prompt_text.substr(close_bracket + 1).strip_edges()
+	_prompt_label.text = "%s %s" % [InputManager.get_action_badge_text("interact"), verb]
+
+
 func _update_prompt_visibility() -> void:
 	_prompt_panel.visible = (
 		_player_in_range
@@ -80,28 +90,23 @@ func _update_prompt_visibility() -> void:
 
 
 func _create_portal_texture() -> ImageTexture:
-	# 64x64 (2x2 macro-block) archway matching 32x64 Eastward character scale
-	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	# 40x44 archway matching 16x32 solo-dev character scale (Sprite.position.y = -22)
+	var img := Image.create(40, 44, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
-	# Ground shadow
-	img.fill_rect(Rect2i(6, 58, 52, 6), Color(0.0, 0.0, 0.0, 0.38))
-	# Outer stone/metal archway outline
-	img.fill_rect(Rect2i(6, 6, 52, 54), outline_color)
-	# Archway pillars and lintel
-	img.fill_rect(Rect2i(8, 8, 48, 50), frame_color)
-	img.fill_rect(Rect2i(10, 10, 44, 6), frame_highlight_color)
-	img.fill_rect(Rect2i(10, 16, 6, 40), frame_highlight_color)
-	img.fill_rect(Rect2i(48, 16, 6, 40), frame_highlight_color)
+	img.fill_rect(Rect2i(4, 40, 32, 4), Color(0.0, 0.0, 0.0, 0.38))
+	img.fill_rect(Rect2i(4, 4, 32, 37), outline_color)
+	img.fill_rect(Rect2i(5, 5, 30, 35), frame_color)
+	img.fill_rect(Rect2i(6, 6, 28, 4), frame_highlight_color)
+	img.fill_rect(Rect2i(6, 10, 4, 28), frame_highlight_color)
+	img.fill_rect(Rect2i(30, 10, 4, 28), frame_highlight_color)
 
-	# Glowing energy doorway interior
-	img.fill_rect(Rect2i(18, 18, 28, 40), outline_color)
-	img.fill_rect(Rect2i(20, 20, 24, 38), inner_glow_color)
-	img.fill_rect(Rect2i(24, 24, 16, 32), core_glow_color)
-	img.fill_rect(Rect2i(28, 28, 8, 26), Color(1.0, 1.0, 1.0, 0.92))
+	img.fill_rect(Rect2i(11, 12, 18, 28), outline_color)
+	img.fill_rect(Rect2i(12, 13, 16, 26), inner_glow_color)
+	img.fill_rect(Rect2i(15, 16, 10, 22), core_glow_color)
+	img.fill_rect(Rect2i(18, 19, 4, 18), Color(1.0, 1.0, 1.0, 0.92))
 
-	# Top keystone gem
-	img.fill_rect(Rect2i(28, 2, 8, 8), outline_color)
-	img.fill_rect(Rect2i(30, 4, 4, 4), core_glow_color)
+	img.fill_rect(Rect2i(17, 1, 6, 6), outline_color)
+	img.fill_rect(Rect2i(18, 2, 4, 4), core_glow_color)
 
 	return ImageTexture.create_from_image(img)

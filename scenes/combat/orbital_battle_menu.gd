@@ -1,10 +1,11 @@
 # res://scenes/combat/orbital_battle_menu.gd
 extends Node2D
 
-## Diegetic Orbital Battle Menu (Phase 2B).
+## Diegetic Orbital Battle Menu (480x270 solo-dev scale).
 ## Arranges primary battle actions along an invisible tilted 3D ellipse centered on
 ## the active hero's world position with continuous depth sorting, per-badge 2D blur
-## ShaderMaterials, compact hero-anchored sub-menus, and world-space target selection.
+## ShaderMaterials, compact hero-anchored sub-menus, world-space target selection,
+## and live InputManager-driven per-hero confirm/cancel badges.
 
 signal option_focused(option: Dictionary)
 signal option_confirmed(option: Dictionary)
@@ -66,6 +67,8 @@ var _submenu_camera_rect: Rect2 = Rect2()
 
 var _targets: Array[Dictionary] = []
 var _target_index: int = 0
+var _confirm_action: StringName = &"combat_hero_1"
+var _active_slot_index: int = 0
 
 var _icon_texture_cache: Dictionary = {}
 var _cursor_arrow_texture: ImageTexture = null
@@ -77,6 +80,8 @@ func _ready() -> void:
 	_cursor_arrow_texture = _create_target_cursor_arrow_texture()
 	_target_cursor_arrow.texture = _cursor_arrow_texture
 	_apply_config_typography()
+	InputManager.bindings_changed.connect(_refresh_dynamic_prompts)
+	_refresh_dynamic_prompts()
 	close_menu()
 
 
@@ -88,11 +93,42 @@ func get_selected_option_index() -> int:
 	return _selected_index
 
 
+func get_confirm_badge_text() -> String:
+	return InputManager.get_action_badge_text("combat_hero_%d" % (_active_slot_index + 1))
+
+
+func _resolve_slot_from_action(action_name: StringName) -> int:
+	match String(action_name):
+		"combat_hero_2":
+			return 1
+		"combat_hero_3":
+			return 2
+		_:
+			return 0
+
+
+func _refresh_dynamic_prompts() -> void:
+	if _submenu_footer_label == null:
+		return
+	var up_key: String = InputManager.get_key_label("move_up")
+	var down_key: String = InputManager.get_key_label("move_down")
+	var confirm_badge: String = get_confirm_badge_text()
+	var cancel_badge: String = InputManager.get_action_badge_text("combat_cancel")
+	_submenu_footer_label.text = "[%s/%s] Move  %s OK  %s Back" % [
+		up_key,
+		down_key,
+		confirm_badge,
+		cancel_badge,
+	]
+
+
 func open_orbital(
 	hero_world_pos: Vector2,
 	hero_sprite: CanvasItem,
 	options: Array[Dictionary],
-	initial_index: int = 0
+	initial_index: int = 0,
+	confirm_action: StringName = &"combat_hero_1",
+	active_slot: int = -1
 ) -> void:
 	if config == null:
 		config = OrbitalMenuConfig.new()
@@ -100,6 +136,8 @@ func open_orbital(
 	_hero_world_pos = hero_world_pos
 	_hero_sprite = hero_sprite
 	_hero_base_z = _get_effective_z_index(hero_sprite)
+	_confirm_action = confirm_action if not confirm_action.is_empty() else &"combat_hero_1"
+	_active_slot_index = active_slot if active_slot >= 0 else _resolve_slot_from_action(_confirm_action)
 	_options = options.duplicate(true)
 	_selected_index = clampi(initial_index, 0, maxi(0, _options.size() - 1))
 
@@ -110,6 +148,7 @@ func open_orbital(
 
 	_rebuild_badges()
 	_apply_config_typography()
+	_refresh_dynamic_prompts()
 
 	_submenu_root.visible = false
 	_target_cursor_root.visible = false
@@ -159,6 +198,7 @@ func open_submenu(
 	_submenu_panel.custom_minimum_size = Vector2(config.submenu_min_width, 0.0)
 	_submenu_root.z_as_relative = false
 	_submenu_root.z_index = _hero_base_z + config.front_z_offset + config.submenu_z_bonus
+	_refresh_dynamic_prompts()
 
 	_render_submenu_items()
 	_submenu_root.visible = true
@@ -176,6 +216,7 @@ func return_to_submenu() -> void:
 		return
 	_target_cursor_root.visible = false
 	_submenu_root.visible = true
+	_refresh_dynamic_prompts()
 	_position_submenu_clamped()
 	_mode = MenuMode.SUBMENU
 	if _submenu_index >= 0 and _submenu_index < _submenu_items.size():
@@ -243,6 +284,22 @@ func _process(delta: float) -> void:
 		_update_target_cursor_visuals()
 
 
+func _is_confirm_pressed(event: InputEvent) -> bool:
+	if _confirm_action.is_empty():
+		return false
+	return event.is_action_pressed(_confirm_action)
+
+
+func _consume_non_active_confirm_inputs(event: InputEvent) -> bool:
+	for action_name: String in ["combat_hero_1", "combat_hero_2", "combat_hero_3", "combat_confirm", "ui_accept"]:
+		if StringName(action_name) == _confirm_action:
+			continue
+		if event.is_action_pressed(action_name):
+			get_viewport().set_input_as_handled()
+			return true
+	return false
+
+
 func _handle_orbital_input(event: InputEvent) -> bool:
 	if _options.is_empty():
 		return false
@@ -254,10 +311,12 @@ func _handle_orbital_input(event: InputEvent) -> bool:
 		get_viewport().set_input_as_handled()
 		_rotate_selection(1)
 		return true
-	if event.is_action_pressed("combat_confirm"):
+	if _is_confirm_pressed(event):
 		get_viewport().set_input_as_handled()
 		if _selected_index >= 0 and _selected_index < _options.size():
 			option_confirmed.emit(_options[_selected_index])
+		return true
+	if _consume_non_active_confirm_inputs(event):
 		return true
 	return false
 
@@ -277,7 +336,7 @@ func _handle_submenu_input(event: InputEvent) -> bool:
 			_render_submenu_items()
 			submenu_item_focused.emit(_submenu_items[_submenu_index])
 		return true
-	if event.is_action_pressed("combat_confirm"):
+	if _is_confirm_pressed(event):
 		get_viewport().set_input_as_handled()
 		if _submenu_index >= 0 and _submenu_index < _submenu_items.size():
 			submenu_item_confirmed.emit(_submenu_items[_submenu_index])
@@ -285,6 +344,8 @@ func _handle_submenu_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("combat_cancel"):
 		get_viewport().set_input_as_handled()
 		submenu_cancelled.emit()
+		return true
+	if _consume_non_active_confirm_inputs(event):
 		return true
 	return false
 
@@ -306,13 +367,15 @@ func _handle_target_select_input(event: InputEvent) -> bool:
 			_update_target_cursor_visuals()
 			target_focused.emit(_targets[_target_index])
 		return true
-	if event.is_action_pressed("combat_confirm"):
+	if _is_confirm_pressed(event):
 		get_viewport().set_input_as_handled()
 		target_confirmed.emit(_targets[_target_index])
 		return true
 	if event.is_action_pressed("combat_cancel"):
 		get_viewport().set_input_as_handled()
 		target_cancelled.emit()
+		return true
+	if _consume_non_active_confirm_inputs(event):
 		return true
 	return false
 
@@ -399,7 +462,6 @@ func _rebuild_badges() -> void:
 		sprite.texture = _get_or_create_badge_texture(str(opt.get("icon_id", "default")))
 		sprite.centered = true
 
-		# Each orbital badge receives its own unique ShaderMaterial instance
 		var mat := ShaderMaterial.new()
 		mat.shader = ORBITAL_BLUR_SHADER
 		mat.set_shader_parameter("blur_amount", 0.0)
@@ -432,7 +494,6 @@ func _update_orbital_layout() -> void:
 		var angle: float = FRONT_FOCUS_ANGLE + (_current_orbit_angle - float(i) * step)
 		var depth_sin: float = sin(angle)
 
-		# Angular distance from front-most focus slot (angle = PI / 2), normalized 0 (front) -> 1 (back)
 		var angular_dist: float = absf(wrapf(angle - FRONT_FOCUS_ANGLE, -PI, PI))
 		var dist_norm: float = clampf(angular_dist / PI, 0.0, 1.0)
 		var depth_t: float = pow(dist_norm, config.depth_falloff_curve)
@@ -464,8 +525,6 @@ func _update_orbital_layout() -> void:
 		badge_mat.set_shader_parameter("blur_amount", blur_val)
 		badge_mat.set_shader_parameter("dim_factor", dim_val)
 
-		# Continuous z_index sorting relative to active hero sprite:
-		# Back half (sin < 0) passes behind the hero; front half (sin >= 0) passes in front.
 		if depth_sin >= 0.0:
 			var front_z: int = maxi(1, roundi(lerpf(1.0, float(config.front_z_offset), depth_sin)))
 			badge_node.z_index = _hero_base_z + front_z
@@ -478,7 +537,6 @@ func _update_orbital_layout() -> void:
 			best_index = i
 			best_pos = badge_pos
 
-	# Front-most focus text label (shown clearly ONLY for the front-most focused option)
 	var threshold: float = clampf(config.front_label_visibility_threshold, 0.0, 0.99)
 	var label_alpha: float = clampf((best_focus_weight - threshold) / maxf(0.01, 1.0 - threshold), 0.0, 1.0)
 	label_alpha *= _ring_visibility_alpha
@@ -589,7 +647,7 @@ func _get_effective_z_index(item: CanvasItem) -> int:
 
 
 # ==============================================================================
-# PROCEDURAL PLACEHOLDER PIXEL-ART BADGE TEXTURES (28x28 with 4px blur padding)
+# PROCEDURAL PLACEHOLDER PIXEL-ART BADGE TEXTURES (22x22 with 3px blur padding)
 # ==============================================================================
 
 func _get_or_create_badge_texture(icon_id: String) -> ImageTexture:
@@ -601,8 +659,8 @@ func _get_or_create_badge_texture(icon_id: String) -> ImageTexture:
 
 
 func _create_badge_texture(icon_id: String) -> ImageTexture:
-	# 28x28 canvas with 4px transparent border so 2D blur shader feathers softly without edge clipping.
-	var img := Image.create(28, 28, false, Image.FORMAT_RGBA8)
+	# 22x22 canvas with 3px transparent border so 2D blur shader feathers softly on 480x270.
+	var img := Image.create(22, 22, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0.0, 0.0, 0.0, 0.0))
 
 	var bg_col := Color(0.11, 0.13, 0.21, 0.96)
@@ -621,6 +679,11 @@ func _create_badge_texture(icon_id: String) -> ImageTexture:
 			border_col = Color(0.54, 0.84, 1.0, 1.0)
 			icon_main = Color(0.68, 0.96, 1.0, 1.0)
 			icon_accent = Color(1.0, 0.92, 0.44, 1.0)
+		"duo_trio":
+			bg_col = Color(0.24, 0.08, 0.24, 0.96)
+			border_col = Color(1.0, 0.62, 0.92, 1.0)
+			icon_main = Color(1.0, 0.88, 0.42, 1.0)
+			icon_accent = Color(0.98, 0.46, 0.84, 1.0)
 		"defend":
 			bg_col = Color(0.08, 0.20, 0.19, 0.96)
 			border_col = Color(0.46, 0.94, 0.72, 1.0)
@@ -637,18 +700,18 @@ func _create_badge_texture(icon_id: String) -> ImageTexture:
 			icon_main = Color(1.0, 0.92, 0.62, 1.0)
 			icon_accent = Color(0.95, 0.62, 0.30, 1.0)
 
-	# Rounded 20x20 badge centered at pixels [4..23]
-	var cx: float = 13.5
-	var cy: float = 13.5
-	for y: int in range(4, 24):
-		for x: int in range(4, 24):
+	# Rounded 16x16 badge centered at pixels [3..18]
+	var cx: float = 10.5
+	var cy: float = 10.5
+	for y: int in range(3, 19):
+		for x: int in range(3, 19):
 			var dx: float = absf(float(x) - cx)
 			var dy: float = absf(float(y) - cy)
-			var corner_dist: float = maxf(0.0, dx - 6.5) + maxf(0.0, dy - 6.5)
-			if corner_dist > 3.2:
+			var corner_dist: float = maxf(0.0, dx - 5.0) + maxf(0.0, dy - 5.0)
+			if corner_dist > 2.6:
 				continue
-			var is_outer: bool = (x == 4 or x == 23 or y == 4 or y == 23 or corner_dist > 2.2)
-			var is_rim: bool = (x == 5 or x == 22 or y == 5 or y == 22 or corner_dist > 1.3)
+			var is_outer: bool = (x == 3 or x == 18 or y == 3 or y == 18 or corner_dist > 1.8)
+			var is_rim: bool = (x == 4 or x == 17 or y == 4 or y == 17 or corner_dist > 1.0)
 			if is_outer:
 				img.set_pixel(x, y, Color(0.05, 0.06, 0.10, 0.98))
 			elif is_rim:
@@ -656,57 +719,56 @@ func _create_badge_texture(icon_id: String) -> ImageTexture:
 			else:
 				img.set_pixel(x, y, bg_col)
 
-	# Crisp pixel-art glyph inside [8..19]
 	match icon_id:
 		"attack":
-			# Diagonal sword blade + crossguard + pommel
-			for s: int in range(8):
-				img.set_pixel(11 + s, 16 - s, icon_main)
-				img.set_pixel(12 + s, 16 - s, icon_main)
-			img.set_pixel(19, 8, Color.WHITE)
-			img.fill_rect(Rect2i(9, 15, 5, 2), icon_accent)
-			img.fill_rect(Rect2i(11, 13, 2, 5), icon_accent)
-			img.fill_rect(Rect2i(8, 18, 3, 2), icon_accent)
+			for s: int in range(6):
+				img.set_pixel(9 + s, 12 - s, icon_main)
+				img.set_pixel(10 + s, 12 - s, icon_main)
+			img.set_pixel(15, 6, Color.WHITE)
+			img.fill_rect(Rect2i(7, 11, 4, 2), icon_accent)
+			img.fill_rect(Rect2i(9, 10, 2, 4), icon_accent)
+			img.fill_rect(Rect2i(6, 14, 3, 2), icon_accent)
 		"special":
-			# 4-point aether star
-			img.fill_rect(Rect2i(13, 8, 2, 12), icon_main)
-			img.fill_rect(Rect2i(8, 13, 12, 2), icon_main)
-			img.fill_rect(Rect2i(11, 11, 6, 6), icon_accent)
-			img.fill_rect(Rect2i(13, 13, 2, 2), Color.WHITE)
+			img.fill_rect(Rect2i(10, 6, 2, 10), icon_main)
+			img.fill_rect(Rect2i(6, 10, 10, 2), icon_main)
+			img.fill_rect(Rect2i(9, 9, 4, 4), icon_accent)
+			img.fill_rect(Rect2i(10, 10, 2, 2), Color.WHITE)
+		"duo_trio":
+			img.fill_rect(Rect2i(8, 6, 2, 6), icon_main)
+			img.fill_rect(Rect2i(6, 8, 6, 2), icon_main)
+			img.fill_rect(Rect2i(12, 10, 2, 6), icon_accent)
+			img.fill_rect(Rect2i(10, 12, 6, 2), icon_accent)
+			img.fill_rect(Rect2i(10, 10, 2, 2), Color.WHITE)
 		"defend":
-			# Heater shield
-			img.fill_rect(Rect2i(9, 8, 10, 6), icon_main)
-			img.fill_rect(Rect2i(10, 14, 8, 3), icon_main)
-			img.fill_rect(Rect2i(11, 17, 6, 2), icon_main)
-			img.fill_rect(Rect2i(13, 19, 2, 1), icon_main)
-			img.fill_rect(Rect2i(11, 10, 6, 4), icon_accent)
-			img.fill_rect(Rect2i(12, 14, 4, 2), icon_accent)
+			img.fill_rect(Rect2i(7, 6, 8, 5), icon_main)
+			img.fill_rect(Rect2i(8, 11, 6, 2), icon_main)
+			img.fill_rect(Rect2i(9, 13, 4, 2), icon_main)
+			img.fill_rect(Rect2i(10, 15, 2, 1), icon_main)
+			img.fill_rect(Rect2i(9, 8, 4, 4), icon_accent)
 		"item":
-			# Potion bottle
-			img.fill_rect(Rect2i(12, 8, 4, 2), icon_accent)
-			img.fill_rect(Rect2i(13, 10, 2, 2), Color(0.86, 0.92, 0.98, 1.0))
-			img.fill_rect(Rect2i(10, 12, 8, 7), icon_main)
-			img.fill_rect(Rect2i(11, 19, 6, 1), icon_main)
-			img.fill_rect(Rect2i(11, 13, 2, 3), Color.WHITE)
+			img.fill_rect(Rect2i(9, 6, 4, 2), icon_accent)
+			img.fill_rect(Rect2i(10, 8, 2, 1), Color(0.86, 0.92, 0.98, 1.0))
+			img.fill_rect(Rect2i(8, 9, 6, 6), icon_main)
+			img.fill_rect(Rect2i(9, 15, 4, 1), icon_main)
+			img.fill_rect(Rect2i(9, 10, 2, 2), Color.WHITE)
 		"escape":
-			# Double flee chevron pointing left
-			for step_idx: int in range(4):
-				img.fill_rect(Rect2i(9 + step_idx, 13 - step_idx, 2, 2), icon_main)
-				img.fill_rect(Rect2i(9 + step_idx, 13 + step_idx, 2, 2), icon_main)
-				img.fill_rect(Rect2i(14 + step_idx, 13 - step_idx, 2, 2), icon_accent)
-				img.fill_rect(Rect2i(14 + step_idx, 13 + step_idx, 2, 2), icon_accent)
+			for step_idx: int in range(3):
+				img.fill_rect(Rect2i(7 + step_idx, 10 - step_idx, 2, 2), icon_main)
+				img.fill_rect(Rect2i(7 + step_idx, 10 + step_idx, 2, 2), icon_main)
+				img.fill_rect(Rect2i(11 + step_idx, 10 - step_idx, 2, 2), icon_accent)
+				img.fill_rect(Rect2i(11 + step_idx, 10 + step_idx, 2, 2), icon_accent)
 		_:
-			img.fill_rect(Rect2i(11, 11, 6, 6), icon_main)
+			img.fill_rect(Rect2i(9, 9, 4, 4), icon_main)
 
 	return ImageTexture.create_from_image(img)
 
 
 func _create_target_cursor_arrow_texture() -> ImageTexture:
-	var img := Image.create(12, 10, false, Image.FORMAT_RGBA8)
+	var img := Image.create(10, 8, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0.0, 0.0, 0.0, 0.0))
-	for row: int in range(6):
+	for row: int in range(5):
 		var start_x: int = row
-		var width: int = 12 - row * 2
+		var width: int = 10 - row * 2
 		if width > 0:
-			img.fill_rect(Rect2i(start_x, row + 2, width, 1), Color.WHITE)
+			img.fill_rect(Rect2i(start_x, row + 1, width, 1), Color.WHITE)
 	return ImageTexture.create_from_image(img)

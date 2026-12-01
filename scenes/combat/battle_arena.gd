@@ -24,6 +24,7 @@ enum MenuPage {
 	ORBITAL_ROOT,
 	ATTACK_LIST,
 	SPECIAL_LIST,
+	DUO_TRIO_LIST,
 	ITEM_LIST,
 	TARGET_SELECT,
 }
@@ -35,6 +36,9 @@ enum OffensePhase {
 	WAIT_CHARGE_HOLD,
 	CHARGING,
 	SWING,
+	RHYTHM_BEAT,
+	RHYTHM_GRACE,
+	RHYTHM_RETURN,
 	RETURN,
 }
 
@@ -69,6 +73,7 @@ class PartyUnit:
 	var active_stance_type: CharacterData.DefendStanceType = CharacterData.DefendStanceType.REFLEX_BOOST
 	var empower_next_active: bool = false
 	var ally_cover_ready: bool = false
+	var has_escaped: bool = false
 	var flash_timer: float = 0.0
 	var lockout_timer: float = 0.0
 	var lockout_elapsed: float = 0.0
@@ -83,6 +88,7 @@ class PartyUnit:
 	var target_prompt_panel: PanelContainer
 	var target_prompt_label: Label
 	var target_prompt_style: StyleBoxFlat
+	var slot_badge_wrap: CenterContainer
 	var slot_badge_panel: PanelContainer
 	var slot_badge_label: Label
 	var slot_badge_style: StyleBoxFlat
@@ -108,6 +114,9 @@ class PartyUnit:
 
 	func is_alive() -> bool:
 		return hp > 0
+
+	func is_in_battle() -> bool:
+		return hp > 0 and not has_escaped
 
 	func bind_animation_nodes() -> void:
 		anim_player = null
@@ -152,10 +161,10 @@ class PartyUnit:
 		base_tint: Color,
 		clock: float
 	) -> void:
-		if sprite == null or menu_config == null:
+		if sprite == null or menu_config == null or has_escaped:
 			return
 		if not is_alive():
-			sprite.position = Vector2(menu_config.hero_base_sprite_offset.x, menu_config.hero_base_sprite_offset.y + 4.0)
+			sprite.position = Vector2(menu_config.hero_base_sprite_offset.x, menu_config.hero_base_sprite_offset.y + 3.0)
 			sprite.scale = menu_config.hero_base_sprite_scale
 			return
 
@@ -219,6 +228,10 @@ const HERO_INPUT_ACTIONS: Array[StringName] = [
 	preload("res://data/attacks/power_iron_breaker.tres"),
 	preload("res://data/attacks/power_gale_rush.tres"),
 ]
+@export var duo_trio_skills: Array[AttackData] = [
+	preload("res://data/skills/_placeholders/placeholder_duo_rally.tres"),
+	preload("res://data/skills/_placeholders/placeholder_trio_cross.tres"),
+]
 @export var enemy_moves: Array[EnemyMoveData] = [
 	preload("res://data/attacks/enemy_low_sweep.tres"),
 	preload("res://data/attacks/enemy_direct_lunge.tres"),
@@ -228,7 +241,7 @@ const HERO_INPUT_ACTIONS: Array[StringName] = [
 @export var potion_heal_amount: int = 25
 
 @export_group("Party Formation")
-@export var ally_cover_intercept_offset: Vector2 = Vector2(22.0, 2.0)
+@export var ally_cover_intercept_offset: Vector2 = Vector2(14.0, 1.0)
 
 # Scene nodes
 @onready var _camera: Camera2D = $Camera2D
@@ -273,6 +286,7 @@ const HERO_INPUT_ACTIONS: Array[StringName] = [
 @onready var _escape_prompt_label: Label = $HUD/Root/EscapePanel/VBox/PromptLabel
 @onready var _escape_mash_bar: ProgressBar = $HUD/Root/EscapePanel/VBox/MashBar
 @onready var _escape_timer_label: Label = $HUD/Root/EscapePanel/VBox/TimerLabel
+@onready var _action_prompt: Node2D = $HUD/ActionButtonPrompt
 
 # Dynamic party state
 var _party_units: Array[PartyUnit] = []
@@ -312,6 +326,9 @@ var _pending_action_kind: String = ""
 var _pending_attack: AttackData = null
 var _target_return_page: MenuPage = MenuPage.ORBITAL_ROOT
 var _menu_anim_clock: float = 0.0
+var _last_focused_orbital_opt: Dictionary = {}
+var _last_focused_submenu_item: Dictionary = {}
+var _last_focused_target: Dictionary = {}
 
 # Offense action command state
 var _active_attack: AttackData = null
@@ -327,7 +344,24 @@ var _offense_start_pos: Vector2 = Vector2.ZERO
 var _offense_target_pos: Vector2 = Vector2.ZERO
 var _attack_had_excellent: bool = false
 
+# Duo / Trio Rhythm Combo runtime state
+var _rhythm_slots: Array[int] = []
+var _rhythm_intervals: Array[float] = []
+var _rhythm_beat_index: int = 0
+var _rhythm_beat_elapsed: float = 0.0
+var _rhythm_grace_timer: float = 0.0
+var _rhythm_press_recorded: bool = false
+var _rhythm_press_offset: float = 999.0
+var _rhythm_press_too_early: bool = false
+var _rhythm_hits_landed: int = 0
+var _rhythm_chain_broken: bool = false
+var _rhythm_bond_window_bonus: float = 0.0
+var _rhythm_beat_start_pos: Vector2 = Vector2.ZERO
+var _rhythm_return_starts: Dictionary = {}
+
 # Enemy attack & 3-grade player defense state
+var _encounter_data: EncounterData = null
+var _enemy_base_attack: int = 10
 var _active_enemy_move: EnemyMoveData = null
 var _lunge_elapsed: float = 0.0
 var _lunge_resolved: bool = false
@@ -337,6 +371,16 @@ var _enemy_returning: bool = false
 var _enemy_return_timer: float = 0.0
 var _enemy_return_start: Vector2 = Vector2.ZERO
 var _enemy_hits_remaining: int = 1
+
+# Boss Multi-Beat (BOSS_DUO_TRIO) runtime state
+var _is_multi_beat_move: bool = false
+var _boss_beat_index: int = 0
+var _boss_beat_count: int = 1
+var _boss_current_beat_tier: EnemyMoveData.AttackTier = EnemyMoveData.AttackTier.REGULAR
+var _boss_current_beat_delay: float = 0.65
+var _boss_cycle_target_cursor: int = 0
+var _boss_locked_single_target: PartyUnit = null
+var _boss_continuing_beat: bool = false
 
 var _defense_state: DefenseState = DefenseState.NONE
 var _defense_choice: DefenseChoice = DefenseChoice.NONE
@@ -382,11 +426,31 @@ func _ready() -> void:
 	_bond_watch_out_uses_left = combat_config.bond_watch_out_uses_per_battle if _has_bond_watch_out() else 0
 
 	var encounter: Dictionary = GameState.current_encounter
-	if encounter.has("enemy_name") and str(encounter["enemy_name"]) != "":
-		_enemy_name = str(encounter["enemy_name"])
-	if encounter.has("enemy_hp"):
-		enemy_max_hp = int(encounter["enemy_hp"])
+	var enc_res_path: String = str(encounter.get("encounter_resource_path", ""))
+	if not enc_res_path.is_empty() and ResourceLoader.exists(enc_res_path):
+		var loaded_enc: Resource = ResourceLoader.load(enc_res_path)
+		if loaded_enc is EncounterData:
+			_encounter_data = loaded_enc as EncounterData
+	elif encounter.get("encounter_data") is EncounterData:
+		_encounter_data = encounter.get("encounter_data") as EncounterData
+
+	if _encounter_data != null:
+		_enemy_name = _encounter_data.enemy_name
+		enemy_max_hp = maxi(1, _encounter_data.max_hp)
 		_enemy_hp = enemy_max_hp
+		_enemy_base_attack = maxi(1, _encounter_data.base_attack)
+		if not _encounter_data.moves.is_empty():
+			enemy_moves = _encounter_data.moves.duplicate()
+		GameState.can_escape = _encounter_data.can_escape
+		GameState.encounter_escape_multiplier = maxf(0.1, _encounter_data.encounter_escape_multiplier)
+	else:
+		if encounter.has("enemy_name") and str(encounter["enemy_name"]) != "":
+			_enemy_name = str(encounter["enemy_name"])
+		if encounter.has("enemy_hp"):
+			enemy_max_hp = int(encounter["enemy_hp"])
+			_enemy_hp = enemy_max_hp
+		if encounter.has("base_attack"):
+			_enemy_base_attack = maxi(1, int(encounter["base_attack"]))
 
 	_camera_base_pos = _camera.position
 	var base_zoom: float = combat_config.battle_camera_zoom
@@ -406,8 +470,13 @@ func _ready() -> void:
 	_telegraph_panel.visible = false
 	_result_overlay.visible = false
 	_escape_panel.visible = false
+	if _action_prompt != null:
+		_action_prompt.configure(combat_config)
+		_action_prompt.hide_prompt()
 	_enemy_name_label.text = _enemy_name
+	InputManager.bindings_changed.connect(_on_input_bindings_changed)
 	_update_status_ui()
+	call_deferred("_update_action_prompt_anchor")
 
 	_enter_state(BattleState.BATTLE_START)
 
@@ -442,20 +511,60 @@ func _get_hero_input_action(slot_index: int) -> StringName:
 
 
 func _get_hero_badge(slot_index: int) -> String:
-	if combat_config != null and slot_index >= 0 and slot_index < combat_config.slot_prompt_badges.size():
-		return combat_config.slot_prompt_badges[slot_index]
-	match slot_index:
-		1:
-			return "[X/B]"
-		2:
-			return "[C/X]"
-		_:
-			return "[Z/A]"
+	var clamped_slot: int = clampi(slot_index, 0, HERO_INPUT_ACTIONS.size() - 1)
+	return InputManager.get_action_badge_text("combat_hero_%d" % (clamped_slot + 1))
+
+
+func _get_active_confirm_badge() -> String:
+	var slot_idx: int = _active_unit.index if _active_unit != null else 0
+	return _get_hero_badge(slot_idx)
+
+
+func _get_cancel_badge() -> String:
+	return InputManager.get_action_badge_text("combat_cancel")
+
+
+func _get_parry_badge() -> String:
+	return InputManager.get_action_badge_text("combat_parry_mod")
+
+
+func _on_input_bindings_changed() -> void:
+	for unit: PartyUnit in _party_units:
+		if unit == null or unit.data == null:
+			continue
+		var badge: String = _get_hero_badge(unit.index)
+		if unit.slot_badge_label != null:
+			unit.slot_badge_label.text = badge
+		if unit.name_label != null:
+			unit.name_label.text = "%s %s" % [badge, unit.data.display_name]
+
+	if _state == BattleState.PLAYER_MENU and _active_unit != null:
+		_banner_label.text = "%s %s's TURN — Choose an action" % [_get_hero_badge(_active_unit.index), _active_unit.data.display_name.to_upper()]
+		if _menu_page == MenuPage.ORBITAL_ROOT and not _last_focused_orbital_opt.is_empty():
+			_on_orbital_option_focused(_last_focused_orbital_opt)
+		elif _menu_page == MenuPage.TARGET_SELECT and not _last_focused_target.is_empty():
+			_on_target_focused(_last_focused_target)
+		elif not _last_focused_submenu_item.is_empty():
+			_on_submenu_item_focused(_last_focused_submenu_item)
+	elif _state == BattleState.ESCAPE_MASH and _active_unit != null and not _escape_resolved:
+		var hero_btn: String = _get_hero_badge(_active_unit.index)
+		_escape_prompt_label.text = "%s: MASH %s TO ESCAPE!" % [_active_unit.data.display_name.to_upper(), hero_btn]
+		_banner_label.text = "%s FLEEING — MASH %s!" % [_active_unit.data.display_name.to_upper(), hero_btn]
+		_info_label.text = "Mash %s before the timer hits 0! (Escape Streak: %d)" % [hero_btn, GameState.consecutive_escapes]
+	elif _state == BattleState.VICTORY or _state == BattleState.DEFEAT:
+		_result_prompt_label.text = "Press %s to return to Hub" % InputManager.get_action_badge_text("combat_hero_1")
 
 
 func _format_attack_hint(attack: AttackData, slot_index: int) -> String:
 	if attack == null:
 		return ""
+	if attack.category == AttackData.AttackCategory.DUO_TRIO or attack.command_type == AttackData.CommandType.RHYTHM_COMBO:
+		var resolved_slots: Array[int] = _resolve_combo_slots(attack, slot_index)
+		if not resolved_slots.is_empty():
+			var seq_parts: PackedStringArray = []
+			for s_idx: int in resolved_slots:
+				seq_parts.append(_get_hero_badge(s_idx))
+			return "Combo Rhythm! Tap %s on the beat!" % " -> ".join(seq_parts)
 	return attack.prompt_hint.replace("{btn}", _get_hero_badge(slot_index))
 
 
@@ -506,8 +615,9 @@ func _spawn_party_from_gamestate() -> void:
 		unit.target_arrow = actor_node.get_node("TargetArrow") as Sprite2D
 		unit.target_prompt_panel = actor_node.get_node("TargetPromptPanel") as PanelContainer
 		unit.target_prompt_label = actor_node.get_node("TargetPromptPanel/TargetPromptLabel") as Label
-		unit.slot_badge_panel = actor_node.get_node("SlotBadgePanel") as PanelContainer
-		unit.slot_badge_label = actor_node.get_node("SlotBadgePanel/SlotBadgeLabel") as Label
+		unit.slot_badge_wrap = actor_node.get_node("SlotBadgeWrap") as CenterContainer
+		unit.slot_badge_panel = actor_node.get_node("SlotBadgeWrap/SlotBadgePanel") as PanelContainer
+		unit.slot_badge_label = actor_node.get_node("SlotBadgeWrap/SlotBadgePanel/SlotBadgeLabel") as Label
 		unit.lockout_label = actor_node.get_node("LockoutLabel") as Label
 		unit.charge_bar_root = actor_node.get_node("ChargeBarRoot") as Node2D
 		unit.charge_bar_fill = actor_node.get_node("ChargeBarRoot/FillRect") as ColorRect
@@ -532,7 +642,8 @@ func _spawn_party_from_gamestate() -> void:
 		unit.target_reticle.visible = false
 		unit.target_arrow.visible = false
 		unit.target_prompt_panel.visible = false
-		unit.slot_badge_panel.visible = true
+		unit.slot_badge_wrap.visible = false
+		unit.slot_badge_panel.visible = false
 		unit.slot_badge_label.text = _get_hero_badge(i)
 		unit.lockout_label.visible = false
 		unit.charge_bar_root.visible = false
@@ -574,9 +685,16 @@ func _build_turn_queue() -> void:
 func _get_living_party_units() -> Array[PartyUnit]:
 	var living: Array[PartyUnit] = []
 	for unit: PartyUnit in _party_units:
-		if unit.is_alive():
+		if unit.is_in_battle():
 			living.append(unit)
 	return living
+
+
+func _has_any_escaped_unit() -> bool:
+	for unit: PartyUnit in _party_units:
+		if unit != null and unit.has_escaped:
+			return true
+	return false
 
 
 func _has_agile_tree() -> bool:
@@ -610,7 +728,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if _state == BattleState.VICTORY or _state == BattleState.DEFEAT:
-		if event.is_action_pressed("combat_confirm") or event.is_action_pressed("interact"):
+		if event.is_action_pressed("combat_hero_1") or event.is_action_pressed("interact"):
 			get_viewport().set_input_as_handled()
 			var outcome: String = "victory" if _state == BattleState.VICTORY else "defeat"
 			GameState.end_battle(outcome)
@@ -680,9 +798,17 @@ func _enter_state(new_state: BattleState) -> void:
 			if not BondManager.unlocked_perks.is_empty():
 				bonus_notes.append("Bond Perks: %s" % ", ".join(PackedStringArray(BondManager.unlocked_perks)))
 			var suffix_note: String = "" if bonus_notes.is_empty() else ("\n" + " | ".join(bonus_notes))
-			_info_label.text = "Slots: [Z/A] Slot 1 | [X/B] Slot 2 | [C/X] Slot 3   |   Hold [Shift/RB] + Hero Btn = Parry%s" % suffix_note
+			_info_label.text = "Slots: %s Slot 1 | %s Slot 2 | %s Slot 3  |  Hold %s + Hero = Parry%s" % [
+				_get_hero_badge(0),
+				_get_hero_badge(1),
+				_get_hero_badge(2),
+				_get_parry_badge(),
+				suffix_note,
+			]
 		BattleState.TURN_QUEUE_NEXT:
 			_close_orbital_menu()
+			_is_multi_beat_move = false
+			_boss_continuing_beat = false
 			_telegraph_panel.visible = false
 			if _telegraph_line != null:
 				_telegraph_line.visible = false
@@ -696,7 +822,7 @@ func _enter_state(new_state: BattleState) -> void:
 			_pending_attack = null
 			_target_return_page = MenuPage.ORBITAL_ROOT
 			for unit: PartyUnit in _party_units:
-				if unit.is_alive():
+				if unit.is_in_battle():
 					unit.play_battle_anim("battle_idle")
 			_open_orbital_menu_for_active_unit()
 			_update_status_ui()
@@ -759,7 +885,7 @@ func _advance_turn_queue() -> void:
 		_turn_index = (_turn_index + 1) % _turn_queue.size()
 		if str(entry["side"]) == "party":
 			var idx: int = int(entry["unit_index"])
-			if idx >= 0 and idx < _party_units.size() and _party_units[idx].is_alive():
+			if idx >= 0 and idx < _party_units.size() and _party_units[idx].is_in_battle():
 				_active_unit = _party_units[idx]
 				_enter_state(BattleState.PLAYER_MENU)
 				return
@@ -767,7 +893,7 @@ func _advance_turn_queue() -> void:
 			_pick_next_enemy_move()
 			_enter_state(BattleState.ENEMY_TELEGRAPH)
 			return
-	_enter_state(BattleState.DEFEAT)
+	_check_battle_outcome()
 
 
 func _pick_next_enemy_move() -> void:
@@ -784,7 +910,12 @@ func _check_battle_outcome() -> void:
 	if _enemy_hp <= 0:
 		_enter_state(BattleState.VICTORY)
 	elif _get_living_party_units().is_empty():
-		_enter_state(BattleState.DEFEAT)
+		if _has_any_escaped_unit():
+			_save_party_vitals_to_gamestate(true)
+			GameState.record_escape_success()
+			GameState.end_battle("escaped")
+		else:
+			_enter_state(BattleState.DEFEAT)
 	else:
 		_enter_state(BattleState.TURN_QUEUE_NEXT)
 
@@ -825,8 +956,123 @@ func _get_special_skills(unit: PartyUnit) -> Array[AttackData]:
 	return result
 
 
+func _get_combo_living_participants(initiator_slot: int) -> Array[int]:
+	var participants: Array[int] = []
+	if initiator_slot >= 0 and initiator_slot < _party_units.size() and _party_units[initiator_slot].is_in_battle():
+		participants.append(initiator_slot)
+	for unit: PartyUnit in _party_units:
+		if unit != null and unit.is_in_battle() and not participants.has(unit.index):
+			participants.append(unit.index)
+	return participants
+
+
+func _resolve_combo_slots(attack: AttackData, initiator_slot: int) -> Array[int]:
+	var resolved: Array[int] = []
+	if attack == null:
+		return resolved
+	var participants: Array[int] = _get_combo_living_participants(initiator_slot)
+	if participants.is_empty():
+		return resolved
+	if not attack.combo_participant_slots.is_empty():
+		for rel_idx: int in attack.combo_participant_slots:
+			if rel_idx >= 0 and rel_idx < participants.size():
+				resolved.append(participants[rel_idx])
+	else:
+		for slot_idx: int in participants:
+			resolved.append(slot_idx)
+	return resolved
+
+
+func _get_combo_required_slots(attack: AttackData, initiator_slot: int = 0) -> Array[int]:
+	var unique_slots: Array[int] = []
+	if attack == null:
+		return unique_slots
+	var resolved: Array[int] = _resolve_combo_slots(attack, initiator_slot)
+	for slot_idx: int in resolved:
+		if not unique_slots.has(slot_idx):
+			unique_slots.append(slot_idx)
+	return unique_slots
+
+
+func _get_combo_min_bond_rank(attack: AttackData, initiator_slot: int = 0) -> int:
+	if attack == null:
+		return 0
+	var slots: Array[int] = _get_combo_required_slots(attack, initiator_slot)
+	var found_ally: bool = false
+	var min_rank: int = 999
+	for slot_idx: int in slots:
+		if slot_idx < 0 or slot_idx >= _party_units.size():
+			continue
+		var unit: PartyUnit = _party_units[slot_idx]
+		if unit == null or unit.data == null or unit.data.is_locked_in_party:
+			continue
+		found_ally = true
+		min_rank = mini(min_rank, BondManager.get_bond_rank(unit.data.character_id))
+	return min_rank if found_ally else 0
+
+
+func _get_combo_bond_window_bonus(slots: Array[int]) -> float:
+	if combat_config == null:
+		return 0.0
+	var seen_ids: Dictionary = {}
+	var rank_sum: int = 0
+	var ally_count: int = 0
+	for slot_idx: int in slots:
+		if slot_idx < 0 or slot_idx >= _party_units.size():
+			continue
+		var unit: PartyUnit = _party_units[slot_idx]
+		if unit == null or unit.data == null or unit.data.is_locked_in_party:
+			continue
+		if seen_ids.has(unit.data.character_id):
+			continue
+		seen_ids[unit.data.character_id] = true
+		var rank: int = BondManager.get_bond_rank(unit.data.character_id)
+		rank_sum += maxi(0, rank)
+		ally_count += 1
+	var avg_rank: float = float(rank_sum) / float(ally_count) if ally_count > 0 else 0.0
+	var rank_bonus: float = avg_rank * combat_config.bond_duo_window_per_rank
+	var perk_bonus: float = combat_config.bond_timing_boost_bonus if _has_bond_timing_boost() else 0.0
+	return rank_bonus + perk_bonus
+
+
+func _is_duo_trio_skill_unlocked(attack: AttackData) -> bool:
+	if attack == null or attack.category != AttackData.AttackCategory.DUO_TRIO:
+		return false
+	var req_size: int = maxi(2, attack.required_party_size)
+	if _party_units.size() < req_size or _get_living_party_units().size() < req_size:
+		return false
+	var initiator_slot: int = _active_unit.index if _active_unit != null else 0
+	var slots: Array[int] = _get_combo_required_slots(attack, initiator_slot)
+	if slots.size() < req_size:
+		return false
+	for slot_idx: int in slots:
+		if slot_idx < 0 or slot_idx >= _party_units.size() or not _party_units[slot_idx].is_in_battle():
+			return false
+	if attack.requires_bond_rank > 0 and _get_combo_min_bond_rank(attack, initiator_slot) < attack.requires_bond_rank:
+		return false
+	return true
+
+
+func _get_unlocked_duo_trio_skills() -> Array[AttackData]:
+	var result: Array[AttackData] = []
+	var seen: Dictionary = {}
+	var pools: Array[AttackData] = []
+	pools.append_array(duo_trio_skills)
+	pools.append_array(player_attacks)
+	for attack: AttackData in pools:
+		if attack == null or attack.category != AttackData.AttackCategory.DUO_TRIO:
+			continue
+		var key: String = attack.resource_path if not attack.resource_path.is_empty() else attack.move_name
+		if seen.has(key):
+			continue
+		seen[key] = true
+		if _is_duo_trio_skill_unlocked(attack):
+			result.append(attack)
+	return result
+
+
 func _get_hero_base_offset() -> Vector2:
-	return orbital_menu_config.hero_base_sprite_offset if orbital_menu_config != null else Vector2(0.0, -32.0)
+	return orbital_menu_config.hero_base_sprite_offset if orbital_menu_config != null else Vector2(0.0, -16.0)
 
 
 func _get_hero_base_scale() -> Vector2:
@@ -834,7 +1080,7 @@ func _get_hero_base_scale() -> Vector2:
 
 
 func _get_enemy_base_offset() -> Vector2:
-	return combat_config.enemy_base_sprite_offset if combat_config != null else Vector2(0.0, -32.0)
+	return combat_config.enemy_base_sprite_offset if combat_config != null else Vector2(0.0, -16.0)
 
 
 func _get_enemy_base_scale() -> Vector2:
@@ -874,8 +1120,8 @@ func _get_safe_submenu_world_rect() -> Rect2:
 	var safe_zoom := Vector2(maxf(0.1, zoom_vec.x), maxf(0.1, zoom_vec.y))
 	var world_size: Vector2 = vp_size / safe_zoom
 	var top_left: Vector2 = _camera_base_pos - world_size * 0.5
-	var top_hud_px: float = _banner_panel.get_rect().end.y if _banner_panel != null else 0.0
-	var bottom_hud_px: float = (vp_size.y - _bottom_row.get_rect().position.y) if _bottom_row != null else 0.0
+	var top_hud_px: float = _banner_panel.get_rect().end.y if (_banner_panel != null and _banner_panel.visible) else (_party_cards_box.get_rect().end.y + 6.0)
+	var bottom_hud_px: float = (vp_size.y - _bottom_row.get_rect().position.y) if (_bottom_row != null and _bottom_row.visible) else 6.0
 	var top_hud_world: float = top_hud_px / safe_zoom.y
 	var bottom_hud_world: float = bottom_hud_px / safe_zoom.y
 	return Rect2(
@@ -892,6 +1138,7 @@ func _build_primary_orbital_options() -> Array[Dictionary]:
 	var hero_btn: String = _get_hero_badge(_active_unit.index)
 	var regular_moves: Array[AttackData] = _get_regular_attacks()
 	var special_moves: Array[AttackData] = _get_special_skills(_active_unit)
+	var duo_trio_moves: Array[AttackData] = _get_unlocked_duo_trio_skills()
 	var escape_allowed: bool = GameState.can_escape
 
 	options.append({
@@ -912,6 +1159,16 @@ func _build_primary_orbital_options() -> Array[Dictionary]:
 		"hint": "%s's Personal & Shared Power Skills (uses SP)." % _active_unit.data.display_name,
 		"enabled": not special_moves.is_empty(),
 	})
+	if _party_units.size() >= 2 and not duo_trio_moves.is_empty():
+		options.append({
+			"id": "duo_trio",
+			"icon_id": "duo_trio",
+			"label": "Duo/Trio",
+			"subtitle": "",
+			"kind": "open_duo_trio",
+			"hint": "Rhythmic Duo/Trio Combo Skills (%d unlocked, uses SP & party buttons)." % duo_trio_moves.size(),
+			"enabled": true,
+		})
 	options.append({
 		"id": "defend",
 		"icon_id": "defend",
@@ -947,7 +1204,14 @@ func _open_orbital_menu_for_active_unit() -> void:
 		return
 	var options: Array[Dictionary] = _build_primary_orbital_options()
 	_menu_page = MenuPage.ORBITAL_ROOT
-	_orbital_menu.open_orbital(_active_unit.home_pos, _active_unit.sprite, options, 0)
+	_orbital_menu.open_orbital(
+		_active_unit.home_pos,
+		_active_unit.sprite,
+		options,
+		0,
+		_get_hero_input_action(_active_unit.index),
+		_active_unit.index
+	)
 
 
 func _open_compact_submenu(page: MenuPage) -> void:
@@ -981,6 +1245,22 @@ func _open_compact_submenu(page: MenuPage) -> void:
 					"kind": "attack",
 					"attack": attack,
 					"hint": _format_attack_hint(attack, _active_unit.index) + hint_suffix,
+					"enabled": enough_sp,
+				})
+		MenuPage.DUO_TRIO_LIST:
+			title = "DUO / TRIO COMBOS"
+			for attack: AttackData in _get_unlocked_duo_trio_skills():
+				var enough_sp: bool = _active_unit.sp >= attack.sp_cost
+				var resolved_slots: Array[int] = _resolve_combo_slots(attack, _active_unit.index)
+				var beat_count: int = maxi(1, resolved_slots.size())
+				var bond_bonus_ms: int = roundi(_get_combo_bond_window_bonus(resolved_slots) * 1000.0)
+				var bond_note: String = " [Bond +%dms]" % bond_bonus_ms if bond_bonus_ms > 0 else ""
+				var sp_note: String = "" if enough_sp else " [Not enough SP!]"
+				items.append({
+					"label": "%s  (%d SP | %d Beats)" % [attack.move_name, attack.sp_cost, beat_count],
+					"kind": "attack",
+					"attack": attack,
+					"hint": _format_attack_hint(attack, _active_unit.index) + bond_note + sp_note,
 					"enabled": enough_sp,
 				})
 		MenuPage.ITEM_LIST:
@@ -1019,7 +1299,7 @@ func _open_ally_target_select() -> void:
 	var targets: Array[Dictionary] = []
 	var default_idx: int = 0
 	for unit: PartyUnit in _party_units:
-		if not unit.is_alive():
+		if not unit.is_in_battle():
 			continue
 		if unit == _active_unit:
 			default_idx = targets.size()
@@ -1043,8 +1323,12 @@ func _handle_menu_input(event: InputEvent) -> void:
 
 
 func _on_orbital_option_focused(opt: Dictionary) -> void:
+	_last_focused_orbital_opt = opt
 	var hint_text: String = str(opt.get("hint", ""))
-	_info_label.text = "%s\n[A/D or Left/Right] Rotate Ring   [Z/Space/Enter] Confirm" % hint_text
+	var left_k: String = InputManager.get_key_label("move_left")
+	var right_k: String = InputManager.get_key_label("move_right")
+	var confirm_badge: String = _get_active_confirm_badge()
+	_info_label.text = "%s\n[%s/%s] Rotate Ring   %s Confirm" % [hint_text, left_k, right_k, confirm_badge]
 
 
 func _on_orbital_option_confirmed(opt: Dictionary) -> void:
@@ -1073,6 +1357,8 @@ func _on_orbital_option_confirmed(opt: Dictionary) -> void:
 				_open_compact_submenu(MenuPage.ATTACK_LIST)
 		"open_specials":
 			_open_compact_submenu(MenuPage.SPECIAL_LIST)
+		"open_duo_trio":
+			_open_compact_submenu(MenuPage.DUO_TRIO_LIST)
 		"open_items":
 			_open_compact_submenu(MenuPage.ITEM_LIST)
 		"defend_stance":
@@ -1089,8 +1375,13 @@ func _on_orbital_option_confirmed(opt: Dictionary) -> void:
 
 
 func _on_submenu_item_focused(item: Dictionary) -> void:
+	_last_focused_submenu_item = item
 	var hint_text: String = str(item.get("hint", ""))
-	_info_label.text = "%s\n[W/S or Up/Down] Select   [Z/Space/Enter] Confirm   [Esc/Backspace] Back" % hint_text
+	var up_k: String = InputManager.get_key_label("move_up")
+	var down_k: String = InputManager.get_key_label("move_down")
+	var confirm_badge: String = _get_active_confirm_badge()
+	var cancel_badge: String = _get_cancel_badge()
+	_info_label.text = "%s\n[%s/%s] Select   %s Confirm   %s Back" % [hint_text, up_k, down_k, confirm_badge, cancel_badge]
 
 
 func _on_submenu_item_confirmed(item: Dictionary) -> void:
@@ -1125,9 +1416,12 @@ func _on_submenu_cancelled() -> void:
 
 
 func _on_target_focused(target: Dictionary) -> void:
+	_last_focused_target = target
 	var target_label: String = str(target.get("label", "Target"))
 	var action_desc: String = _pending_attack.move_name if (_pending_action_kind == "attack" and _pending_attack != null) else "Heal Potion (+%d HP)" % potion_heal_amount
-	_info_label.text = "Target: %s — %s\n[Arrows/WASD] Switch Target   [Z/Space/Enter] Confirm   [Esc/Backspace] Back" % [target_label, action_desc]
+	var confirm_badge: String = _get_active_confirm_badge()
+	var cancel_badge: String = _get_cancel_badge()
+	_info_label.text = "Target: %s — %s\nSwitch Target   %s Confirm   %s Back" % [target_label, action_desc, confirm_badge, cancel_badge]
 
 
 func _on_target_confirmed(target: Dictionary) -> void:
@@ -1230,6 +1524,8 @@ func _get_stance_description(char_data: CharacterData) -> String:
 func _get_active_stance_badge(unit: PartyUnit) -> String:
 	if unit == null:
 		return ""
+	if unit.has_escaped:
+		return "ESCAPED"
 	if not unit.is_alive():
 		return "KO"
 	if unit.empower_next_active:
@@ -1266,7 +1562,7 @@ func _apply_stance_tint(unit: PartyUnit) -> void:
 func _use_heal_potion(target_unit: PartyUnit = null) -> void:
 	if _active_unit == null:
 		return
-	var recipient: PartyUnit = target_unit if (target_unit != null and target_unit.is_alive()) else _active_unit
+	var recipient: PartyUnit = target_unit if (target_unit != null and target_unit.is_in_battle()) else _active_unit
 	_potions_left = maxi(0, _potions_left - 1)
 	var before: int = recipient.hp
 	recipient.hp = mini(recipient.max_hp, recipient.hp + potion_heal_amount)
@@ -1281,10 +1577,13 @@ func _use_heal_potion(target_unit: PartyUnit = null) -> void:
 
 
 # ==============================================================================
-# ACTIVE ESCAPE MASH SEQUENCE
+# ACTIVE INDIVIDUAL CHARACTER ESCAPE MASH SEQUENCE
 # ==============================================================================
 
 func _start_escape_mash() -> void:
+	if _active_unit == null:
+		_enter_state(BattleState.TURN_QUEUE_NEXT)
+		return
 	var timing_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
 	_escape_required_presses = maxf(
 		1.0,
@@ -1299,47 +1598,65 @@ func _start_escape_mash() -> void:
 	_escape_succeeded = false
 	_escape_exit_timer = 0.0
 
-	var hero_btn: String = _get_hero_badge(_active_unit.index) if _active_unit != null else _get_hero_badge(0)
+	var hero_btn: String = _get_hero_badge(_active_unit.index)
+	var hero_name: String = _active_unit.data.display_name.to_upper()
 	_escape_panel.visible = true
-	_escape_prompt_label.text = "MASH %s TO ESCAPE!" % hero_btn
+	_escape_prompt_label.text = "%s: MASH %s TO ESCAPE!" % [hero_name, hero_btn]
 	_escape_mash_bar.max_value = _escape_required_presses
 	_escape_mash_bar.value = 0.0
 	_escape_timer_label.text = "Time: %.1fs   (0 / %d)" % [_escape_time_left, ceili(_escape_required_presses)]
 
-	_banner_label.text = "FLEEING — MASH %s TO ESCAPE!" % hero_btn
+	_banner_label.text = "%s FLEEING — MASH %s!" % [hero_name, hero_btn]
 	_info_label.text = "Mash %s before the timer hits 0! (Escape Streak: %d)" % [hero_btn, GameState.consecutive_escapes]
 
-	for unit: PartyUnit in _party_units:
-		if unit.is_alive():
-			unit.sprite.flip_h = true
+	# Only the acting hero turns to flee
+	_active_unit.sprite.flip_h = true
+	if _action_prompt != null:
+		_action_prompt.show_cue(_get_hero_input_action(_active_unit.index), true, false)
 
 
 func _handle_escape_input(event: InputEvent) -> void:
-	if _escape_resolved:
+	if _escape_resolved or _active_unit == null:
 		return
-	var hero_action: StringName = _get_hero_input_action(_active_unit.index) if _active_unit != null else HERO_INPUT_ACTIONS[0]
+	var hero_action: StringName = _get_hero_input_action(_active_unit.index)
 	if event.is_action_pressed(hero_action):
 		get_viewport().set_input_as_handled()
+		if _action_prompt != null:
+			_action_prompt.trigger_press(hero_action, false)
 		_escape_progress = minf(_escape_required_presses, _escape_progress + 1.0)
 		_escape_mash_bar.value = _escape_progress
 		if _escape_progress >= _escape_required_presses:
 			_on_escape_succeeded()
+		return
+	for other_action: String in ["combat_hero_1", "combat_hero_2", "combat_hero_3", "combat_confirm", "ui_accept"]:
+		if StringName(other_action) != hero_action and event.is_action_pressed(other_action):
+			get_viewport().set_input_as_handled()
+			return
 
 
 func _process_escape_mash(delta: float) -> void:
+	if _active_unit == null:
+		_escape_panel.visible = false
+		_enter_state(BattleState.TURN_QUEUE_NEXT)
+		return
 	var base_pos: Vector2 = _get_hero_base_offset()
 	if _escape_resolved:
 		if _escape_succeeded:
 			_escape_exit_timer += delta
-			var dur: float = maxf(0.05, combat_config.resolve_damage_delay)
+			var dur: float = maxf(0.05, combat_config.escape_sprint_duration)
 			var u: float = clampf(_escape_exit_timer / dur, 0.0, 1.0)
-			for unit: PartyUnit in _party_units:
-				if unit.is_alive():
-					unit.actor_root.position = unit.home_pos + Vector2(-180.0 * u, 0.0)
-					unit.sprite.position = Vector2(base_pos.x, base_pos.y - absf(sin(_escape_exit_timer * 24.0)) * 5.0)
+			_active_unit.actor_root.position = _active_unit.home_pos + Vector2(-combat_config.escape_sprint_distance * u, 0.0)
+			_active_unit.sprite.position = Vector2(base_pos.x, base_pos.y - absf(sin(_escape_exit_timer * 24.0)) * 3.5)
 			if _escape_exit_timer >= dur:
 				_escape_panel.visible = false
-				GameState.end_battle("escaped")
+				_active_unit.actor_root.visible = false
+				_update_status_ui()
+				if _get_living_party_units().is_empty():
+					_save_party_vitals_to_gamestate(true)
+					GameState.record_escape_success()
+					GameState.end_battle("escaped")
+				else:
+					_enter_state(BattleState.TURN_QUEUE_NEXT)
 		return
 
 	_escape_time_left = maxf(0.0, _escape_time_left - delta)
@@ -1347,10 +1664,8 @@ func _process_escape_mash(delta: float) -> void:
 	_escape_mash_bar.value = _escape_progress
 	_escape_timer_label.text = "Time: %.1fs   (%.1f / %.1f)" % [_escape_time_left, _escape_progress, _escape_required_presses]
 
-	var run_bob: float = absf(sin((combat_config.escape_duration - _escape_time_left) * 20.0)) * 4.0
-	for unit: PartyUnit in _party_units:
-		if unit.is_alive():
-			unit.sprite.position = Vector2(base_pos.x, base_pos.y - run_bob)
+	var run_bob: float = absf(sin((combat_config.escape_duration - _escape_time_left) * 20.0)) * 2.5
+	_active_unit.sprite.position = Vector2(base_pos.x, base_pos.y - run_bob)
 
 	if _escape_time_left <= 0.0:
 		_on_escape_failed()
@@ -1360,13 +1675,25 @@ func _on_escape_succeeded() -> void:
 	_escape_resolved = true
 	_escape_succeeded = true
 	_escape_exit_timer = 0.0
-	_save_party_vitals_to_gamestate(true)
-	GameState.record_escape_success()
-	_escape_prompt_label.text = "ESCAPED!"
-	_escape_timer_label.text = "Escape Streak: %d" % GameState.consecutive_escapes
-	_banner_label.text = "ESCAPED!"
 	if _active_unit != null:
-		_spawn_floating_text(_active_unit.actor_root.position + combat_config.floating_text_head_offset, "ESCAPED!", Color(0.45, 1.0, 0.72, 1.0), 11)
+		if _action_prompt != null:
+			_action_prompt.hide_prompt()
+		_active_unit.has_escaped = true
+		_active_unit.stance_active = false
+		_active_unit.ally_cover_ready = false
+		_active_unit.empower_next_active = false
+		# Preserve this hero's current HP/SP immediately
+		GameState.set_vitals(_active_unit.data.character_id, maxi(1, _active_unit.hp), maxi(0, _active_unit.sp))
+		var remaining_allies: int = _get_living_party_units().size()
+		_escape_prompt_label.text = "%s ESCAPED!" % _active_unit.data.display_name.to_upper()
+		if remaining_allies > 0:
+			_escape_timer_label.text = "%d ally still in battle!" % remaining_allies if remaining_allies == 1 else "%d allies still in battle!" % remaining_allies
+			_banner_label.text = "%s escaped! Remaining allies hold the line!" % _active_unit.data.display_name
+		else:
+			_escape_timer_label.text = "All living heroes escaped! (Streak: %d)" % (GameState.consecutive_escapes + 1)
+			_banner_label.text = "ALL HEROES ESCAPED!"
+		_spawn_floating_text(_active_unit.actor_root.position + combat_config.floating_text_head_offset, "ESCAPED!", Color(0.45, 1.0, 0.72, 1.0), 10)
+	_update_status_ui()
 
 
 func _on_escape_failed() -> void:
@@ -1374,12 +1701,13 @@ func _on_escape_failed() -> void:
 	_escape_succeeded = false
 	_escape_panel.visible = false
 	var base_pos: Vector2 = _get_hero_base_offset()
-	for unit: PartyUnit in _party_units:
-		unit.sprite.flip_h = false
-		unit.sprite.position = base_pos
 	if _active_unit != null:
+		if _action_prompt != null:
+			_action_prompt.hide_prompt()
+		_active_unit.sprite.flip_h = false
+		_active_unit.sprite.position = base_pos
 		_banner_label.text = "ESCAPE FAILED! %s's turn ends!" % _active_unit.data.display_name
-		_spawn_floating_text(_active_unit.actor_root.position + combat_config.floating_text_head_offset, "ESCAPE FAILED!", Color(1.0, 0.44, 0.42, 1.0), 10)
+		_spawn_floating_text(_active_unit.actor_root.position + combat_config.floating_text_head_offset, "ESCAPE FAILED!", Color(1.0, 0.44, 0.42, 1.0), 9)
 	else:
 		_banner_label.text = "ESCAPE FAILED!"
 	_enter_state(BattleState.RESOLVE_DAMAGE)
@@ -1420,6 +1748,7 @@ func _start_player_attack() -> void:
 	_attack_had_excellent = false
 	_offense_start_pos = _active_unit.home_pos
 
+	var hero_action: StringName = _get_hero_input_action(_active_unit.index)
 	var hero_btn: String = _get_hero_badge(_active_unit.index)
 	_banner_label.text = "%s: %s — %s" % [_active_unit.data.display_name, _active_attack.move_name.to_upper(), _format_attack_hint(_active_attack, _active_unit.index)]
 
@@ -1429,12 +1758,18 @@ func _start_player_attack() -> void:
 			_offense_target_pos = _enemy_home + combat_config.timed_strike_target_offset
 			var max_hits: int = _get_effective_max_chain_hits(_active_attack)
 			_info_label.text = "TIMED STRIKE (Max %d hits): Press %s right on impact!" % [max_hits, hero_btn]
+			if _action_prompt != null:
+				_action_prompt.show_cue(hero_action, true, false)
 		AttackData.CommandType.CHARGE_RELEASE:
 			_offense_phase = OffensePhase.APPROACH
 			_offense_target_pos = _enemy_home + combat_config.charge_approach_offset
 			_active_unit.hammer.visible = true
 			_active_unit.hammer.rotation = -0.3
 			_info_label.text = "CHARGE & RELEASE: Hold %s and release during the golden PEAK!" % hero_btn
+			if _action_prompt != null:
+				_action_prompt.show_cue(hero_action, true, false)
+		AttackData.CommandType.RHYTHM_COMBO:
+			_start_rhythm_combo()
 		_:
 			_offense_phase = OffensePhase.APPROACH
 			_offense_target_pos = _enemy_home + combat_config.charge_approach_offset * 0.5
@@ -1444,11 +1779,21 @@ func _handle_offense_input(event: InputEvent) -> void:
 	if _active_attack == null or _active_unit == null:
 		return
 
+	if _active_attack.command_type == AttackData.CommandType.RHYTHM_COMBO:
+		_handle_rhythm_combo_input(event)
+		return
+
 	var hero_action: StringName = _get_hero_input_action(_active_unit.index)
 	if _active_attack.command_type == AttackData.CommandType.TIMED_STRIKE:
 		if not event.is_action_pressed(hero_action):
+			for other_action: String in ["combat_hero_1", "combat_hero_2", "combat_hero_3", "combat_confirm", "ui_accept"]:
+				if StringName(other_action) != hero_action and event.is_action_pressed(other_action):
+					get_viewport().set_input_as_handled()
+					return
 			return
 		get_viewport().set_input_as_handled()
+		if _action_prompt != null:
+			_action_prompt.trigger_press(hero_action, false)
 		if _timed_press_recorded or _timed_press_too_early:
 			return
 
@@ -1471,6 +1816,11 @@ func _handle_offense_input(event: InputEvent) -> void:
 		if _offense_phase == OffensePhase.CHARGING and event.is_action_released(hero_action):
 			get_viewport().set_input_as_handled()
 			_release_hammer_charge()
+			return
+		for other_action: String in ["combat_hero_1", "combat_hero_2", "combat_hero_3", "combat_confirm", "ui_accept"]:
+			if StringName(other_action) != hero_action and event.is_action_pressed(other_action):
+				get_viewport().set_input_as_handled()
+				return
 
 
 func _process_player_action(delta: float) -> void:
@@ -1483,6 +1833,8 @@ func _process_player_action(delta: float) -> void:
 			_process_timed_strike(delta)
 		AttackData.CommandType.CHARGE_RELEASE:
 			_process_charge_release(delta)
+		AttackData.CommandType.RHYTHM_COMBO:
+			_process_rhythm_combo(delta)
 		_:
 			_enter_state(BattleState.RESOLVE_DAMAGE)
 
@@ -1498,7 +1850,7 @@ func _process_timed_strike(delta: float) -> void:
 			var dur: float = maxf(0.05, _active_attack.approach_duration)
 			var u: float = clampf(_offense_timer / dur, 0.0, 1.0)
 			var ground_pos: Vector2 = _offense_start_pos.lerp(_enemy_home + combat_config.timed_strike_ground_offset, u)
-			var arc_y: float = -72.0 * 4.0 * u * (1.0 - u) + land_offset_y * u
+			var arc_y: float = -42.0 * 4.0 * u * (1.0 - u) + land_offset_y * u
 			_active_unit.actor_root.position = ground_pos
 			_active_unit.sprite.position = Vector2(base_pos.x, base_pos.y + arc_y)
 			_update_unit_shadow(_active_unit, absf(arc_y))
@@ -1526,7 +1878,7 @@ func _process_timed_strike(delta: float) -> void:
 			_offense_timer += delta
 			var dur: float = maxf(0.05, _active_attack.bounce_duration)
 			var u: float = clampf(_offense_timer / dur, 0.0, 1.0)
-			var arc_y: float = land_offset_y - 58.0 * 4.0 * u * (1.0 - u)
+			var arc_y: float = land_offset_y - 34.0 * 4.0 * u * (1.0 - u)
 			_active_unit.actor_root.position = _enemy_home + combat_config.timed_strike_ground_offset
 			_active_unit.sprite.position = Vector2(base_pos.x, base_pos.y + arc_y)
 			_active_unit.sprite.scale = base_scale
@@ -1551,7 +1903,7 @@ func _process_timed_strike(delta: float) -> void:
 			var dur: float = combat_config.player_return_duration
 			var u: float = clampf(_offense_timer / dur, 0.0, 1.0)
 			_active_unit.actor_root.position = _offense_start_pos.lerp(_active_unit.home_pos, u)
-			var arc_y: float = -34.0 * 4.0 * u * (1.0 - u)
+			var arc_y: float = -20.0 * 4.0 * u * (1.0 - u)
 			_active_unit.sprite.position = Vector2(base_pos.x, base_pos.y + arc_y)
 			_active_unit.sprite.scale = base_scale
 			_active_unit.sprite.modulate = Color.WHITE
@@ -1610,6 +1962,8 @@ func _resolve_timed_strike_hit() -> void:
 		_offense_phase = OffensePhase.RETURN
 		_offense_timer = 0.0
 		_offense_start_pos = _active_unit.actor_root.position
+		if not _timed_press_recorded and _action_prompt != null:
+			_action_prompt.hide_prompt()
 
 
 func _get_effective_charge_peak_duration() -> float:
@@ -1638,15 +1992,21 @@ func _process_charge_release(delta: float) -> void:
 				_setup_charge_bar_visuals()
 				if Input.is_action_pressed(hero_action):
 					_offense_phase = OffensePhase.CHARGING
+					if _action_prompt != null:
+						_action_prompt.trigger_press(hero_action, true)
 				else:
 					_offense_phase = OffensePhase.WAIT_CHARGE_HOLD
 					_active_unit.charge_stage_label.text = "HOLD %s!" % hero_btn
+					if _action_prompt != null:
+						_action_prompt.show_cue(hero_action, true, false)
 
 		OffensePhase.WAIT_CHARGE_HOLD:
 			_offense_timer += delta
 			if Input.is_action_pressed(hero_action):
 				_offense_phase = OffensePhase.CHARGING
 				_charge_elapsed = 0.0
+				if _action_prompt != null:
+					_action_prompt.trigger_press(hero_action, true)
 			elif _offense_timer >= 1.6:
 				_pending_hammer_rating = "miss"
 				_begin_hammer_swing()
@@ -1725,6 +2085,8 @@ func _release_hammer_charge() -> void:
 
 func _begin_hammer_swing() -> void:
 	_active_unit.charge_bar_root.visible = false
+	if _action_prompt != null:
+		_action_prompt.hide_prompt()
 	_active_unit.sprite.position = _get_hero_base_offset()
 	_active_unit.sprite.scale = _get_hero_base_scale()
 	_active_unit.sprite.modulate = Color.WHITE
@@ -1793,34 +2155,369 @@ func _finish_player_attack_turn() -> void:
 		if _active_unit.active_stance_type == CharacterData.DefendStanceType.EMPOWER_NEXT:
 			_active_unit.stance_active = false
 
+	_hide_all_unit_overlays()
 	_reset_actor_transforms()
 	_enter_state(BattleState.RESOLVE_DAMAGE)
 
 
 func _setup_charge_bar_visuals() -> void:
 	_active_unit.charge_bar_root.visible = true
-	var bar_w: float = 52.0
+	var bar_w: float = combat_config.charge_bar_width
+	var half_w: float = bar_w * 0.5
 	var low_end: float = _active_attack.charge_low_duration
 	var peak_dur: float = _get_effective_charge_peak_duration()
 	var peak_end: float = low_end + peak_dur
 	var total: float = maxf(0.1, peak_end + _active_attack.charge_overcharge_grace)
 	var peak_start_x: float = (low_end / total) * bar_w
 	var peak_w: float = (peak_dur / total) * bar_w
-	_active_unit.charge_bar_peak.position = Vector2(-26.0 + peak_start_x, -3.0)
-	_active_unit.charge_bar_peak.size = Vector2(maxf(4.0, peak_w), 6.0)
-	_active_unit.charge_bar_fill.size = Vector2(0.0, 6.0)
+	_active_unit.charge_bar_peak.position = Vector2(-half_w + peak_start_x, -2.0)
+	_active_unit.charge_bar_peak.size = Vector2(maxf(3.0, peak_w), 4.0)
+	_active_unit.charge_bar_fill.size = Vector2(0.0, 4.0)
 
 
 func _update_charge_bar_progress(elapsed: float, low_end: float, peak_end: float, total: float) -> void:
-	var bar_w: float = 52.0
+	var bar_w: float = combat_config.charge_bar_width
 	var frac: float = clampf(elapsed / maxf(0.1, total), 0.0, 1.0)
-	_active_unit.charge_bar_fill.size = Vector2(bar_w * frac, 6.0)
+	_active_unit.charge_bar_fill.size = Vector2(bar_w * frac, 4.0)
 	if elapsed < low_end:
 		_active_unit.charge_bar_fill.color = Color(0.28, 0.76, 0.96, 1.0)
 	elif elapsed < peak_end:
 		_active_unit.charge_bar_fill.color = Color(1.0, 0.90, 0.22, 1.0)
 	else:
 		_active_unit.charge_bar_fill.color = Color(0.96, 0.24, 0.24, 1.0)
+
+
+# ==============================================================================
+# DUO / TRIO RHYTHMIC COMBO EXECUTION (RHYTHM_COMBO)
+# ==============================================================================
+
+func _get_rhythm_excellent_window() -> float:
+	var timing_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
+	var empower_bonus: float = combat_config.empower_next_window_bonus if (_active_unit != null and _active_unit.empower_next_active) else 0.0
+	return combat_config.rhythm_excellent_window * timing_scale + empower_bonus + _rhythm_bond_window_bonus
+
+
+func _get_rhythm_good_window() -> float:
+	var timing_scale: float = maxf(0.25, GameState.difficulty_timing_scale)
+	var empower_bonus: float = combat_config.empower_next_window_bonus if (_active_unit != null and _active_unit.empower_next_active) else 0.0
+	return maxf(
+		combat_config.rhythm_good_window * timing_scale + empower_bonus + _rhythm_bond_window_bonus,
+		_get_rhythm_excellent_window()
+	)
+
+
+func _start_rhythm_combo() -> void:
+	_rhythm_slots.clear()
+	_rhythm_intervals.clear()
+	_rhythm_return_starts.clear()
+	_rhythm_beat_index = 0
+	_rhythm_hits_landed = 0
+	_rhythm_chain_broken = false
+
+	var initiator_slot: int = _active_unit.index if _active_unit != null else 0
+	_rhythm_slots = _resolve_combo_slots(_active_attack, initiator_slot)
+	if _rhythm_slots.is_empty():
+		_enter_state(BattleState.RESOLVE_DAMAGE)
+		return
+
+	var total_beats: int = _rhythm_slots.size()
+	var intervals_src: Array[float] = _active_attack.beat_intervals
+	var lead_in: float = maxf(0.15, _active_attack.approach_duration)
+	for i: int in range(total_beats):
+		var beat_dur: float = lead_in
+		if intervals_src.size() >= total_beats:
+			beat_dur = maxf(0.15, intervals_src[i])
+		elif i == 0:
+			beat_dur = lead_in
+		elif not intervals_src.is_empty():
+			beat_dur = maxf(0.15, intervals_src[mini(i - 1, intervals_src.size() - 1)])
+		_rhythm_intervals.append(beat_dur)
+
+	_rhythm_bond_window_bonus = _get_combo_bond_window_bonus(_rhythm_slots)
+	_begin_rhythm_beat(0)
+
+
+func _begin_rhythm_beat(beat_idx: int) -> void:
+	_rhythm_beat_index = beat_idx
+	_rhythm_beat_elapsed = 0.0
+	_rhythm_grace_timer = 0.0
+	_rhythm_press_recorded = false
+	_rhythm_press_offset = 999.0
+	_rhythm_press_too_early = false
+	_offense_phase = OffensePhase.RHYTHM_BEAT
+
+	_hide_all_unit_overlays()
+	if beat_idx < 0 or beat_idx >= _rhythm_slots.size():
+		_begin_rhythm_return()
+		return
+
+	var slot_idx: int = _rhythm_slots[beat_idx]
+	var beat_unit: PartyUnit = _party_units[slot_idx]
+	_rhythm_beat_start_pos = beat_unit.actor_root.position
+
+	var hero_btn: String = _get_hero_badge(slot_idx)
+	var total_beats: int = _rhythm_slots.size()
+	var beat_dur: float = _rhythm_intervals[beat_idx]
+	var eff_exc: float = _get_rhythm_excellent_window()
+	var accent_col: Color = beat_unit.data.trim_color
+
+	beat_unit.target_reticle.visible = true
+	beat_unit.target_reticle.modulate = accent_col
+	beat_unit.target_reticle.scale = Vector2.ONE
+	beat_unit.target_arrow.visible = true
+	beat_unit.target_arrow.modulate = Color(1.0, 0.92, 0.34, 1.0)
+	beat_unit.target_prompt_panel.visible = true
+	beat_unit.target_prompt_label.text = "%s BEAT %d/%d!" % [hero_btn, beat_idx + 1, total_beats]
+	beat_unit.target_prompt_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.42, 1.0))
+	if beat_unit.target_prompt_style != null:
+		beat_unit.target_prompt_style.border_color = accent_col
+
+	# Repurpose the hero's overhead bar as a crisp beat-sync meter
+	var bar_w: float = combat_config.charge_bar_width
+	var half_w: float = bar_w * 0.5
+	var peak_frac: float = clampf(eff_exc / maxf(0.1, beat_dur), 0.12, 0.45)
+	var peak_w: float = maxf(4.0, bar_w * peak_frac)
+	beat_unit.charge_bar_root.visible = true
+	beat_unit.charge_bar_peak.position = Vector2(-half_w + (bar_w - peak_w), -2.0)
+	beat_unit.charge_bar_peak.size = Vector2(peak_w, 4.0)
+	beat_unit.charge_bar_fill.size = Vector2(0.0, 4.0)
+	beat_unit.charge_bar_fill.color = accent_col
+	beat_unit.charge_stage_label.text = "PRESS %s!" % hero_btn
+	beat_unit.charge_stage_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.56, 1.0))
+	if _action_prompt != null:
+		_action_prompt.show_cue(_get_hero_input_action(slot_idx), true, false)
+
+	var bond_ms: int = roundi(_rhythm_bond_window_bonus * 1000.0)
+	var bond_suffix: String = "  |  Bond Bonus: +%dms" % bond_ms if bond_ms > 0 else ""
+	_banner_label.text = "%s — BEAT %d/%d: %s %s!" % [
+		_active_attack.move_name.to_upper(),
+		beat_idx + 1,
+		total_beats,
+		hero_btn,
+		beat_unit.data.display_name.to_upper(),
+	]
+	_info_label.text = "Tap %s right as the bar hits GOLD!%s" % [hero_btn, bond_suffix]
+
+
+func _handle_rhythm_combo_input(event: InputEvent) -> void:
+	if _offense_phase != OffensePhase.RHYTHM_BEAT and _offense_phase != OffensePhase.RHYTHM_GRACE:
+		return
+	if _rhythm_beat_index < 0 or _rhythm_beat_index >= _rhythm_slots.size():
+		return
+
+	var pressed_slot: int = -1
+	for i: int in range(_party_units.size()):
+		if event.is_action_pressed(_get_hero_input_action(i)):
+			pressed_slot = i
+			break
+	if pressed_slot == -1:
+		return
+
+	get_viewport().set_input_as_handled()
+	if _rhythm_press_recorded or _rhythm_press_too_early:
+		return
+
+	var expected_slot: int = _rhythm_slots[_rhythm_beat_index]
+	var beat_unit: PartyUnit = _party_units[expected_slot]
+	if pressed_slot != expected_slot:
+		_rhythm_press_too_early = true
+		var wrong_unit: PartyUnit = _party_units[pressed_slot]
+		_spawn_floating_text(wrong_unit.actor_root.position + combat_config.floating_text_head_offset, "WRONG BTN!", Color(0.95, 0.45, 0.45, 1.0), 8, 22.0)
+		if _offense_phase == OffensePhase.RHYTHM_GRACE:
+			_resolve_rhythm_beat()
+		return
+
+	var expected_action: StringName = _get_hero_input_action(expected_slot)
+	var eff_good: float = _get_rhythm_good_window()
+	if _offense_phase == OffensePhase.RHYTHM_BEAT:
+		var beat_dur: float = _rhythm_intervals[_rhythm_beat_index]
+		var time_to_beat: float = beat_dur - _rhythm_beat_elapsed
+		if time_to_beat <= eff_good:
+			_rhythm_press_recorded = true
+			_rhythm_press_offset = -time_to_beat
+			beat_unit.sprite.modulate = Color(1.45, 1.40, 0.72, 1.0)
+			if _action_prompt != null:
+				_action_prompt.trigger_press(expected_action, false)
+		else:
+			_rhythm_press_too_early = true
+			_spawn_floating_text(beat_unit.actor_root.position + combat_config.floating_text_head_offset, "EARLY!", Color(0.88, 0.60, 0.46, 1.0), 8, 22.0)
+	elif _offense_phase == OffensePhase.RHYTHM_GRACE:
+		_rhythm_press_recorded = true
+		_rhythm_press_offset = _rhythm_grace_timer
+		if _action_prompt != null:
+			_action_prompt.trigger_press(expected_action, false)
+		_resolve_rhythm_beat()
+
+
+func _process_rhythm_combo(delta: float) -> void:
+	var base_pos: Vector2 = _get_hero_base_offset()
+	var base_scale: Vector2 = _get_hero_base_scale()
+
+	if _offense_phase == OffensePhase.RHYTHM_RETURN:
+		_offense_timer += delta
+		var ret_dur: float = maxf(0.05, combat_config.rhythm_return_duration)
+		var u: float = clampf(_offense_timer / ret_dur, 0.0, 1.0)
+		var arc_y: float = -24.0 * 4.0 * u * (1.0 - u)
+		for unit: PartyUnit in _party_units:
+			var start_pos: Vector2 = _rhythm_return_starts.get(unit.index, unit.home_pos) as Vector2
+			unit.actor_root.position = start_pos.lerp(unit.home_pos, u)
+			if start_pos.distance_to(unit.home_pos) > 1.0:
+				unit.sprite.position = Vector2(base_pos.x, base_pos.y + arc_y)
+				_update_unit_shadow(unit, absf(arc_y))
+			else:
+				unit.sprite.position = base_pos
+				_update_unit_shadow(unit, 0.0)
+			unit.sprite.scale = base_scale
+			_apply_stance_tint(unit)
+		if _offense_timer >= ret_dur:
+			_finish_player_attack_turn()
+		return
+
+	if _rhythm_beat_index < 0 or _rhythm_beat_index >= _rhythm_slots.size():
+		_begin_rhythm_return()
+		return
+
+	var active_slot: int = _rhythm_slots[_rhythm_beat_index]
+	var beat_unit: PartyUnit = _party_units[active_slot]
+	var beat_dur: float = _rhythm_intervals[_rhythm_beat_index]
+	var eff_exc: float = _get_rhythm_excellent_window()
+	var eff_good: float = _get_rhythm_good_window()
+
+	# Gently return non-active heroes back toward home positions between beats
+	for unit: PartyUnit in _party_units:
+		if unit == beat_unit:
+			continue
+		if unit.actor_root.position.distance_to(unit.home_pos) > 1.0:
+			unit.actor_root.position = unit.actor_root.position.lerp(unit.home_pos, clampf(delta * 9.0, 0.0, 1.0))
+		unit.sprite.position = base_pos
+		unit.sprite.scale = base_scale
+		_update_unit_shadow(unit, 0.0)
+		_apply_stance_tint(unit)
+
+	if _offense_phase == OffensePhase.RHYTHM_BEAT:
+		_rhythm_beat_elapsed += delta
+		var u: float = clampf(_rhythm_beat_elapsed / maxf(0.05, beat_dur), 0.0, 1.0)
+		var strike_target: Vector2 = _enemy_home + combat_config.rhythm_strike_lunge_offset + Vector2(0.0, float(active_slot - 1) * 10.0)
+		var arc_y: float = -24.0 * 4.0 * u * (1.0 - u)
+		beat_unit.actor_root.position = _rhythm_beat_start_pos.lerp(strike_target, u)
+		beat_unit.sprite.position = Vector2(base_pos.x, base_pos.y + arc_y)
+		_update_unit_shadow(beat_unit, absf(arc_y))
+
+		var remaining: float = maxf(0.0, beat_dur - _rhythm_beat_elapsed)
+		var pulse_amt: float = combat_config.rhythm_beat_pulse_scale
+		var beat_proximity: float = clampf(1.0 - (remaining / maxf(0.05, eff_good * 1.5)), 0.0, 1.0)
+		var reticle_scale: float = 1.0 + pulse_amt * beat_proximity
+		beat_unit.target_reticle.scale = Vector2(reticle_scale, reticle_scale)
+		beat_unit.target_arrow.position = combat_config.target_arrow_base_offset + Vector2(0.0, -3.0 * beat_proximity)
+
+		var bar_w: float = combat_config.charge_bar_width
+		beat_unit.charge_bar_fill.size = Vector2(bar_w * u, 4.0)
+		if remaining <= eff_exc:
+			beat_unit.charge_bar_fill.color = Color(1.0, 0.92, 0.24, 1.0)
+			beat_unit.target_reticle.modulate = Color(1.0, 0.94, 0.30, 1.0)
+			beat_unit.charge_stage_label.text = "NOW! %s" % _get_hero_badge(active_slot)
+			beat_unit.sprite.scale = Vector2(base_scale.x * (1.0 + pulse_amt * 0.45), base_scale.y * (1.0 - pulse_amt * 0.25))
+			if not _rhythm_press_recorded:
+				beat_unit.sprite.modulate = Color(1.38, 1.32, 0.72, 1.0)
+		elif remaining <= eff_good:
+			beat_unit.charge_bar_fill.color = Color(0.45, 0.96, 0.58, 1.0)
+			beat_unit.target_reticle.modulate = Color(0.50, 0.98, 0.65, 1.0)
+			beat_unit.sprite.scale = base_scale
+			if not _rhythm_press_recorded:
+				beat_unit.sprite.modulate = Color(1.12, 1.22, 1.08, 1.0)
+		else:
+			beat_unit.charge_bar_fill.color = beat_unit.data.trim_color
+			beat_unit.sprite.scale = base_scale
+			if not _rhythm_press_recorded:
+				beat_unit.sprite.modulate = Color.WHITE
+
+		if _rhythm_beat_elapsed >= beat_dur:
+			if _rhythm_press_recorded or _rhythm_press_too_early:
+				_resolve_rhythm_beat()
+			else:
+				_offense_phase = OffensePhase.RHYTHM_GRACE
+				_rhythm_grace_timer = 0.0
+				beat_unit.charge_bar_fill.size = Vector2(bar_w, 4.0)
+				beat_unit.charge_bar_fill.color = Color(1.0, 0.92, 0.24, 1.0)
+				beat_unit.sprite.scale = Vector2(base_scale.x * 1.12, base_scale.y * 0.88)
+
+	elif _offense_phase == OffensePhase.RHYTHM_GRACE:
+		_rhythm_grace_timer += delta
+		if _rhythm_grace_timer >= eff_good:
+			_resolve_rhythm_beat()
+
+
+func _resolve_rhythm_beat() -> void:
+	if _rhythm_beat_index < 0 or _rhythm_beat_index >= _rhythm_slots.size():
+		_begin_rhythm_return()
+		return
+
+	var slot_idx: int = _rhythm_slots[_rhythm_beat_index]
+	var beat_unit: PartyUnit = _party_units[slot_idx]
+	beat_unit.sprite.scale = _get_hero_base_scale()
+	beat_unit.sprite.modulate = Color.WHITE
+	_hide_all_unit_overlays()
+
+	var eff_exc: float = _get_rhythm_excellent_window()
+	var eff_good: float = _get_rhythm_good_window()
+	var abs_offset: float = absf(_rhythm_press_offset) if _rhythm_press_recorded else 999.0
+
+	var multiplier: float = combat_config.rhythm_miss_mult
+	var rating_text: String = "MISS"
+	var rating_color: Color = Color(0.82, 0.56, 0.56, 1.0)
+	var hitstop: float = 0.0
+	var is_hit: bool = false
+
+	if _rhythm_press_recorded and abs_offset <= eff_exc:
+		multiplier = combat_config.rhythm_excellent_mult
+		rating_text = "EXCELLENT!"
+		rating_color = Color(1.0, 0.88, 0.22, 1.0)
+		hitstop = combat_config.hitstop_excellent
+		is_hit = true
+		_rhythm_hits_landed += 1
+		_attack_had_excellent = true
+		_excellent_count += 1
+		_trigger_camera_shake(combat_config.camera_shake_strength * 1.15, combat_config.camera_shake_duration, combat_config.camera_zoom_punch)
+	elif _rhythm_press_recorded and abs_offset <= eff_good:
+		multiplier = combat_config.rhythm_good_mult
+		rating_text = "GOOD!"
+		rating_color = Color(0.45, 0.94, 0.56, 1.0)
+		hitstop = combat_config.hitstop_good
+		is_hit = true
+		_rhythm_hits_landed += 1
+		_trigger_camera_shake(combat_config.camera_shake_strength * 0.55, combat_config.camera_shake_duration * 0.65, combat_config.camera_zoom_punch * 0.45)
+
+	var dmg: int = _apply_damage_to_enemy(_active_attack.base_power, multiplier)
+	_spawn_floating_text(_enemy_home + combat_config.floating_text_head_offset, rating_text, rating_color, 11)
+	_spawn_floating_text(_enemy_home + combat_config.floating_text_torso_offset + Vector2(18, 0), "-%d" % dmg, Color(1.0, 0.42, 0.36, 1.0), 10)
+	if hitstop > 0.0:
+		_hitstop_timer = hitstop
+
+	if _enemy_hp <= 0:
+		_begin_rhythm_return()
+		return
+
+	if not is_hit and combat_config.rhythm_miss_breaks_chain:
+		_rhythm_chain_broken = true
+		_spawn_floating_text(beat_unit.actor_root.position + combat_config.floating_text_torso_offset, "CHAIN BROKEN!", Color(1.0, 0.46, 0.42, 1.0), 9)
+		_begin_rhythm_return()
+		return
+
+	if _rhythm_beat_index + 1 < _rhythm_slots.size():
+		_begin_rhythm_beat(_rhythm_beat_index + 1)
+	else:
+		if _rhythm_hits_landed == _rhythm_slots.size():
+			_spawn_floating_text(_enemy_home + combat_config.floating_text_head_offset + Vector2(0, -18), "COMBO FINISH!", Color(1.0, 0.92, 0.36, 1.0), 11)
+		_begin_rhythm_return()
+
+
+func _begin_rhythm_return() -> void:
+	_hide_all_unit_overlays()
+	_rhythm_return_starts.clear()
+	for unit: PartyUnit in _party_units:
+		_rhythm_return_starts[unit.index] = unit.actor_root.position
+	_offense_phase = OffensePhase.RHYTHM_RETURN
+	_offense_timer = 0.0
 
 
 # ==============================================================================
@@ -1848,14 +2545,49 @@ func _get_defense_windows(is_parry: bool, defender: PartyUnit = null) -> Vector2
 	return Vector2(dodge_perfect, dodge_good)
 
 
-func _pick_enemy_target_and_defender() -> void:
+func _get_effective_enemy_tier() -> EnemyMoveData.AttackTier:
+	if _is_multi_beat_move:
+		return _boss_current_beat_tier
+	if _active_enemy_move != null:
+		return _active_enemy_move.attack_tier
+	return EnemyMoveData.AttackTier.REGULAR
+
+
+func _get_effective_telegraph_duration() -> float:
+	if _is_multi_beat_move:
+		return maxf(0.1, _boss_current_beat_delay)
+	if _active_enemy_move != null:
+		return maxf(0.1, _active_enemy_move.telegraph_duration)
+	return 0.65
+
+
+func _get_effective_telegraph_color() -> Color:
+	if _is_multi_beat_move:
+		if _boss_current_beat_tier == EnemyMoveData.AttackTier.SPECIAL:
+			return combat_config.boss_special_telegraph_color
+		return combat_config.boss_regular_telegraph_color
+	if _active_enemy_move != null:
+		return _active_enemy_move.telegraph_color
+	return Color.YELLOW
+
+
+func _get_effective_enemy_move_power() -> int:
+	if _active_enemy_move != null and _active_enemy_move.base_power > 0:
+		return _active_enemy_move.base_power
+	return maxi(1, _enemy_base_attack)
+
+
+func _pick_enemy_target_and_defender(forced_target: PartyUnit = null) -> void:
 	var living: Array[PartyUnit] = _get_living_party_units()
 	if living.is_empty():
 		_target_unit = null
 		_defender_unit = null
 		return
 
-	_target_unit = living[_rng.randi_range(0, living.size() - 1)]
+	if forced_target != null and forced_target.is_in_battle():
+		_target_unit = forced_target
+	else:
+		_target_unit = living[_rng.randi_range(0, living.size() - 1)]
 	_defender_unit = _target_unit
 	_defender_anchor_pos = _target_unit.home_pos
 
@@ -1871,14 +2603,124 @@ func _pick_enemy_target_and_defender() -> void:
 			break
 
 
+func _pick_boss_beat_target() -> PartyUnit:
+	var living: Array[PartyUnit] = _get_living_party_units()
+	if living.is_empty():
+		return null
+	var mode: String = _active_enemy_move.target_mode.to_lower() if _active_enemy_move != null else "cycle"
+	match mode:
+		"single":
+			if _boss_locked_single_target == null or not _boss_locked_single_target.is_in_battle():
+				_boss_locked_single_target = living[_rng.randi_range(0, living.size() - 1)]
+			return _boss_locked_single_target
+		"random":
+			return living[_rng.randi_range(0, living.size() - 1)]
+		_:
+			var chosen: PartyUnit = living[_boss_cycle_target_cursor % living.size()]
+			_boss_cycle_target_cursor += 1
+			return chosen
+
+
+func _clear_beat_defense_state() -> void:
+	_defense_choice = DefenseChoice.NONE
+	_defense_grade = DefenseGrade.MISS
+	_defense_pose_timer = 0.0
+	if _action_prompt != null:
+		_action_prompt.hide_prompt()
+	var hero_pos: Vector2 = _get_hero_base_offset()
+	var hero_scale: Vector2 = _get_hero_base_scale()
+	for unit: PartyUnit in _party_units:
+		if unit.has_escaped:
+			continue
+		unit.actor_root.position = unit.home_pos
+		if unit.lockout_timer <= 0.0:
+			unit.hammer.visible = false
+			unit.sprite.position = hero_pos
+			unit.sprite.scale = hero_scale
+			_update_unit_shadow(unit, 0.0)
+			_apply_stance_tint(unit)
+
+
+func _setup_boss_beat_telegraph(beat_idx: int) -> void:
+	_clear_beat_defense_state()
+	_boss_beat_index = beat_idx
+
+	var delays: Array[float] = _active_enemy_move.multi_beat_delays
+	var tiers: Array[EnemyMoveData.AttackTier] = _active_enemy_move.multi_beat_tiers
+	if not delays.is_empty():
+		_boss_current_beat_delay = maxf(0.1, delays[mini(beat_idx, delays.size() - 1)])
+	else:
+		_boss_current_beat_delay = maxf(0.1, _active_enemy_move.telegraph_duration)
+
+	if not tiers.is_empty():
+		var raw_tier: EnemyMoveData.AttackTier = tiers[mini(beat_idx, tiers.size() - 1)]
+		_boss_current_beat_tier = EnemyMoveData.AttackTier.SPECIAL if raw_tier == EnemyMoveData.AttackTier.SPECIAL else EnemyMoveData.AttackTier.REGULAR
+	else:
+		_boss_current_beat_tier = EnemyMoveData.AttackTier.REGULAR
+
+	var chosen_target: PartyUnit = _pick_boss_beat_target()
+	_pick_enemy_target_and_defender(chosen_target)
+	if _defender_unit == null:
+		_enter_state(BattleState.DEFEAT)
+		return
+
+	_defense_state = DefenseState.LOCKOUT if _defender_unit.lockout_timer > 0.0 else DefenseState.NONE
+
+	var tell_color: Color = _get_effective_telegraph_color()
+	var is_special_beat: bool = _boss_current_beat_tier == EnemyMoveData.AttackTier.SPECIAL
+	var hero_btn: String = _get_hero_badge(_defender_unit.index)
+
+	_show_defender_target_tell()
+	_telegraph_panel.visible = true
+	_telegraph_label.text = "BEAT %d/%d %s" % [beat_idx + 1, _boss_beat_count, "SPECIAL!" if is_special_beat else "ATTACK!"]
+	_telegraph_label.add_theme_color_override("font_color", tell_color)
+
+	if _defender_unit != _target_unit:
+		_banner_label.text = "%s (Beat %d/%d): %s %s intercepts for %s!" % [
+			_active_enemy_move.move_name,
+			beat_idx + 1,
+			_boss_beat_count,
+			hero_btn,
+			_defender_unit.data.display_name,
+			_target_unit.data.display_name,
+		]
+	else:
+		_banner_label.text = "%s (Beat %d/%d) targets %s %s!" % [
+			_active_enemy_move.move_name,
+			beat_idx + 1,
+			_boss_beat_count,
+			hero_btn,
+			_defender_unit.data.display_name,
+		]
+
+	if is_special_beat:
+		_info_label.text = "BEAT %d/%d SPECIAL on %s!  Tap %s Timed Guard   |   Hold %s + %s Parry" % [
+			beat_idx + 1,
+			_boss_beat_count,
+			_defender_unit.data.display_name,
+			hero_btn,
+			_get_parry_badge(),
+			hero_btn,
+		]
+	else:
+		_info_label.text = "BEAT %d/%d ATTACK on %s!  Tap %s Dodge   |   Hold %s + %s Parry" % [
+			beat_idx + 1,
+			_boss_beat_count,
+			_defender_unit.data.display_name,
+			hero_btn,
+			_get_parry_badge(),
+			hero_btn,
+		]
+
+
 func _show_defender_target_tell() -> void:
 	if _defender_unit == null or _active_enemy_move == null:
 		return
 	if combat_config != null and not combat_config.show_debug_target_tell:
 		_hide_defender_target_tell()
 		return
-	var is_special: bool = _active_enemy_move.attack_tier != EnemyMoveData.AttackTier.REGULAR
-	var tell_color: Color = _active_enemy_move.telegraph_color
+	var is_special: bool = _get_effective_enemy_tier() != EnemyMoveData.AttackTier.REGULAR
+	var tell_color: Color = _get_effective_telegraph_color()
 	var hero_btn: String = _get_hero_badge(_defender_unit.index)
 
 	_defender_unit.target_reticle.visible = true
@@ -1887,19 +2729,26 @@ func _show_defender_target_tell() -> void:
 	_defender_unit.target_arrow.visible = true
 	_defender_unit.target_arrow.modulate = tell_color
 	_defender_unit.target_prompt_panel.visible = true
-	_defender_unit.target_prompt_label.text = "%s %s" % [hero_btn, "GUARD!" if is_special else "DODGE!"]
+	if _is_multi_beat_move:
+		_defender_unit.target_prompt_label.text = "%s %d/%d %s" % [hero_btn, _boss_beat_index + 1, _boss_beat_count, "GUARD!" if is_special else "DODGE!"]
+	else:
+		_defender_unit.target_prompt_label.text = "%s %s" % [hero_btn, "GUARD!" if is_special else "DODGE!"]
 	_defender_unit.target_prompt_label.add_theme_color_override("font_color", tell_color)
 	if _defender_unit.target_prompt_style != null:
 		_defender_unit.target_prompt_style.border_color = tell_color
+	if _action_prompt != null:
+		_action_prompt.show_cue(_get_hero_input_action(_defender_unit.index), true, true)
 
 
-func _hide_defender_target_tell() -> void:
+func _hide_defender_target_tell(hide_prompts: bool = true) -> void:
 	if _telegraph_line != null:
 		_telegraph_line.visible = false
 	for unit: PartyUnit in _party_units:
 		unit.target_reticle.visible = false
 		unit.target_arrow.visible = false
 		unit.target_prompt_panel.visible = false
+	if hide_prompts and _action_prompt != null:
+		_action_prompt.hide_prompt()
 
 
 func _start_enemy_telegraph() -> void:
@@ -1907,6 +2756,25 @@ func _start_enemy_telegraph() -> void:
 		_enter_state(BattleState.RESOLVE_DAMAGE)
 		return
 
+	if _boss_continuing_beat:
+		_boss_continuing_beat = false
+		_setup_boss_beat_telegraph(_boss_beat_index)
+		return
+
+	if _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.BOSS_DUO_TRIO:
+		_is_multi_beat_move = true
+		_boss_beat_index = 0
+		_boss_beat_count = maxi(1, maxi(_active_enemy_move.multi_beat_delays.size(), _active_enemy_move.multi_beat_tiers.size()))
+		_boss_cycle_target_cursor = 0
+		_boss_locked_single_target = null
+		_enemy_hits_remaining = 1
+		_clear_defense_state()
+		_setup_boss_beat_telegraph(0)
+		return
+
+	_is_multi_beat_move = false
+	_boss_beat_index = 0
+	_boss_beat_count = 1
 	_clear_defense_state()
 	_pick_enemy_target_and_defender()
 	if _defender_unit == null:
@@ -1917,7 +2785,7 @@ func _start_enemy_telegraph() -> void:
 	_show_defender_target_tell()
 	_telegraph_panel.visible = true
 	_telegraph_label.text = _active_enemy_move.telegraph_label
-	_telegraph_label.add_theme_color_override("font_color", _active_enemy_move.telegraph_color)
+	_telegraph_label.add_theme_color_override("font_color", _get_effective_telegraph_color())
 
 	var hero_btn: String = _get_hero_badge(_defender_unit.index)
 	if _defender_unit != _target_unit:
@@ -1936,27 +2804,31 @@ func _start_enemy_telegraph() -> void:
 			_active_enemy_move.move_name,
 		]
 
-	if _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.SPECIAL:
-		_info_label.text = "SPECIAL on %s!  Tap %s Timed Guard   |   Hold [Shift/RB] + %s Parry (+Counter!)" % [
+	if _get_effective_enemy_tier() == EnemyMoveData.AttackTier.SPECIAL:
+		_info_label.text = "SPECIAL on %s!  Tap %s Timed Guard   |   Hold %s + %s Parry (+Counter!)" % [
 			_defender_unit.data.display_name,
 			hero_btn,
+			_get_parry_badge(),
 			hero_btn,
 		]
 	else:
-		_info_label.text = "ATTACK on %s!  Tap %s Dodge   |   Hold [Shift/RB] + %s Parry (+Counter!)" % [
+		_info_label.text = "ATTACK on %s!  Tap %s Dodge   |   Hold %s + %s Parry (+Counter!)" % [
 			_defender_unit.data.display_name,
 			hero_btn,
+			_get_parry_badge(),
 			hero_btn,
 		]
 
 
 func _process_enemy_telegraph(delta: float) -> void:
 	_state_timer += delta
-	var dur: float = maxf(0.1, _active_enemy_move.telegraph_duration)
+	var dur: float = _get_effective_telegraph_duration()
 	var u: float = clampf(_state_timer / dur, 0.0, 1.0)
+	var tell_color: Color = _get_effective_telegraph_color()
+	var eff_tier: EnemyMoveData.AttackTier = _get_effective_enemy_tier()
 
 	var flash_pulse: float = 0.5 + 0.5 * sin(_state_timer * 26.0)
-	_enemy_sprite.modulate = Color.WHITE.lerp(_active_enemy_move.telegraph_color * 1.45, flash_pulse)
+	_enemy_sprite.modulate = Color.WHITE.lerp(tell_color * 1.45, flash_pulse)
 
 	var aim_vec: Vector2 = _defender_anchor_pos - _enemy_home
 	var aim_dir: Vector2 = aim_vec.normalized() if aim_vec.length_squared() > 0.001 else Vector2.LEFT
@@ -1968,10 +2840,12 @@ func _process_enemy_telegraph(delta: float) -> void:
 		_defender_unit.target_arrow.position = combat_config.target_arrow_base_offset + Vector2(0.0, sin(_state_timer * 18.0) * 3.0)
 		var reticle_scale: float = 1.0 + 0.08 * sin(_state_timer * 22.0)
 		_defender_unit.target_reticle.scale = Vector2(reticle_scale, reticle_scale)
-		_defender_unit.target_reticle.modulate = Color.WHITE.lerp(_active_enemy_move.telegraph_color, 0.45 + 0.55 * flash_pulse)
+		_defender_unit.target_reticle.modulate = Color.WHITE.lerp(tell_color, 0.45 + 0.55 * flash_pulse)
+		if _action_prompt != null and _defense_state == DefenseState.NONE:
+			_action_prompt.set_parry_held(Input.is_action_pressed("combat_parry_mod"))
 
 	var enemy_base_scale: Vector2 = _get_enemy_base_scale()
-	if _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.REGULAR:
+	if eff_tier == EnemyMoveData.AttackTier.REGULAR:
 		_enemy_sprite.scale = Vector2(lerpf(enemy_base_scale.x, enemy_base_scale.x * 1.15, u), lerpf(enemy_base_scale.y, enemy_base_scale.y * 0.825, u))
 		_enemy_sprite.rotation = lerpf(0.0, aim_tilt, u)
 		_enemy_actor.position = _enemy_home - aim_dir * lerpf(0.0, pullback_dist * 0.85, u)
@@ -1986,10 +2860,10 @@ func _process_enemy_telegraph(delta: float) -> void:
 			_telegraph_line.visible = true
 			_telegraph_line.width = combat_config.enemy_telegraph_line_width
 			_telegraph_line.points = PackedVector2Array([
-				_enemy_actor.position + Vector2(-20.0, -28.0),
-				_defender_anchor_pos + Vector2(18.0, -28.0),
+				_enemy_actor.position + Vector2(-10.0, -16.0),
+				_defender_anchor_pos + Vector2(10.0, -16.0),
 			])
-			var line_col: Color = _active_enemy_move.telegraph_color
+			var line_col: Color = tell_color
 			line_col.a = 0.25 + 0.45 * flash_pulse
 			_telegraph_line.default_color = line_col
 		else:
@@ -2017,7 +2891,7 @@ func _get_time_until_enemy_impact() -> float:
 	if _active_enemy_move == null:
 		return 999.0
 	if _state == BattleState.ENEMY_TELEGRAPH:
-		var tele_left: float = maxf(0.0, _active_enemy_move.telegraph_duration - _state_timer)
+		var tele_left: float = maxf(0.0, _get_effective_telegraph_duration() - _state_timer)
 		return tele_left + _active_enemy_move.lunge_duration
 	if _state == BattleState.ENEMY_ATTACK_EXEC:
 		if _in_late_grace:
@@ -2040,7 +2914,7 @@ func _handle_defense_input(event: InputEvent) -> void:
 
 	get_viewport().set_input_as_handled()
 	var unit: PartyUnit = _party_units[pressed_slot]
-	if unit == null or not unit.is_alive():
+	if unit == null or not unit.is_in_battle():
 		return
 	if unit.lockout_timer > 0.0:
 		return
@@ -2087,11 +2961,17 @@ func _apply_defense_pose_visual() -> void:
 	if _defender_unit == null:
 		return
 	var base_scale: Vector2 = _get_hero_base_scale()
+	if _action_prompt != null:
+		_action_prompt.trigger_press(
+			_get_hero_input_action(_defender_unit.index),
+			true,
+			_defense_choice == DefenseChoice.PARRY
+		)
 	if _defense_choice == DefenseChoice.PARRY:
 		_defender_unit.hammer.visible = true
 		_defender_unit.hammer.rotation = -0.85
 		_defender_unit.sprite.modulate = Color(1.15, 1.25, 1.55, 1.0)
-	elif _active_enemy_move != null and _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.SPECIAL:
+	elif _active_enemy_move != null and _get_effective_enemy_tier() == EnemyMoveData.AttackTier.SPECIAL:
 		_defender_unit.sprite.scale = Vector2(base_scale.x * 1.075, base_scale.y * 0.90)
 		_defender_unit.sprite.modulate = Color(0.70, 0.95, 1.35, 1.0)
 	else:
@@ -2102,6 +2982,8 @@ func _apply_defense_pose_visual() -> void:
 func _trigger_unit_whiff_lockout(unit: PartyUnit, is_parry: bool, popup_text: String = "TOO EARLY!") -> void:
 	if unit == null:
 		return
+	if unit == _defender_unit and _action_prompt != null:
+		_action_prompt.hide_prompt()
 	unit.lockout_is_parry = is_parry
 	unit.lockout_elapsed = 0.0
 	unit.lockout_timer = combat_config.parry_whiff_lockout if is_parry else combat_config.dodge_whiff_lockout
@@ -2154,7 +3036,7 @@ func _process_defense_timers(delta: float) -> void:
 		if (
 			_defense_choice == DefenseChoice.DODGE_OR_GUARD
 			and _active_enemy_move != null
-			and _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.REGULAR
+			and _get_effective_enemy_tier() == EnemyMoveData.AttackTier.REGULAR
 		):
 			var hop_u: float = clampf(_defense_pose_timer / maxf(0.05, combat_config.dodge_hop_duration), 0.0, 1.0)
 			var jump_h: float = combat_config.dodge_hop_height * 4.0 * hop_u * (1.0 - hop_u)
@@ -2176,7 +3058,7 @@ func _process_defense_timers(delta: float) -> void:
 				unit.hammer.rotation = lerpf(-0.85, 0.95, whiff_u)
 				unit.sprite.position = Vector2(base_pos.x + lerpf(0.0, 4.0, whiff_u), base_pos.y + 1.0)
 				unit.sprite.scale = Vector2(base_scale.x * 1.03, base_scale.y * 0.94)
-			elif _active_enemy_move != null and _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.REGULAR:
+			elif _active_enemy_move != null and _get_effective_enemy_tier() == EnemyMoveData.AttackTier.REGULAR:
 				var hop_h: float = (combat_config.dodge_hop_height * 0.42) * 4.0 * whiff_u * (1.0 - whiff_u)
 				unit.sprite.position = Vector2(base_pos.x, base_pos.y - hop_h)
 				unit.sprite.scale = Vector2(base_scale.x * lerpf(0.94, 1.06, whiff_u), base_scale.y * lerpf(1.06, 0.91, whiff_u))
@@ -2196,15 +3078,27 @@ func _process_enemy_attack(delta: float) -> void:
 	var enemy_base_scale: Vector2 = _get_enemy_base_scale()
 	if _enemy_returning:
 		_enemy_return_timer += delta
-		var return_dur: float = combat_config.enemy_return_duration
-		var return_u: float = clampf(_enemy_return_timer / return_dur, 0.0, 1.0)
+		var has_next_boss_beat: bool = _is_multi_beat_move and (_boss_beat_index + 1 < _boss_beat_count) and _enemy_hp > 0 and not _get_living_party_units().is_empty()
+		var return_dur: float = combat_config.boss_beat_return_duration if has_next_boss_beat else combat_config.enemy_return_duration
+		var return_u: float = clampf(_enemy_return_timer / maxf(0.05, return_dur), 0.0, 1.0)
 		_enemy_actor.position = _enemy_return_start.lerp(_enemy_home, return_u)
 		_enemy_sprite.position = enemy_base_pos
 		_enemy_sprite.rotation = 0.0
 		if _enemy_return_timer >= return_dur:
 			_enemy_actor.position = _enemy_home
+			if _action_prompt != null:
+				_action_prompt.hide_prompt()
+			if _is_multi_beat_move:
+				if has_next_boss_beat:
+					_boss_beat_index += 1
+					_boss_continuing_beat = true
+					_enter_state(BattleState.ENEMY_TELEGRAPH)
+				else:
+					_is_multi_beat_move = false
+					_enter_state(BattleState.RESOLVE_DAMAGE)
+				return
 			_enemy_hits_remaining -= 1
-			if _enemy_hits_remaining > 0 and _enemy_hp > 0 and _defender_unit != null and _defender_unit.is_alive():
+			if _enemy_hits_remaining > 0 and _enemy_hp > 0 and _defender_unit != null and _defender_unit.is_in_battle():
 				_clear_defense_state()
 				_start_enemy_lunge()
 			else:
@@ -2221,17 +3115,23 @@ func _process_enemy_attack(delta: float) -> void:
 			_resolve_enemy_impact()
 		return
 
+	var show_debug_tell: bool = combat_config == null or combat_config.show_debug_target_tell
+	if show_debug_tell and _defender_unit != null and _action_prompt != null and _defense_state == DefenseState.NONE:
+		_action_prompt.set_parry_held(Input.is_action_pressed("combat_parry_mod"))
+
 	_lunge_elapsed += delta
 	var dur: float = maxf(0.08, _active_enemy_move.lunge_duration)
 	var lunge_u: float = clampf(_lunge_elapsed / dur, 0.0, 1.0)
 
+	var eff_tier: EnemyMoveData.AttackTier = _get_effective_enemy_tier()
+	var tell_color: Color = _get_effective_telegraph_color()
 	var impact_pos: Vector2 = _defender_anchor_pos + combat_config.enemy_lunge_special_offset
-	if _active_enemy_move.attack_tier == EnemyMoveData.AttackTier.REGULAR:
+	if eff_tier == EnemyMoveData.AttackTier.REGULAR:
 		impact_pos = _defender_anchor_pos + combat_config.enemy_lunge_regular_offset
 		_enemy_sprite.scale = Vector2(enemy_base_scale.x * 1.125, enemy_base_scale.y * 0.86)
 	else:
 		_enemy_sprite.scale = Vector2(enemy_base_scale.x * 1.175, enemy_base_scale.y * 1.075)
-		_enemy_sprite.modulate = Color.WHITE.lerp(_active_enemy_move.telegraph_color * 1.2, 0.45)
+		_enemy_sprite.modulate = Color.WHITE.lerp(tell_color * 1.2, 0.45)
 
 	_enemy_actor.position = _enemy_home.lerp(impact_pos, lunge_u)
 
@@ -2249,9 +3149,12 @@ func _resolve_enemy_impact() -> void:
 	_lunge_resolved = true
 	_in_late_grace = false
 	_telegraph_panel.visible = false
-	_hide_defender_target_tell()
+	_hide_defender_target_tell(false)
+	if _defense_grade == DefenseGrade.MISS and _action_prompt != null:
+		_action_prompt.hide_prompt()
 
-	var raw_dmg: float = float(_active_enemy_move.base_power) * maxf(0.1, GameState.difficulty_damage_scale)
+	var move_power: int = _get_effective_enemy_move_power()
+	var raw_dmg: float = float(move_power) * maxf(0.1, GameState.difficulty_damage_scale)
 	var reduction: float = 0.0
 	var counter_mult: float = 0.0
 	var label_text: String = "MISS"
@@ -2260,7 +3163,7 @@ func _resolve_enemy_impact() -> void:
 	var shake_strength: float = combat_config.camera_shake_strength * 0.85
 	var zoom_amount: float = 0.0
 
-	var is_special: bool = _active_enemy_move.attack_tier != EnemyMoveData.AttackTier.REGULAR
+	var is_special: bool = _get_effective_enemy_tier() != EnemyMoveData.AttackTier.REGULAR
 
 	if _defense_grade != DefenseGrade.MISS:
 		if _defense_choice == DefenseChoice.DODGE_OR_GUARD:
@@ -2356,7 +3259,7 @@ func _resolve_enemy_impact() -> void:
 			_spawn_floating_text(def_pos + Vector2(0, -72), "WATCH OUT!", Color(1.0, 0.92, 0.32, 1.0), 12)
 			_spawn_floating_text(def_pos + Vector2(0, -40), "SURVIVED (%d HP)!" % survive_hp, Color(0.45, 1.0, 0.80, 1.0), 9)
 			_banner_label.text = "WATCH OUT! Bond saves %s at %d HP and fires a counterattack!" % [_defender_unit.data.display_name, survive_hp]
-			var watch_out_dmg: int = maxi(1, roundi(float(_active_enemy_move.base_power) * combat_config.bond_watch_out_counter_mult))
+			var watch_out_dmg: int = maxi(1, roundi(float(move_power) * combat_config.bond_watch_out_counter_mult))
 			_enemy_hp = maxi(0, _enemy_hp - watch_out_dmg)
 			_enemy_flash_timer = 0.18
 			_counter_count += 1
@@ -2365,6 +3268,8 @@ func _resolve_enemy_impact() -> void:
 			shake_strength = maxf(shake_strength, combat_config.camera_shake_strength * 1.25)
 			zoom_amount = maxf(zoom_amount, combat_config.camera_zoom_punch * 1.15)
 			_enemy_hits_remaining = 1
+			if _is_multi_beat_move:
+				_boss_beat_index = _boss_beat_count
 		else:
 			_defender_unit.hp = maxi(0, _defender_unit.hp - final_player_dmg)
 			_defender_unit.flash_timer = 0.16
@@ -2380,7 +3285,7 @@ func _resolve_enemy_impact() -> void:
 	# Execute Parry Counter damage back to enemy (scaled by Bulwark Skill Tree if unlocked)
 	if counter_mult > 0.0:
 		var bulwark_mult: float = 1.0 + (combat_config.bulwark_counter_damage_bonus if _has_bulwark_tree() else 0.0)
-		var counter_dmg: int = maxi(1, roundi(float(_active_enemy_move.base_power) * counter_mult * bulwark_mult))
+		var counter_dmg: int = maxi(1, roundi(float(move_power) * counter_mult * bulwark_mult))
 		_enemy_hp = maxi(0, _enemy_hp - counter_dmg)
 		_enemy_flash_timer = 0.18
 		_counter_count += 1
@@ -2388,6 +3293,9 @@ func _resolve_enemy_impact() -> void:
 		_spawn_floating_text(_enemy_actor.position + Vector2(0, -40), counter_label, Color(1.0, 0.85, 0.30, 1.0), 10)
 		if _defense_grade == DefenseGrade.PERFECT and _active_enemy_move.counter_staggers_enemy:
 			_enemy_hits_remaining = 1
+			if _is_multi_beat_move:
+				_boss_beat_index = _boss_beat_count
+				_spawn_floating_text(_enemy_actor.position + Vector2(0, -68), "COMBO BROKEN!", Color(1.0, 0.90, 0.32, 1.0), 9)
 
 	if hitstop > 0.0:
 		_hitstop_timer = hitstop
@@ -2432,9 +3340,8 @@ func _update_status_ui() -> void:
 		unit.status_label.visible = stance_badge != ""
 
 		var is_acting: bool = unit == _active_unit and (_state == BattleState.PLAYER_MENU or _state == BattleState.PLAYER_ACTION_EXEC)
-		var is_targeted: bool = unit == _defender_unit and (_state == BattleState.ENEMY_TELEGRAPH or _state == BattleState.ENEMY_ATTACK_EXEC)
 
-		if not unit.is_alive():
+		if not unit.is_in_battle():
 			if _card_style_ko != null:
 				unit.card_panel.add_theme_stylebox_override("panel", _card_style_ko)
 		elif is_acting:
@@ -2444,32 +3351,36 @@ func _update_status_ui() -> void:
 			if _card_style_normal != null:
 				unit.card_panel.add_theme_stylebox_override("panel", _card_style_normal)
 
-		var show_debug_tell: bool = combat_config == null or combat_config.show_debug_target_tell
-		var orbital_open_on_unit: bool = (
-			unit == _active_unit
-			and _state == BattleState.PLAYER_MENU
-			and _menu_page == MenuPage.ORBITAL_ROOT
-		)
-		if unit.slot_badge_panel != null:
-			unit.slot_badge_panel.visible = unit.is_alive() and not orbital_open_on_unit
-			if unit.is_alive():
-				var badge_color: Color = Color(0.76, 0.86, 0.98, 0.90)
-				var border_color: Color = Color(0.42, 0.54, 0.74, 0.80)
-				if is_targeted and _active_enemy_move != null and show_debug_tell:
-					badge_color = _active_enemy_move.telegraph_color
-					border_color = _active_enemy_move.telegraph_color
-				elif is_acting:
-					badge_color = Color(1.0, 0.92, 0.42, 1.0)
-					border_color = Color(1.0, 0.88, 0.34, 1.0)
-				unit.slot_badge_label.add_theme_color_override("font_color", badge_color)
-				if unit.slot_badge_style != null:
-					unit.slot_badge_style.border_color = border_color
+		var show_debug_text: bool = combat_config == null or combat_config.show_debug_combat_text
+		if _banner_panel != null:
+			_banner_panel.visible = show_debug_text
+		if _bottom_row != null:
+			_bottom_row.visible = show_debug_text
+		if unit.slot_badge_wrap != null and unit.slot_badge_panel != null:
+			unit.slot_badge_wrap.visible = false
+			unit.slot_badge_panel.visible = false
 
 	_enemy_hp_bar.max_value = enemy_max_hp
 	_enemy_hp_bar.value = _enemy_hp
 	_enemy_hp_label.text = "HP %d / %d" % [_enemy_hp, enemy_max_hp]
 	_enemy_status_label.text = "ARMOR BREAK (+20%)" if _enemy_staggered else ""
 	_enemy_status_label.visible = _enemy_staggered
+	call_deferred("_update_action_prompt_anchor")
+
+
+func _update_action_prompt_anchor() -> void:
+	if _action_prompt == null or _party_cards_box == null:
+		return
+	var hud_offset: Vector2 = combat_config.action_prompt_hud_offset if combat_config != null else Vector2(4.0, 8.0)
+	var half_size: Vector2 = _action_prompt.get_visual_half_size()
+	var stats_rect: Rect2 = _party_cards_box.get_global_rect()
+	if stats_rect.size == Vector2.ZERO:
+		stats_rect = Rect2(Vector2(6.0, 4.0), Vector2(300.0, 46.0))
+	var anchor_pos := Vector2(
+		stats_rect.position.x + hud_offset.x + half_size.x,
+		stats_rect.end.y + hud_offset.y + half_size.y
+	)
+	_action_prompt.set_anchor_position(anchor_pos)
 
 
 func _show_result_overlay(victory: bool) -> void:
@@ -2482,7 +3393,7 @@ func _show_result_overlay(victory: bool) -> void:
 		_result_title_label.text = "DEFEAT..."
 		_result_title_label.add_theme_color_override("font_color", Color(1.0, 0.36, 0.36, 1.0))
 		_result_detail_label.text = "Your party fell in battle. Returning to hub with full health."
-	_result_prompt_label.text = "Press [Z / Space / Enter] to return to Hub"
+	_result_prompt_label.text = "Press %s to return to Hub" % InputManager.get_action_badge_text("combat_hero_1")
 
 
 func _hide_all_unit_overlays() -> void:
@@ -2495,6 +3406,8 @@ func _hide_all_unit_overlays() -> void:
 		unit.charge_bar_root.visible = false
 		unit.hammer.visible = false
 		unit.lockout_label.visible = false
+	if _action_prompt != null:
+		_action_prompt.hide_prompt()
 
 
 func _clear_defense_state() -> void:
@@ -2502,9 +3415,13 @@ func _clear_defense_state() -> void:
 	_defense_choice = DefenseChoice.NONE
 	_defense_grade = DefenseGrade.MISS
 	_defense_pose_timer = 0.0
+	if _action_prompt != null:
+		_action_prompt.hide_prompt()
 	var hero_pos: Vector2 = _get_hero_base_offset()
 	var hero_scale: Vector2 = _get_hero_base_scale()
 	for unit: PartyUnit in _party_units:
+		if unit.has_escaped:
+			continue
 		unit.lockout_timer = 0.0
 		unit.lockout_elapsed = 0.0
 		unit.lockout_is_parry = false
@@ -2520,6 +3437,9 @@ func _reset_actor_transforms() -> void:
 	var hero_pos: Vector2 = _get_hero_base_offset()
 	var hero_scale: Vector2 = _get_hero_base_scale()
 	for unit: PartyUnit in _party_units:
+		if unit.has_escaped:
+			unit.actor_root.visible = false
+			continue
 		unit.actor_root.position = unit.home_pos
 		unit.sprite.position = hero_pos
 		unit.sprite.scale = hero_scale
@@ -2613,24 +3533,24 @@ func _spawn_floating_text(world_pos: Vector2, text: String, color: Color, font_s
 
 
 func _create_shadow_texture() -> ImageTexture:
-	var w: int = 42
-	var h: int = 12
+	var w: int = 22
+	var h: int = 7
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var cx: float = w * 0.5
 	var cy: float = h * 0.5
 	for y: int in range(h):
 		for x: int in range(w):
-			var dx: float = (x + 0.5 - cx) / (cx - 1.0)
-			var dy: float = (y + 0.5 - cy) / (cy - 1.0)
+			var dx: float = (x + 0.5 - cx) / (cx - 0.5)
+			var dy: float = (y + 0.5 - cy) / (cy - 0.5)
 			if dx * dx + dy * dy <= 1.0:
 				img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.38))
 	return ImageTexture.create_from_image(img)
 
 
 func _create_character_texture(char_data: CharacterData) -> ImageTexture:
-	# 32x64 Eastward-blueprint bounding box anchored at bottom-center (Sprite.position.y = -32)
-	var img := Image.create(32, 64, false, Image.FORMAT_RGBA8)
+	# 16x32 solo-dev bounding box anchored at bottom-center (Sprite.position.y = -16)
+	var img := Image.create(16, 32, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
 	var outline := Color(0.09, 0.14, 0.20, 1.0)
@@ -2640,82 +3560,96 @@ func _create_character_texture(char_data: CharacterData) -> ImageTexture:
 	var boots := Color(0.22, 0.20, 0.26, 1.0)
 
 	# Dark outline (head + torso + legs)
-	img.fill_rect(Rect2i(7, 5, 18, 21), outline)
-	img.fill_rect(Rect2i(5, 25, 22, 22), outline)
-	img.fill_rect(Rect2i(8, 45, 7, 16), outline)
-	img.fill_rect(Rect2i(17, 45, 7, 16), outline)
+	img.fill_rect(Rect2i(3, 2, 10, 11), outline)
+	img.fill_rect(Rect2i(2, 12, 12, 11), outline)
+	img.fill_rect(Rect2i(4, 22, 3, 9), outline)
+	img.fill_rect(Rect2i(9, 22, 3, 9), outline)
 
 	# Hair & head
-	img.fill_rect(Rect2i(9, 7, 14, 7), char_data.hair_color)
-	img.fill_rect(Rect2i(8, 10, 16, 4), char_data.hair_color)
-	img.fill_rect(Rect2i(9, 14, 14, 10), skin)
+	img.fill_rect(Rect2i(4, 3, 8, 4), char_data.hair_color)
+	img.fill_rect(Rect2i(4, 7, 8, 5), skin)
 
 	# Eyes facing right
-	img.fill_rect(Rect2i(15, 17, 2, 4), eye)
-	img.fill_rect(Rect2i(20, 17, 2, 4), eye)
+	img.fill_rect(Rect2i(8, 8, 1, 2), eye)
+	img.fill_rect(Rect2i(10, 8, 1, 2), eye)
 
 	# Tunic, shoulder trim & belt from CharacterData
-	img.fill_rect(Rect2i(7, 26, 18, 18), char_data.tunic_color)
-	img.fill_rect(Rect2i(8, 26, 16, 4), char_data.trim_color)
-	img.fill_rect(Rect2i(6, 39, 20, 2), char_data.accent_color)
+	img.fill_rect(Rect2i(3, 13, 10, 9), char_data.tunic_color)
+	img.fill_rect(Rect2i(4, 13, 8, 2), char_data.trim_color)
+	img.fill_rect(Rect2i(3, 19, 10, 1), char_data.accent_color)
 
 	# Trousers & boots
-	img.fill_rect(Rect2i(9, 45, 5, 8), pants)
-	img.fill_rect(Rect2i(18, 45, 5, 8), pants)
-	img.fill_rect(Rect2i(9, 53, 5, 7), boots)
-	img.fill_rect(Rect2i(18, 53, 5, 7), boots)
+	img.fill_rect(Rect2i(4, 22, 3, 4), pants)
+	img.fill_rect(Rect2i(9, 22, 3, 4), pants)
+	img.fill_rect(Rect2i(4, 26, 3, 4), boots)
+	img.fill_rect(Rect2i(9, 26, 3, 4), boots)
 	return ImageTexture.create_from_image(img)
 
 
 func _create_hammer_texture() -> ImageTexture:
-	var img := Image.create(24, 28, false, Image.FORMAT_RGBA8)
+	var img := Image.create(14, 16, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	img.fill_rect(Rect2i(10, 10, 4, 17), Color(0.58, 0.36, 0.18, 1.0))
-	img.fill_rect(Rect2i(2, 2, 20, 11), Color(0.14, 0.15, 0.20, 1.0))
-	img.fill_rect(Rect2i(4, 4, 16, 7), Color(0.65, 0.70, 0.80, 1.0))
-	img.fill_rect(Rect2i(10, 4, 4, 7), Color(0.96, 0.80, 0.28, 1.0))
+	img.fill_rect(Rect2i(6, 6, 2, 10), Color(0.58, 0.36, 0.18, 1.0))
+	img.fill_rect(Rect2i(1, 1, 12, 7), Color(0.14, 0.15, 0.20, 1.0))
+	img.fill_rect(Rect2i(2, 2, 10, 5), Color(0.65, 0.70, 0.80, 1.0))
+	img.fill_rect(Rect2i(6, 2, 2, 5), Color(0.96, 0.80, 0.28, 1.0))
 	return ImageTexture.create_from_image(img)
 
 
 func _create_enemy_texture() -> ImageTexture:
-	# 48x64 Sentinel enemy scaled to pair cleanly with 32x64 Eastward heroes
-	var img := Image.create(48, 64, false, Image.FORMAT_RGBA8)
+	# 16x32 solo-dev enemy (22x32 for bosses) anchored at bottom-center (Sprite.position.y = -16)
+	var is_boss_enemy: bool = _encounter_data != null and _encounter_data.is_boss
+	var w: int = 22 if is_boss_enemy else 16
+	var h: int = 32
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	# Horns
-	img.fill_rect(Rect2i(10, 8, 6, 11), Color(0.92, 0.86, 0.72, 1.0))
-	img.fill_rect(Rect2i(32, 8, 6, 11), Color(0.92, 0.86, 0.72, 1.0))
+	var body_col: Color = _encounter_data.body_color if _encounter_data != null else Color(0.76, 0.20, 0.32, 1.0)
+	var accent_col: Color = _encounter_data.accent_color if _encounter_data != null else Color(0.94, 0.42, 0.50, 1.0)
+	var eye_col: Color = _encounter_data.eye_color if _encounter_data != null else Color(1.0, 0.94, 0.40, 1.0)
+	var dark_body: Color = body_col.darkened(0.22)
+	var x_off: int = int((w - 16) * 0.5)
+
+	# Horns (plus golden boss crown if boss)
+	img.fill_rect(Rect2i(x_off + 2, 7, 3, 6), Color(0.92, 0.86, 0.72, 1.0))
+	img.fill_rect(Rect2i(x_off + 11, 7, 3, 6), Color(0.92, 0.86, 0.72, 1.0))
+	if is_boss_enemy:
+		img.fill_rect(Rect2i(x_off + 4, 4, 8, 7), Color(1.0, 0.84, 0.24, 1.0))
+		img.fill_rect(Rect2i(x_off + 4, 2, 2, 2), Color(1.0, 0.92, 0.48, 1.0))
+		img.fill_rect(Rect2i(x_off + 7, 1, 2, 3), Color(1.0, 0.92, 0.48, 1.0))
+		img.fill_rect(Rect2i(x_off + 10, 2, 2, 2), Color(1.0, 0.92, 0.48, 1.0))
+		img.fill_rect(Rect2i(x_off + 7, 6, 2, 2), Color(1.0, 0.28, 0.38, 1.0))
 	# Outer dark silhouette
-	img.fill_rect(Rect2i(6, 17, 36, 42), Color(0.18, 0.06, 0.12, 1.0))
-	img.fill_rect(Rect2i(2, 26, 44, 30), Color(0.18, 0.06, 0.12, 1.0))
-	# Crimson-violet body & highlight
-	img.fill_rect(Rect2i(8, 20, 32, 36), Color(0.76, 0.20, 0.32, 1.0))
-	img.fill_rect(Rect2i(4, 28, 40, 24), Color(0.62, 0.14, 0.28, 1.0))
-	img.fill_rect(Rect2i(12, 22, 24, 5), Color(0.94, 0.42, 0.50, 1.0))
+	img.fill_rect(Rect2i(2, 11, w - 4, 19), Color(0.18, 0.06, 0.12, 1.0))
+	img.fill_rect(Rect2i(1, 14, w - 2, 14), Color(0.18, 0.06, 0.12, 1.0))
+	# Body & highlight
+	img.fill_rect(Rect2i(3, 12, w - 6, 17), body_col)
+	img.fill_rect(Rect2i(2, 15, w - 4, 12), dark_body)
+	img.fill_rect(Rect2i(4, 13, w - 8, 2), accent_col)
 	# Glowing eyes facing left
-	img.fill_rect(Rect2i(10, 31, 6, 6), Color(1.0, 0.94, 0.40, 1.0))
-	img.fill_rect(Rect2i(23, 31, 6, 6), Color(1.0, 0.94, 0.40, 1.0))
-	img.fill_rect(Rect2i(10, 33, 2, 4), Color(0.14, 0.04, 0.08, 1.0))
-	img.fill_rect(Rect2i(23, 33, 2, 4), Color(0.14, 0.04, 0.08, 1.0))
+	img.fill_rect(Rect2i(x_off + 3, 17, 3, 3), eye_col)
+	img.fill_rect(Rect2i(x_off + 8, 17, 3, 3), eye_col)
+	img.fill_rect(Rect2i(x_off + 3, 18, 1, 2), Color(0.14, 0.04, 0.08, 1.0))
+	img.fill_rect(Rect2i(x_off + 8, 18, 1, 2), Color(0.14, 0.04, 0.08, 1.0))
 	# Scowl
-	img.fill_rect(Rect2i(12, 44, 15, 4), Color(0.18, 0.04, 0.08, 1.0))
+	img.fill_rect(Rect2i(x_off + 4, 23, 6, 2), Color(0.18, 0.04, 0.08, 1.0))
 	return ImageTexture.create_from_image(img)
 
 
 func _create_target_arrow_texture() -> ImageTexture:
-	var img := Image.create(12, 10, false, Image.FORMAT_RGBA8)
+	var img := Image.create(10, 8, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	for row: int in range(6):
+	for row: int in range(5):
 		var start_x: int = row
-		var width: int = 12 - row * 2
+		var width: int = 10 - row * 2
 		if width > 0:
-			img.fill_rect(Rect2i(start_x, row + 2, width, 1), Color.WHITE)
+			img.fill_rect(Rect2i(start_x, row + 1, width, 1), Color.WHITE)
 	return ImageTexture.create_from_image(img)
 
 
 func _create_target_reticle_texture() -> ImageTexture:
-	var w: int = 48
-	var h: int = 68
-	var arm: int = 12
+	var w: int = 26
+	var h: int = 36
+	var arm: int = 7
 	var thick: int = 2
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))

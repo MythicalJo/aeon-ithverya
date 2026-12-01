@@ -1,0 +1,37 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/action_button_prompt.gd" id="1_prompt_script"]
+
+[node name="ActionButtonPrompt" type="Node2D"]
+z_as_relative = false
+z_index = 28
+script = ExtResource("1_prompt_script")
+
+[node name="CapSprite" type="Sprite2D" parent="."]
+
+[node name="KeyLabel" type="Label" parent="CapSprite"]
+offset_left = -9.0
+offset_top = -9.0
+offset_right = 9.0
+offset_bottom = 6.0
+theme_override_colors/font_color = Color(1, 0.94, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 8
+text = "Z"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ParryTag" type="Label" parent="."]
+visible = false
+offset_left = -16.0
+offset_top = 11.0
+offset_right = 16.0
+offset_bottom = 20.0
+theme_override_colors/font_color = Color(0.55, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 5
+text = "PARRY"
+horizontal_alignment = 1
+vertical_alignment = 1

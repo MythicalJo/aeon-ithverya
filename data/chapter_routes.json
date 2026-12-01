@@ -2,25 +2,25 @@
 	"after_chapter_1": [
 		{
 			"id": "route_a",
-			"label": "Route A: Bastion Path (hero_6a)",
+			"label": "Route A: Bastion Path (hero_5)",
 			"scene_path": "res://scenes/world/route_a.tscn",
 			"conditions": [
 				{
 					"flag": "choice_ch1_ally",
 					"op": "==",
-					"value": "hero_6a"
+					"value": "hero_5"
 				}
 			]
 		},
 		{
 			"id": "route_b",
-			"label": "Route B: Observatory Path (hero_6b)",
+			"label": "Route B: Observatory Path (hero_4)",
 			"scene_path": "res://scenes/world/route_b.tscn",
 			"conditions": [
 				{
 					"flag": "choice_ch1_ally",
 					"op": "==",
-					"value": "hero_6b"
+					"value": "hero_4"
 				}
 			]
 		},

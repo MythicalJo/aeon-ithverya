@@ -1,15 +1,15 @@
-[gd_resource type="Resource" script_class="OrbitalMenuConfig" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="OrbitalMenuConfig" load_steps=2 format=3 uid="uid://iwdam8yeyqat"]
 
 [ext_resource type="Script" path="res://scripts/resources/OrbitalMenuConfig.gd" id="1_orbital_menu_config"]
 
 [resource]
 script = ExtResource("1_orbital_menu_config")
-orbit_radius_x = 54.0
-orbit_radius_y = 22.0
-orbit_center_offset = Vector2(0, -34)
+orbit_radius_x = 36.0
+orbit_radius_y = 12.0
+orbit_center_offset = Vector2(0, -20)
 rotation_duration = 0.16
 ring_fade_duration = 0.14
-max_blur_strength = 2.5
+max_blur_strength = 2.2
 min_back_scale = 0.65
 min_back_opacity = 0.55
 min_back_dim = 0.62
@@ -18,35 +18,35 @@ front_label_visibility_threshold = 0.85
 front_z_offset = 10
 back_z_offset = -10
 disabled_opacity_mult = 0.52
-focus_label_offset = Vector2(0, 18)
+focus_label_offset = Vector2(0, 10)
 focus_label_z_bonus = 8
-focus_label_font_size = 8
-stance_subtitle_font_size = 7
-front_focus_bob_amplitude = 1.5
+focus_label_font_size = 7
+stance_subtitle_font_size = 6
+front_focus_bob_amplitude = 1.2
 front_focus_bob_speed = 4.5
-submenu_anchor_offset = Vector2(46, -76)
-submenu_min_width = 154.0
-submenu_viewport_margin = 14.0
+submenu_anchor_offset = Vector2(28, -44)
+submenu_min_width = 128.0
+submenu_viewport_margin = 8.0
 submenu_z_bonus = 12
-submenu_title_font_size = 8
-submenu_item_font_size = 8
-target_cursor_offset = Vector2(0, -78)
+submenu_title_font_size = 7
+submenu_item_font_size = 7
+target_cursor_offset = Vector2(0, -44)
 target_cursor_z_bonus = 14
-target_cursor_bob_amplitude = 3.0
+target_cursor_bob_amplitude = 2.5
 target_cursor_bob_speed = 9.0
-target_label_font_size = 8
-hero_base_sprite_offset = Vector2(0, -32)
+target_label_font_size = 7
+hero_base_sprite_offset = Vector2(0, -16)
 hero_base_sprite_scale = Vector2(1, 1)
-idle_bob_amplitude = 1.5
+idle_bob_amplitude = 1.0
 idle_bob_speed = 4.5
 idle_phase_step = 0.85
-active_turn_lift = -2.0
-select_hold_offset = Vector2(3, -31)
+active_turn_lift = -1.5
+select_hold_offset = Vector2(2, -15)
 select_hold_scale = Vector2(1.07, 0.94)
 select_hold_pulse_amplitude = 0.04
 select_hold_pulse_speed = 6.0
 select_hold_tint = Color(1.08, 1.14, 1.26, 1)
 menu_cancel_duration = 0.16
-menu_cancel_recoil_offset = Vector2(-4, -31)
+menu_cancel_recoil_offset = Vector2(-3, -15)
 menu_cancel_scale = Vector2(0.94, 1.05)
 menu_cancel_tint = Color(1.05, 0.92, 0.92, 1)

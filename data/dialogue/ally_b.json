@@ -3,13 +3,13 @@
 		"entry_nodes": [
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_4"}
 				],
 				"node": "already_joined"
 			},
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_5"}
 				],
 				"node": "locked_out"
 			},
@@ -20,21 +20,21 @@
 		],
 		"nodes": {
 			"offer": {
-				"speaker": "{name:hero_6b}",
-				"text": "Looking for precision over brute force, {name:hero_1}? I bring SP Battery to fuel specials and Arcane Volley for multi-hit chains. Be aware: {name:hero_6a} refuses to work with me.",
+				"speaker": "{name:hero_4}",
+				"text": "Looking for precision over brute force, {name:hero_1}? I bring SP Battery to fuel specials and Starlight Lance for radiant multi-hit chains. Be aware: {name:hero_5} refuses to work with me.",
 				"choices": [
 					{
-						"label": "Join my party, {name:hero_6b}! (Locks out {name:hero_6a})",
+						"label": "Join my party, {name:hero_4}! (Locks out {name:hero_5})",
 						"conditions": [],
 						"effects": [
-							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_6b.tres"},
-							{"type": "lock_ally", "character_id": "hero_6a"},
-							{"type": "set_flag", "flag": "choice_ch1_ally", "value": "hero_6b"}
+							{"type": "recruit_ally", "character_resource_path": "res://data/characters/hero_4.tres"},
+							{"type": "lock_ally", "character_id": "hero_5"},
+							{"type": "set_flag", "flag": "choice_ch1_ally", "value": "hero_4"}
 						],
 						"next": "joined_confirm"
 					},
 					{
-						"label": "Let me talk to {name:hero_6a} first.",
+						"label": "Let me talk to {name:hero_5} first.",
 						"conditions": [],
 						"effects": [],
 						"next": "decline_for_now"
@@ -42,23 +42,23 @@
 				]
 			},
 			"joined_confirm": {
-				"speaker": "{name:hero_6b}",
+				"speaker": "{name:hero_4}",
 				"text": "An optimal decision, {name:hero_1}. I've joined your roster — touch the Slime Sentinel or press [F2] to test our synergy!",
 				"next": null
 			},
 			"decline_for_now": {
-				"speaker": "{name:hero_6b}",
+				"speaker": "{name:hero_4}",
 				"text": "Weigh your options carefully. Once you choose, the other walks away.",
 				"next": null
 			},
 			"already_joined": {
-				"speaker": "{name:hero_6b}",
-				"text": "Our formation is set, {name:hero_1}. Use my SP Battery stance whenever you need extra SP for Arcane Volley or Aether Surge.",
+				"speaker": "{name:hero_4}",
+				"text": "Our formation is set, {name:hero_1}. Use my SP Battery stance whenever you need extra SP for Starlight Lance or Gale Rush.",
 				"next": null
 			},
 			"locked_out": {
-				"speaker": "{name:hero_6b}",
-				"text": "You picked {name:hero_6a}'s reckless charges over my strategy? Then this partnership is over before it began.",
+				"speaker": "{name:hero_4}",
+				"text": "You picked {name:hero_5}'s reckless strikes over my discipline? Then this partnership is over before it began.",
 				"next": null
 			}
 		}

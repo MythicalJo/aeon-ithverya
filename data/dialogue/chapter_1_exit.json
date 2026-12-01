@@ -3,13 +3,13 @@
 		"entry_nodes": [
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_5"}
 				],
 				"node": "confirm_route_a"
 			},
 			{
 				"conditions": [
-					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
+					{"flag": "choice_ch1_ally", "op": "==", "value": "hero_4"}
 				],
 				"node": "confirm_route_b"
 			},
@@ -21,7 +21,7 @@
 		"nodes": {
 			"confirm_route_a": {
 				"speaker": "Chapter 1 Exit",
-				"text": "You allied with {name:hero_6a} in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route A: Bastion Path.",
+				"text": "You allied with {name:hero_5} in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route A: Bastion Path.",
 				"choices": [
 					{
 						"label": "Advance to Finale (Load Next Chapter)",
@@ -41,7 +41,7 @@
 			},
 			"confirm_route_b": {
 				"speaker": "Chapter 1 Exit",
-				"text": "You allied with {name:hero_6b} in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route B: Observatory Path.",
+				"text": "You allied with {name:hero_4} in Chapter 1. Advancing now will evaluate res://data/chapter_routes.json and march onto Route B: Observatory Path.",
 				"choices": [
 					{
 						"label": "Advance to Finale (Load Next Chapter)",
@@ -61,7 +61,7 @@
 			},
 			"confirm_fallback": {
 				"speaker": "Chapter 1 Exit",
-				"text": "You have not chosen {name:hero_6a} or {name:hero_6b} yet! Advancing now will trigger the default_fallback route in res://data/chapter_routes.json (Route A).",
+				"text": "You have not chosen {name:hero_5} or {name:hero_4} yet! Advancing now will trigger the default_fallback route in res://data/chapter_routes.json (Route A).",
 				"choices": [
 					{
 						"label": "Advance to Finale anyway (Default Fallback)",

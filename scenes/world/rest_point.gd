@@ -20,8 +20,7 @@ var _player_in_range: bool = false
 func _ready() -> void:
 	_sprite.texture = _create_bench_texture()
 	_prompt_panel.visible = false
-	if _prompt_label != null:
-		_prompt_label.text = prompt_text
+	_update_prompt_text()
 	if _name_label != null:
 		_name_label.text = interactable_name
 	_interaction_area.body_entered.connect(_on_body_entered)
@@ -29,6 +28,7 @@ func _ready() -> void:
 	GameState.dialogue_state_changed.connect(_on_dialogue_state_changed)
 	GameState.party_menu_state_changed.connect(_on_dialogue_state_changed)
 	GameState.pause_state_changed.connect(_on_dialogue_state_changed)
+	InputManager.bindings_changed.connect(_update_prompt_text)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -61,6 +61,11 @@ func _on_dialogue_state_changed(_in_dialogue: bool) -> void:
 	_update_prompt_visibility()
 
 
+func _update_prompt_text() -> void:
+	if _prompt_label != null:
+		_prompt_label.text = "%s Rest" % InputManager.get_action_badge_text("interact")
+
+
 func _update_prompt_visibility() -> void:
 	_prompt_panel.visible = (
 		_player_in_range
@@ -71,25 +76,19 @@ func _update_prompt_visibility() -> void:
 
 
 func _create_bench_texture() -> ImageTexture:
-	# 48x32 Eastward-grid bench anchored at bottom-center (Sprite.position.y = -16)
-	var img := Image.create(48, 32, false, Image.FORMAT_RGBA8)
+	# 32x20 solo-dev bench anchored at bottom-center (Sprite.position.y = -10)
+	var img := Image.create(32, 20, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
-	# Shadow
-	img.fill_rect(Rect2i(4, 27, 40, 5), Color(0.0, 0.0, 0.0, 0.35))
-	# Dark outline
-	img.fill_rect(Rect2i(4, 6, 40, 22), Color(0.14, 0.11, 0.09, 1.0))
-	# Wooden backrest
-	img.fill_rect(Rect2i(6, 8, 36, 7), Color(0.56, 0.38, 0.22, 1.0))
-	img.fill_rect(Rect2i(8, 10, 32, 2), Color(0.74, 0.54, 0.34, 1.0))
-	# Seat plank
-	img.fill_rect(Rect2i(6, 17, 36, 5), Color(0.64, 0.44, 0.26, 1.0))
-	# Bench legs
-	img.fill_rect(Rect2i(8, 22, 5, 6), Color(0.32, 0.22, 0.14, 1.0))
-	img.fill_rect(Rect2i(35, 22, 5, 6), Color(0.32, 0.22, 0.14, 1.0))
-	# Small golden hourglass emblem on the center of the bench
-	img.fill_rect(Rect2i(21, 2, 6, 2), Color(0.98, 0.86, 0.36, 1.0))
-	img.fill_rect(Rect2i(22, 4, 4, 4), Color(0.58, 0.90, 1.0, 1.0))
-	img.fill_rect(Rect2i(21, 8, 6, 2), Color(0.98, 0.86, 0.36, 1.0))
+	img.fill_rect(Rect2i(3, 17, 26, 3), Color(0.0, 0.0, 0.0, 0.35))
+	img.fill_rect(Rect2i(3, 4, 26, 14), Color(0.14, 0.11, 0.09, 1.0))
+	img.fill_rect(Rect2i(4, 5, 24, 5), Color(0.56, 0.38, 0.22, 1.0))
+	img.fill_rect(Rect2i(5, 6, 22, 2), Color(0.74, 0.54, 0.34, 1.0))
+	img.fill_rect(Rect2i(4, 11, 24, 3), Color(0.64, 0.44, 0.26, 1.0))
+	img.fill_rect(Rect2i(5, 14, 4, 4), Color(0.32, 0.22, 0.14, 1.0))
+	img.fill_rect(Rect2i(23, 14, 4, 4), Color(0.32, 0.22, 0.14, 1.0))
+	img.fill_rect(Rect2i(14, 1, 4, 1), Color(0.98, 0.86, 0.36, 1.0))
+	img.fill_rect(Rect2i(15, 2, 2, 3), Color(0.58, 0.90, 1.0, 1.0))
+	img.fill_rect(Rect2i(14, 5, 4, 1), Color(0.98, 0.86, 0.36, 1.0))
 
 	return ImageTexture.create_from_image(img)

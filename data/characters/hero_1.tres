@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_character_data"]
 [ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="2_attack_data"]
-[ext_resource type="Resource" path="res://data/attacks/duelist_flurry.tres" id="3_personal_skill"]
+[ext_resource type="Resource" uid="uid://b3al344f566vm" path="res://data/attacks/duelist_flurry.tres" id="3_personal_skill"]
 
 [resource]
 script = ExtResource("1_character_data")

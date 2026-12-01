@@ -41,6 +41,23 @@ extends Resource
 @export_range(0.1, 1.5, 0.05) var charge_overcharge_miss_mult: float = 0.75
 @export_range(1.0, 2.5, 0.05) var armor_break_damage_mult: float = 1.20
 
+@export_group("Duo & Trio Combos")
+@export_range(0.01, 0.4, 0.005) var rhythm_excellent_window: float = 0.070
+@export_range(0.02, 0.5, 0.005) var rhythm_good_window: float = 0.145
+@export_range(1.0, 3.0, 0.05) var rhythm_excellent_mult: float = 1.65
+@export_range(1.0, 3.0, 0.05) var rhythm_good_mult: float = 1.25
+@export_range(0.1, 1.5, 0.05) var rhythm_miss_mult: float = 0.50
+@export var rhythm_miss_breaks_chain: bool = true
+@export_range(0.0, 0.1, 0.005) var bond_duo_window_per_rank: float = 0.015
+@export_range(0.05, 0.6, 0.01) var rhythm_beat_pulse_scale: float = 0.24
+@export var rhythm_strike_lunge_offset: Vector2 = Vector2(-52.0, 0.0)
+@export_range(0.05, 0.6, 0.01) var rhythm_return_duration: float = 0.28
+
+@export_group("Boss Multi-Beat Attacks")
+@export_range(0.05, 0.8, 0.01) var boss_beat_return_duration: float = 0.20
+@export var boss_regular_telegraph_color: Color = Color(1.0, 0.88, 0.2, 1.0)
+@export var boss_special_telegraph_color: Color = Color(0.92, 0.22, 0.72, 1.0)
+
 @export_group("Defend Stance Bonuses")
 @export_range(0.0, 0.3, 0.005) var reflex_boost_window_bonus: float = 0.040
 @export_range(1.0, 3.0, 0.05) var empower_next_damage_mult: float = 1.35
@@ -67,6 +84,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var escape_streak_mult_step: float = 0.25
 @export_range(0.0, 10.0, 0.25) var escape_bar_decay_rate: float = 1.5
 @export_range(0.0, 10.0, 0.1) var escape_enemy_stun_duration: float = 2.5
+@export_range(40.0, 360.0, 10.0, "suffix:px") var escape_sprint_distance: float = 160.0
+@export_range(0.15, 1.5, 0.05, "suffix:s") var escape_sprint_duration: float = 0.45
 
 @export_group("Game Feel (Hitstop & Shake)")
 @export_range(0.0, 0.3, 0.01) var hitstop_good: float = 0.05
@@ -87,19 +106,31 @@ extends Resource
 @export_group("Battle Camera & Layout")
 @export_range(0.5, 1.5, 0.02) var battle_camera_zoom: float = 1.0
 @export var show_debug_target_tell: bool = true
+@export var show_debug_combat_text: bool = true
 @export_range(0.0, 40.0, 1.0) var enemy_telegraph_pullback_distance: float = 20.0
 @export_range(0.0, 0.5, 0.02) var enemy_telegraph_aim_tilt_radians: float = 0.16
 @export_range(0.0, 20.0, 1.0) var enemy_telegraph_line_width: float = 2.0
 @export var slot_prompt_badges: PackedStringArray = PackedStringArray(["[Z/A]", "[X/B]", "[C/X]"])
 
+@export_group("Contextual Action Button Prompt")
+@export var action_prompt_hud_offset: Vector2 = Vector2(4.0, 8.0)
+@export_range(0.5, 4.0, 0.1) var action_prompt_scale: float = 1.6
+@export_range(0.5, 12.0, 0.25, "suffix:Hz") var action_prompt_pulse_hz: float = 3.5
+@export_range(0.0, 6.0, 0.25, "suffix:px") var action_prompt_bob_amplitude: float = 1.5
+@export_range(0.04, 0.5, 0.02, "suffix:s") var action_prompt_press_flash_duration: float = 0.14
+@export var action_prompt_normal_tint: Color = Color(1.0, 0.94, 0.56, 1.0)
+@export var action_prompt_pressed_tint: Color = Color(1.25, 1.25, 1.25, 1.0)
+@export var action_prompt_parry_tint: Color = Color(0.55, 0.92, 1.0, 1.0)
+
 @export_group("Actor Scale & Combat Offsets")
-@export var enemy_base_sprite_offset: Vector2 = Vector2(0.0, -32.0)
+@export var enemy_base_sprite_offset: Vector2 = Vector2(0.0, -16.0)
 @export var enemy_base_sprite_scale: Vector2 = Vector2(1.0, 1.0)
-@export var timed_strike_target_offset: Vector2 = Vector2(-8.0, -48.0)
-@export var timed_strike_ground_offset: Vector2 = Vector2(-6.0, 0.0)
-@export var charge_approach_offset: Vector2 = Vector2(-54.0, 0.0)
-@export var enemy_lunge_regular_offset: Vector2 = Vector2(18.0, 2.0)
-@export var enemy_lunge_special_offset: Vector2 = Vector2(36.0, 0.0)
-@export var floating_text_head_offset: Vector2 = Vector2(0.0, -76.0)
-@export var floating_text_torso_offset: Vector2 = Vector2(0.0, -48.0)
-@export var target_arrow_base_offset: Vector2 = Vector2(0.0, -76.0)
+@export var timed_strike_target_offset: Vector2 = Vector2(-4.0, -26.0)
+@export var timed_strike_ground_offset: Vector2 = Vector2(-4.0, 0.0)
+@export var charge_approach_offset: Vector2 = Vector2(-28.0, 0.0)
+@export var enemy_lunge_regular_offset: Vector2 = Vector2(12.0, 1.0)
+@export var enemy_lunge_special_offset: Vector2 = Vector2(22.0, 0.0)
+@export var floating_text_head_offset: Vector2 = Vector2(0.0, -44.0)
+@export var floating_text_torso_offset: Vector2 = Vector2(0.0, -26.0)
+@export var target_arrow_base_offset: Vector2 = Vector2(0.0, -44.0)
+@export_range(20.0, 100.0, 2.0, "suffix:px") var charge_bar_width: float = 40.0

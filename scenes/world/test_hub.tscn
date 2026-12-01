@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3 uid="uid://djhvxjwtd38it"]
 
 [ext_resource type="Script" path="res://scenes/world/test_hub.gd" id="1_hub_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/player.tscn" id="2_player_scene"]
@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/calendar_hud.tscn" id="8_calendar_hud_scene"]
 [ext_resource type="PackedScene" path="res://scenes/world/rest_point.tscn" id="9_rest_point_scene"]
 [ext_resource type="PackedScene" path="res://scenes/world/chapter_portal.tscn" id="10_portal_scene"]
+[ext_resource type="Resource" path="res://data/encounters/boss_escapable_test.tres" id="11_boss_escapable"]
+[ext_resource type="Resource" path="res://data/encounters/boss_locked_test.tres" id="12_boss_locked"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(960, 32)
@@ -18,13 +20,13 @@ size = Vector2(960, 32)
 size = Vector2(32, 640)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
-size = Vector2(28, 14)
+size = Vector2(18, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar"]
-size = Vector2(28, 14)
+size = Vector2(18, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_monolith"]
-size = Vector2(44, 16)
+size = Vector2(26, 10)
 
 [node name="TestHub" type="Node2D"]
 script = ExtResource("1_hub_script")
@@ -84,6 +86,20 @@ shape = SubResource("RectangleShape2D_wall_v")
 position = Vector2(944, 320)
 shape = SubResource("RectangleShape2D_wall_v")
 
+[node name="SlimePatrolWaypoints" type="Node2D" parent="."]
+
+[node name="WP1" type="Marker2D" parent="SlimePatrolWaypoints"]
+position = Vector2(640, 384)
+
+[node name="WP2" type="Marker2D" parent="SlimePatrolWaypoints"]
+position = Vector2(736, 384)
+
+[node name="WP3" type="Marker2D" parent="SlimePatrolWaypoints"]
+position = Vector2(736, 464)
+
+[node name="WP4" type="Marker2D" parent="SlimePatrolWaypoints"]
+position = Vector2(640, 464)
+
 [node name="YSortRoot" type="Node2D" parent="."]
 y_sort_enabled = true
 
@@ -102,25 +118,25 @@ cloak_color = Color(0.22, 0.56, 0.44, 1)
 trim_color = Color(0.56, 0.92, 0.72, 1)
 sash_color = Color(0.94, 0.82, 0.36, 1)
 
-[node name="IggyNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+[node name="DarcyNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
 position = Vector2(224, 416)
-npc_name = "{name:hero_6a}"
+npc_name = "{name:hero_5}"
 dialogue_id = "ally_a"
-hair_color = Color(0.32, 0.18, 0.14, 1)
-cloak_color = Color(0.76, 0.24, 0.28, 1)
-trim_color = Color(0.86, 0.88, 0.94, 1)
-sash_color = Color(0.96, 0.78, 0.3, 1)
-linked_ally_id = "hero_6a"
+hair_color = Color(0.14, 0.12, 0.2, 1)
+cloak_color = Color(0.32, 0.24, 0.44, 1)
+trim_color = Color(0.66, 0.52, 0.84, 1)
+sash_color = Color(0.92, 0.42, 0.56, 1)
+linked_ally_id = "hero_5"
 
-[node name="SophNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
+[node name="LucyNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
 position = Vector2(352, 496)
-npc_name = "{name:hero_6b}"
+npc_name = "{name:hero_4}"
 dialogue_id = "ally_b"
-hair_color = Color(0.86, 0.84, 0.94, 1)
-cloak_color = Color(0.42, 0.32, 0.78, 1)
-trim_color = Color(0.66, 0.56, 0.96, 1)
-sash_color = Color(0.42, 0.92, 0.98, 1)
-linked_ally_id = "hero_6b"
+hair_color = Color(0.9, 0.82, 0.68, 1)
+cloak_color = Color(0.26, 0.54, 0.86, 1)
+trim_color = Color(0.64, 0.84, 1, 1)
+sash_color = Color(0.95, 0.88, 0.56, 1)
+linked_ally_id = "hero_4"
 
 [node name="GlennNPC" parent="YSortRoot" instance=ExtResource("3_npc_scene")]
 position = Vector2(480, 208)
@@ -152,32 +168,42 @@ position = Vector2(176, 304)
 [node name="ChapterExitGate" parent="YSortRoot" instance=ExtResource("10_portal_scene")]
 position = Vector2(480, 112)
 portal_name = "Chapter 1 Exit (Finale)"
-dialogue_id = "chapter_1_exit"
-prompt_text = "[E] Advance"
 
 [node name="SlimeSentinel" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]
 position = Vector2(688, 416)
+patrol_waypoint_paths = Array[NodePath]([NodePath("../../SlimePatrolWaypoints/WP1"), NodePath("../../SlimePatrolWaypoints/WP2"), NodePath("../../SlimePatrolWaypoints/WP3"), NodePath("../../SlimePatrolWaypoints/WP4")])
+
+[node name="BossEscapableTrigger" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]
+position = Vector2(820, 336)
+encounter_id = "hub_boss_escapable_test"
+encounter_data = ExtResource("11_boss_escapable")
+label_override = "Boss (Hard Escape)"
+ai_enabled = false
+
+[node name="BossLockedTrigger" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]
+position = Vector2(820, 496)
+encounter_id = "hub_boss_locked_test"
+encounter_data = ExtResource("12_boss_locked")
+label_override = "Boss (No Escape)"
+ai_enabled = false
 
 [node name="Crate" type="StaticBody2D" parent="YSortRoot"]
 position = Vector2(464, 416)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(32, 32)
-top_face_height = 14
-fill_color = Color(0.54, 0.36, 0.22, 1)
-top_color = Color(0.72, 0.52, 0.32, 1)
-outline_color = Color(0.16, 0.11, 0.08, 1)
+prop_size = Vector2i(20, 20)
+top_face_height = 8
 
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/Crate"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/Crate"]
-position = Vector2(0, -7)
+position = Vector2(0, -4)
 shape = SubResource("RectangleShape2D_crate")
 
 [node name="StonePillarLeft" type="StaticBody2D" parent="YSortRoot"]
 position = Vector2(272, 272)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(32, 64)
-top_face_height = 18
+prop_size = Vector2i(20, 44)
+top_face_height = 12
 fill_color = Color(0.42, 0.46, 0.54, 1)
 top_color = Color(0.6, 0.65, 0.74, 1)
 outline_color = Color(0.14, 0.16, 0.22, 1)
@@ -185,14 +211,14 @@ outline_color = Color(0.14, 0.16, 0.22, 1)
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/StonePillarLeft"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/StonePillarLeft"]
-position = Vector2(0, -7)
+position = Vector2(0, -4)
 shape = SubResource("RectangleShape2D_pillar")
 
 [node name="StonePillarRight" type="StaticBody2D" parent="YSortRoot"]
 position = Vector2(688, 272)
 script = ExtResource("4_prop_script")
-prop_size = Vector2i(48, 72)
-top_face_height = 20
+prop_size = Vector2i(28, 48)
+top_face_height = 14
 fill_color = Color(0.38, 0.43, 0.52, 1)
 top_color = Color(0.56, 0.62, 0.72, 1)
 outline_color = Color(0.14, 0.16, 0.22, 1)
@@ -200,7 +226,7 @@ outline_color = Color(0.14, 0.16, 0.22, 1)
 [node name="Sprite" type="Sprite2D" parent="YSortRoot/StonePillarRight"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortRoot/StonePillarRight"]
-position = Vector2(0, -8)
+position = Vector2(0, -5)
 shape = SubResource("RectangleShape2D_monolith")
 
 [node name="CalendarHUD" parent="." instance=ExtResource("8_calendar_hud_scene")]

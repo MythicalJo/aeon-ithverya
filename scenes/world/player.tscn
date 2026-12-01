@@ -3,24 +3,25 @@
 [ext_resource type="Script" path="res://scenes/world/player.gd" id="1_player_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_foot"]
-size = Vector2(20, 12)
+size = Vector2(12, 8)
 
 [node name="Player" type="CharacterBody2D"]
 motion_mode = 1
 script = ExtResource("1_player_script")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0, -32)
+position = Vector2(0, -16)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -6)
+position = Vector2(0, -4)
 shape = SubResource("RectangleShape2D_foot")
 
 [node name="Camera2D" type="Camera2D" parent="."]
+process_callback = 0
 limit_left = 0
 limit_top = 0
 limit_right = 960
 limit_bottom = 640
-limit_smoothed = true
-position_smoothing_enabled = true
+limit_smoothed = false
+position_smoothing_enabled = false
 position_smoothing_speed = 8.0

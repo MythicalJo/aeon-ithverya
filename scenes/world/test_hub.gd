@@ -1,7 +1,8 @@
 extends Node2D
 
 ## Graybox hub room. Restores player position after battles, configures Camera2D room bounds,
-## and supports [F3] party heal, [F4] manual phase advance, and [F5] debug slime spawning.
+## and supports [F3] party heal, [F4] manual phase advance, [F5] debug slime spawning,
+## and [F9] instant 3-hero Duo/Trio party + Bond Rank 1 setup.
 
 const OVERWORLD_ENEMY_SCENE := preload("res://scenes/world/overworld_enemy.tscn")
 const DEFAULT_SLIME_ID: String = "hub_slime_sentinel_01"
@@ -11,6 +12,13 @@ const DEFAULT_SLIME_ID: String = "hub_slime_sentinel_01"
 @export var safe_spawn_margin: float = 64.0
 @export var safe_spawn_player_clearance: float = 72.0
 @export var safe_spawn_offset_x: float = 96.0
+
+@export_group("Debug Combo Party Setup (F9)")
+@export_file("*.tres") var debug_ally_2_path: String = "res://data/characters/hero_2.tres"
+@export_file("*.tres") var debug_ally_3_path: String = "res://data/characters/hero_3.tres"
+@export var debug_ally_2_id: String = "hero_2"
+@export var debug_ally_3_id: String = "hero_3"
+@export_range(1, 5, 1) var debug_bond_rank_target: int = 1
 
 @onready var _ysort_root: Node2D = $YSortRoot
 @onready var _player: CharacterBody2D = $YSortRoot/Player
@@ -25,6 +33,8 @@ func _ready() -> void:
 		if GameState.has_saved_return_position(scene_file_path):
 			_player.global_position = GameState.consume_return_position()
 			_player.velocity = Vector2.ZERO
+			if _player.has_method("reset_follower_trail"):
+				_player.call("reset_follower_trail")
 		if _player.has_method("set_camera_limits"):
 			_player.set_camera_limits(room_bounds)
 		if _player.has_method("snap_camera"):
@@ -50,6 +60,32 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_spawn_enemy"):
 		get_viewport().set_input_as_handled()
 		_spawn_debug_slime()
+		return
+	if event.is_action_pressed("debug_setup_combo_party"):
+		get_viewport().set_input_as_handled()
+		_setup_debug_combo_party()
+
+
+func _setup_debug_combo_party() -> void:
+	GameState.recruit_ally(debug_ally_2_path)
+	GameState.recruit_ally(debug_ally_3_path)
+	GameState.set_active_slot(1, debug_ally_2_id)
+	GameState.set_active_slot(2, debug_ally_3_id)
+
+	var r2: int = BondManager.get_bond_rank(debug_ally_2_id)
+	if r2 < debug_bond_rank_target:
+		BondManager.add_bond_rank(debug_ally_2_id, debug_bond_rank_target - r2)
+	var r3: int = BondManager.get_bond_rank(debug_ally_3_id)
+	if r3 < debug_bond_rank_target:
+		BondManager.add_bond_rank(debug_ally_3_id, debug_bond_rank_target - r3)
+
+	GameState.heal_all_party()
+	var n2: String = GameState.get_character_name(debug_ally_2_id)
+	var n3: String = GameState.get_character_name(debug_ally_3_id)
+	GameState.show_toast(
+		"F9 Debug: %s & %s joined Active Party + Bond Rank %d! Duo/Trio ready!" % [n2, n3, debug_bond_rank_target],
+		Color(0.60, 0.96, 1.0, 1.0)
+	)
 
 
 func _spawn_debug_slime() -> void:
@@ -57,7 +93,7 @@ func _spawn_debug_slime() -> void:
 		return
 
 	var existing_slime: Node = _ysort_root.get_node_or_null("SlimeSentinel")
-	var slime := OVERWORLD_ENEMY_SCENE.instantiate() as Area2D
+	var slime := OVERWORLD_ENEMY_SCENE.instantiate() as CharacterBody2D
 	if slime == null:
 		return
 

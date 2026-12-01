@@ -3,15 +3,15 @@
 [ext_resource type="Script" path="res://scenes/world/npc.gd" id="1_npc_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(20, 12)
+size = Vector2(12, 8)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_trigger"]
-radius = 44.0
+radius = 28.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
-content_margin_left = 4.0
+content_margin_left = 3.0
 content_margin_top = 1.0
-content_margin_right = 4.0
+content_margin_right = 3.0
 content_margin_bottom = 1.0
 bg_color = Color(0.08, 0.09, 0.14, 0.9)
 border_width_left = 1
@@ -36,61 +36,61 @@ border_color = Color(1, 0.84, 0.28, 0.95)
 script = ExtResource("1_npc_script")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0, -32)
+position = Vector2(0, -16)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -6)
+position = Vector2(0, -4)
 shape = SubResource("RectangleShape2D_body")
 
 [node name="InteractionArea" type="Area2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
-position = Vector2(0, -12)
+position = Vector2(0, -8)
 shape = SubResource("CircleShape2D_trigger")
 
 [node name="NameLabel" type="Label" parent="."]
 z_index = 4
-offset_left = -64.0
-offset_top = 4.0
-offset_right = 64.0
-offset_bottom = 16.0
+offset_left = -56.0
+offset_top = 2.0
+offset_right = 56.0
+offset_bottom = 13.0
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 0.92)
 theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.1, 0.95)
 theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 7
 text = "NPC"
 horizontal_alignment = 1
 
 [node name="StatusTag" type="PanelContainer" parent="."]
 visible = false
 z_index = 5
-offset_left = -22.0
-offset_top = -78.0
-offset_right = 22.0
-offset_bottom = -64.0
+offset_left = -20.0
+offset_top = -46.0
+offset_right = 20.0
+offset_bottom = -34.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_status_tag")
 
 [node name="Label" type="Label" parent="StatusTag"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.34, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 6
 text = "[BOND]"
 horizontal_alignment = 1
 
 [node name="InteractPrompt" type="PanelContainer" parent="."]
 visible = false
 z_index = 6
-offset_left = -26.0
-offset_top = -96.0
-offset_right = 26.0
-offset_bottom = -80.0
+offset_left = -24.0
+offset_top = -62.0
+offset_right = 24.0
+offset_bottom = -48.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
 
 [node name="Label" type="Label" parent="InteractPrompt"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 7
 text = "[E] Talk"
 horizontal_alignment = 1

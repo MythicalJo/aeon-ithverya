@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3 uid="uid://bl655xfpjcr1s"]
 
 [ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="1_attack_data"]
 
@@ -25,3 +25,6 @@ charge_peak_duration = 0.24
 charge_overcharge_grace = 0.36
 applies_stagger = true
 prompt_hint = "Personal Skill (5 SP): Hold {btn} and release on PEAK to shatter armor!"
+required_party_size = 2
+beat_intervals = Array[float]([0.45, 0.45, 0.45])
+combo_participant_slots = Array[int]([0, 1, 0, 1])

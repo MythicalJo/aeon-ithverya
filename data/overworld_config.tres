@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="OverworldConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/OverworldConfig.gd" id="1_overworld_config"]
+
+[resource]
+script = ExtResource("1_overworld_config")
+follower_spacing_pixels = 18.0
+follower_record_step = 3.0
+follower_move_smoothness = 14.0
+follower_max_trail_points = 160
+follower_walk_bob_amplitude = 1.0
+follower_walk_bob_speed = 10.0
+follower_snap_threshold = 0.75
+enemy_patrol_speed = 42.0
+enemy_chase_speed = 88.0
+enemy_detection_radius = 90.0
+enemy_leash_radius = 150.0
+enemy_patrol_wait_time = 1.2
+enemy_waypoint_arrive_distance = 6.0

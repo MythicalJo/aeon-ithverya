@@ -30,3 +30,8 @@ enum CommandType { TIMED_STRIKE, CHARGE_RELEASE, RHYTHM_COMBO }
 @export var charge_overcharge_grace: float = 0.35
 @export var applies_stagger: bool = false
 @export var prompt_hint: String = "Press {btn} right on impact!"
+
+@export_group("Duo & Trio Rhythm Combo")
+@export_range(2, 3, 1) var required_party_size: int = 2
+@export var beat_intervals: Array[float] = [0.45, 0.45, 0.45]
+@export var combo_participant_slots: Array[int] = [0, 1, 0, 1]

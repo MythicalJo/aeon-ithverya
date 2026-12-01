@@ -10,6 +10,7 @@ signal pause_state_changed(paused: bool)
 signal dialogue_requested(speaker: String, lines: Array[String])
 signal dialogue_tree_requested(dialogue_id: String, start_node: String)
 signal party_changed()
+signal overworld_lead_changed(lead_index: int)
 signal party_vitals_changed()
 signal party_healed()
 signal inventory_changed(item_id: String)
@@ -36,8 +37,10 @@ const CHARACTER_DATA_DIR := "res://data/characters/"
 const SAVE_FORMAT_VERSION := 2
 const LEGACY_CHARACTER_ID_MAP := {
 	"hero": "hero_1",
-	"ally_a": "hero_6a",
-	"ally_b": "hero_6b",
+	"ally_a": "hero_5",
+	"ally_b": "hero_4",
+	"hero_6a": "hero_5",
+	"hero_6b": "hero_4",
 	"ally_c": "hero_3",
 	"ally_d": "hero_2",
 	"ally_e": "hero_4",
@@ -97,6 +100,14 @@ var can_escape: bool = true
 var encounter_escape_multiplier: float = 1.0
 var recruited_roster: Array[CharacterData] = []
 var active_party: Array[CharacterData] = []
+var overworld_lead_index: int = 0:
+	set(value):
+		var max_idx: int = maxi(0, active_party.size() - 1)
+		var clamped: int = clampi(value, 0, max_idx)
+		if overworld_lead_index == clamped:
+			return
+		overworld_lead_index = clamped
+		overworld_lead_changed.emit(overworld_lead_index)
 var party_vitals: Dictionary = {}
 var locked_allies: Array[String] = []
 var inventory: Array[String] = []
@@ -197,6 +208,37 @@ func _ensure_locked_hero_at_slot_zero() -> void:
 		if last_member != null and last_member.is_locked_in_party:
 			break
 		active_party.pop_back()
+
+	_clamp_overworld_lead_index()
+
+
+func _clamp_overworld_lead_index() -> void:
+	overworld_lead_index = clampi(overworld_lead_index, 0, maxi(0, active_party.size() - 1))
+
+
+func get_overworld_order() -> Array[CharacterData]:
+	var ordered: Array[CharacterData] = []
+	if active_party.is_empty():
+		return ordered
+	var lead_idx: int = clampi(overworld_lead_index, 0, active_party.size() - 1)
+	if active_party[lead_idx] != null:
+		ordered.append(active_party[lead_idx])
+	for i: int in range(active_party.size()):
+		if i == lead_idx:
+			continue
+		if active_party[i] != null:
+			ordered.append(active_party[i])
+	return ordered
+
+
+func cycle_overworld_lead(step: int = 1) -> int:
+	if active_party.size() <= 1:
+		overworld_lead_index = 0
+		return overworld_lead_index
+	var count: int = active_party.size()
+	overworld_lead_index = (overworld_lead_index + step + count) % count
+	party_changed.emit()
+	return overworld_lead_index
 
 
 func _add_to_roster_internal(char_data: CharacterData) -> void:
@@ -340,6 +382,7 @@ func lock_ally(character_id: String) -> void:
 			recruited_roster.remove_at(i)
 			changed = true
 	if changed:
+		_clamp_overworld_lead_index()
 		ally_locked.emit(character_id)
 		party_changed.emit()
 
@@ -768,6 +811,7 @@ func reset_for_new_run() -> void:
 	consecutive_escapes = 0
 	recruited_roster.clear()
 	active_party.clear()
+	overworld_lead_index = 0
 	party_vitals.clear()
 	locked_allies.clear()
 	inventory.clear()
@@ -894,6 +938,7 @@ func serialize() -> Dictionary:
 	return {
 		"recruited_roster": _serialize_character_list(recruited_roster),
 		"active_party": _serialize_character_list(active_party),
+		"overworld_lead_index": overworld_lead_index,
 		"locked_allies": locked_allies.duplicate(),
 		"party_vitals": party_vitals.duplicate(true),
 		"inventory": inventory.duplicate(),
@@ -946,6 +991,7 @@ func deserialize(data: Dictionary) -> void:
 		_initialize_starting_roster()
 	else:
 		_ensure_locked_hero_at_slot_zero()
+	overworld_lead_index = int(data.get("overworld_lead_index", 0))
 
 	party_vitals.clear()
 	var saved_vitals: Variant = data.get("party_vitals", {})

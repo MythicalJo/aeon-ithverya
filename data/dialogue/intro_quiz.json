@@ -122,13 +122,13 @@
 						"branches": [
 							{
 								"conditions": [
-									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
+									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_5"}
 								],
 								"next": "ally_remark_a"
 							},
 							{
 								"conditions": [
-									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
+									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_4"}
 								],
 								"next": "ally_remark_b"
 							}
@@ -179,13 +179,13 @@
 						"branches": [
 							{
 								"conditions": [
-									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6a"}
+									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_5"}
 								],
 								"next": "ally_remark_a"
 							},
 							{
 								"conditions": [
-									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_6b"}
+									{"flag": "choice_ch1_ally", "op": "==", "value": "hero_4"}
 								],
 								"next": "ally_remark_b"
 							}
@@ -221,12 +221,12 @@
 			},
 			"ally_remark_a": {
 				"speaker": "Guide",
-				"text": "Recruiting {name:hero_6a} gives you Ally Cover and Aegis Bash. {name:hero_6b} won't join now, so lean on {name:hero_6a}'s shield!",
+				"text": "Recruiting {name:hero_5} gives you Charge Stance and Shadow Cleave. {name:hero_4} won't join now, so lean on {name:hero_5}'s armor-breaking power!",
 				"next": null
 			},
 			"ally_remark_b": {
 				"speaker": "Guide",
-				"text": "Recruiting {name:hero_6b} gives you SP Battery and Arcane Volley. {name:hero_6a} won't join now, so keep the pressure high!",
+				"text": "Recruiting {name:hero_4} gives you SP Battery and Starlight Lance. {name:hero_5} won't join now, so keep the pressure high!",
 				"next": null
 			}
 		}

@@ -9,7 +9,7 @@ extends StaticBody2D
 @export var dialogue_lines: Array[String] = [
 	"Welcome to the Aeon of Ithverya graybox hub, {name:hero_1}! Walk behind those stone pillars to test the 2D Y-sorting.",
 	"Your movement is locked while we talk, and you can press F1 at any time to inspect Chapter, Phase, BP, Bonds, and active Flags.",
-	"Talk to {name:hero_3} or {name:hero_2} during Afternoon to test competing missable Bond Events, or invite them and {name:hero_6a}/{name:hero_6b} to test a 3-hero battle!"
+	"Talk to {name:hero_3} or {name:hero_2} during Afternoon to test competing missable Bond Events, or invite them and {name:hero_5}/{name:hero_4} to test a 3-hero battle!"
 ]
 
 @export_group("Placeholder Appearance")
@@ -35,10 +35,10 @@ extends StaticBody2D
 @export var talk_tag_border_color: Color = Color(0.42, 0.54, 0.70, 0.82)
 
 @export_group("Prompt Layout")
-@export var prompt_top_with_tag: float = -96.0
-@export var prompt_bottom_with_tag: float = -80.0
-@export var prompt_top_no_tag: float = -80.0
-@export var prompt_bottom_no_tag: float = -64.0
+@export var prompt_top_with_tag: float = -62.0
+@export var prompt_bottom_with_tag: float = -48.0
+@export var prompt_top_no_tag: float = -48.0
+@export var prompt_bottom_no_tag: float = -34.0
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _interaction_area: Area2D = $InteractionArea
@@ -71,6 +71,7 @@ func _ready() -> void:
 	CalendarManager.phase_changed.connect(_on_phase_changed)
 	CalendarManager.bonding_points_changed.connect(_on_bp_changed)
 	BondManager.bonds_changed.connect(_refresh_reactivity_visuals)
+	InputManager.bindings_changed.connect(_update_prompt_visibility)
 	_refresh_reactivity_visuals()
 
 
@@ -132,7 +133,8 @@ func _update_prompt_visibility() -> void:
 	)
 	if _prompt_label != null:
 		var has_bond: bool = not bond_character_id.is_empty() and BondManager.get_available_event(bond_character_id) != null
-		_prompt_label.text = "[E] Bond" if has_bond else "[E] Talk"
+		var interact_badge: String = InputManager.get_action_badge_text("interact")
+		_prompt_label.text = "%s Bond" % interact_badge if has_bond else "%s Talk" % interact_badge
 	if _prompt_panel != null:
 		if _status_tag_panel != null and _status_tag_panel.visible:
 			_prompt_panel.offset_top = prompt_top_with_tag
@@ -192,9 +194,9 @@ func _refresh_reactivity_visuals() -> void:
 
 
 func _create_placeholder_texture() -> ImageTexture:
-	# 32x64 Eastward-blueprint bounding box anchored at bottom-center (Sprite.position.y = -32)
-	var width: int = 32
-	var height: int = 64
+	# 16x32 solo-dev scale bounding box anchored at bottom-center (Sprite.position.y = -16)
+	var width: int = 16
+	var height: int = 32
 	var img := Image.create(width, height, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
@@ -204,30 +206,29 @@ func _create_placeholder_texture() -> ImageTexture:
 	var boots := Color(0.24, 0.16, 0.12, 1.0)
 
 	# Ground shadow
-	img.fill_rect(Rect2i(6, 59, 20, 5), Color(0.0, 0.0, 0.0, 0.35))
+	img.fill_rect(Rect2i(3, 29, 10, 3), Color(0.0, 0.0, 0.0, 0.35))
 
 	# Dark outline (head + cloak + boots)
-	img.fill_rect(Rect2i(7, 5, 18, 21), outline)
-	img.fill_rect(Rect2i(5, 25, 22, 27), outline)
-	img.fill_rect(Rect2i(8, 51, 7, 10), outline)
-	img.fill_rect(Rect2i(17, 51, 7, 10), outline)
+	img.fill_rect(Rect2i(3, 2, 10, 11), outline)
+	img.fill_rect(Rect2i(2, 12, 12, 14), outline)
+	img.fill_rect(Rect2i(4, 25, 3, 6), outline)
+	img.fill_rect(Rect2i(9, 25, 3, 6), outline)
 
 	# Hood / hair & face
-	img.fill_rect(Rect2i(9, 7, 14, 7), hair_color)
-	img.fill_rect(Rect2i(8, 10, 16, 4), hair_color)
-	img.fill_rect(Rect2i(9, 14, 14, 10), skin)
+	img.fill_rect(Rect2i(4, 3, 8, 4), hair_color)
+	img.fill_rect(Rect2i(4, 7, 8, 5), skin)
 
 	# Eyes
-	img.fill_rect(Rect2i(11, 17, 2, 4), eye)
-	img.fill_rect(Rect2i(19, 17, 2, 4), eye)
+	img.fill_rect(Rect2i(5, 8, 1, 2), eye)
+	img.fill_rect(Rect2i(10, 8, 1, 2), eye)
 
 	# Cloak, shoulder trim & sash
-	img.fill_rect(Rect2i(7, 26, 18, 24), cloak_color)
-	img.fill_rect(Rect2i(8, 26, 16, 4), trim_color)
-	img.fill_rect(Rect2i(13, 30, 6, 20), sash_color)
+	img.fill_rect(Rect2i(3, 13, 10, 12), cloak_color)
+	img.fill_rect(Rect2i(4, 13, 8, 2), trim_color)
+	img.fill_rect(Rect2i(7, 15, 2, 10), sash_color)
 
 	# Boots
-	img.fill_rect(Rect2i(9, 52, 5, 8), boots)
-	img.fill_rect(Rect2i(18, 52, 5, 8), boots)
+	img.fill_rect(Rect2i(4, 26, 3, 4), boots)
+	img.fill_rect(Rect2i(9, 26, 3, 4), boots)
 
 	return ImageTexture.create_from_image(img)

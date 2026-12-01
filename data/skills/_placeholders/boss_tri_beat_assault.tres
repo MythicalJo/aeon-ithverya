@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyMoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/EnemyMoveData.gd" id="1_enemy_move_data"]
+
+[resource]
+script = ExtResource("1_enemy_move_data")
+move_name = "Tri-Beat Onslaught (PH)"
+attack_tier = 2
+base_power = 11
+telegraph_duration = 0.65
+telegraph_color = Color(1, 0.62, 0.18, 1)
+telegraph_label = "BOSS COMBO!"
+lunge_duration = 0.26
+hit_count = 3
+counter_staggers_enemy = true
+multi_beat_delays = Array[float]([0.65, 0.45, 0.45])
+multi_beat_tiers = Array[int]([0, 0, 1])
+target_mode = "cycle"

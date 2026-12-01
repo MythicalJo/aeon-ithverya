@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/EncounterData.gd" id="1_encounter_data"]
+[ext_resource type="Script" path="res://scripts/resources/EnemyMoveData.gd" id="2_enemy_move_data"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/boss_tri_beat_assault.tres" id="3_boss_combo"]
+[ext_resource type="Resource" path="res://data/attacks/enemy_low_sweep.tres" id="4_low_sweep"]
+[ext_resource type="Resource" path="res://data/attacks/enemy_direct_lunge.tres" id="5_direct_lunge"]
+
+[resource]
+script = ExtResource("1_encounter_data")
+enemy_name = "Warden Construct (Boss)"
+max_hp = 160
+base_attack = 12
+moves = Array[ExtResource("2_enemy_move_data")]([ExtResource("3_boss_combo"), ExtResource("4_low_sweep"), ExtResource("5_direct_lunge")])
+can_escape = true
+encounter_escape_multiplier = 2.0
+is_boss = true
+body_color = Color(0.56, 0.24, 0.72, 1)
+accent_color = Color(0.84, 0.48, 0.98, 1)
+eye_color = Color(1, 0.92, 0.36, 1)

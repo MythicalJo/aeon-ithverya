@@ -16,6 +16,8 @@ func _ready() -> void:
 		if GameState.has_saved_return_position(scene_file_path):
 			_player.global_position = GameState.consume_return_position()
 			_player.velocity = Vector2.ZERO
+			if _player.has_method("reset_follower_trail"):
+				_player.call("reset_follower_trail")
 		if _player.has_method("set_camera_limits"):
 			_player.set_camera_limits(room_bounds)
 		if _player.has_method("snap_camera"):

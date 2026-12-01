@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="1_attack_data"]
+
+[resource]
+script = ExtResource("1_attack_data")
+move_name = "Duo Rally (PH)"
+category = 2
+required_power_tag = ""
+base_power = 11
+sp_cost = 6
+command_type = 2
+approach_duration = 0.5
+excellent_window = 0.07
+good_window = 0.145
+max_chain_hits = 4
+requires_bond_rank = 1
+sp_gain = 0
+excellent_multiplier = 1.65
+good_multiplier = 1.25
+miss_multiplier = 0.5
+bounce_duration = 0.42
+charge_low_duration = 0.55
+charge_peak_duration = 0.22
+charge_overcharge_grace = 0.35
+applies_stagger = false
+prompt_hint = "Duo Rhythm! Alternate Slot 1 [Z/A] -> Slot 2 [X/B] on the beat!"
+required_party_size = 2
+beat_intervals = Array[float]([0.46, 0.46, 0.46])
+combo_participant_slots = Array[int]([0, 1, 0, 1])

@@ -1,14 +1,15 @@
 extends CanvasLayer
 
-## Exploration Pause / Save-Load Menu toggled on [Esc].
+## Exploration Pause / Save-Load / Controls Menu toggled on [Esc].
 ## Supports Save Game (Slot 1), Load Game (Slot 1), Inspector-editable Difficulty presets
-## (Easy / Normal / Hard), Resume, and [F6] Quick Save / [F7] Quick Load shortcuts.
+## (Easy / Normal / Hard), Controls Remapping, Resume, and [F6] Quick Save / [F7] Quick Load.
 ## Mounted persistently on GameState so toasts survive scene reloads on Load Game.
 
 enum MenuOption {
 	SAVE_GAME,
 	LOAD_GAME,
 	DIFFICULTY,
+	CONTROLS,
 	RESUME,
 }
 
@@ -28,16 +29,20 @@ enum MenuOption {
 @export_range(0.25, 2.5, 0.05) var hard_damage_scale: float = 1.25
 
 @onready var _root: Control = $Root
+@onready var _main_panel: PanelContainer = $Root/MainPanel
+@onready var _controls_menu: Control = $Root/ControlsMenu
 @onready var _toast_panel: PanelContainer = $ToastPanel
 @onready var _toast_label: Label = $ToastPanel/ToastLabel
 @onready var _save_button: Button = $Root/MainPanel/VBox/MenuList/SaveButton
 @onready var _load_button: Button = $Root/MainPanel/VBox/MenuList/LoadButton
 @onready var _difficulty_button: Button = $Root/MainPanel/VBox/MenuList/DifficultyButton
+@onready var _controls_button: Button = $Root/MainPanel/VBox/MenuList/ControlsButton
 @onready var _resume_button: Button = $Root/MainPanel/VBox/MenuList/ResumeButton
 @onready var _scale_info_label: Label = $Root/MainPanel/VBox/ScaleInfoLabel
 @onready var _slot_info_label: Label = $Root/MainPanel/VBox/SlotInfoLabel
 
 var _is_open: bool = false
+var _in_controls: bool = false
 var _cursor: int = 0
 var _toast_timer: float = 0.0
 var _toast_style: StyleBoxFlat = null
@@ -48,17 +53,22 @@ var _menu_buttons: Array[Button] = []
 func _ready() -> void:
 	_root.visible = false
 	_toast_panel.visible = false
+	if _controls_menu != null:
+		_controls_menu.visible = false
+		if _controls_menu.has_signal("back_requested"):
+			_controls_menu.connect("back_requested", _on_controls_back)
+
 	_empty_style.content_margin_left = 4.0
-	_empty_style.content_margin_top = 3.0
+	_empty_style.content_margin_top = 2.0
 	_empty_style.content_margin_right = 4.0
-	_empty_style.content_margin_bottom = 3.0
+	_empty_style.content_margin_bottom = 2.0
 
 	var base_toast_style := _toast_panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if base_toast_style != null:
 		_toast_style = base_toast_style.duplicate() as StyleBoxFlat
 		_toast_panel.add_theme_stylebox_override("panel", _toast_style)
 
-	_menu_buttons = [_save_button, _load_button, _difficulty_button, _resume_button]
+	_menu_buttons = [_save_button, _load_button, _difficulty_button, _controls_button, _resume_button]
 	for i: int in range(_menu_buttons.size()):
 		var btn: Button = _menu_buttons[i]
 		btn.focus_mode = Control.FOCUS_NONE
@@ -84,6 +94,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if GameState.is_in_battle or GameState.is_in_dialogue:
+		return
+
+	if _in_controls:
 		return
 
 	if event.is_action_pressed("debug_quick_save"):
@@ -142,21 +155,50 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _open() -> void:
 	_is_open = true
+	_in_controls = false
 	_cursor = 0
 	GameState.is_paused = true
 	_root.visible = true
+	_main_panel.visible = true
+	if _controls_menu != null and _controls_menu.has_method("close_menu"):
+		_controls_menu.call("close_menu")
 	_refresh()
 
 
 func _close() -> void:
 	_is_open = false
+	_in_controls = false
+	if _controls_menu != null and _controls_menu.has_method("close_menu"):
+		_controls_menu.call("close_menu")
 	_root.visible = false
 	GameState.is_paused = false
+
+
+func _open_controls() -> void:
+	if _controls_menu == null:
+		return
+	_in_controls = true
+	_main_panel.visible = false
+	if _controls_menu.has_method("open_menu"):
+		_controls_menu.call("open_menu")
+	else:
+		_controls_menu.visible = true
+
+
+func _on_controls_back() -> void:
+	_in_controls = false
+	if _controls_menu != null and _controls_menu.has_method("close_menu"):
+		_controls_menu.call("close_menu")
+	_main_panel.visible = true
+	_refresh()
 
 
 func _on_pause_state_changed(paused: bool) -> void:
 	if not paused and _is_open:
 		_is_open = false
+		_in_controls = false
+		if _controls_menu != null and _controls_menu.has_method("close_menu"):
+			_controls_menu.call("close_menu")
 		_root.visible = false
 
 
@@ -186,6 +228,8 @@ func _activate_option(index: int) -> void:
 			_trigger_load()
 		MenuOption.DIFFICULTY:
 			_cycle_difficulty(1)
+		MenuOption.CONTROLS:
+			_open_controls()
 		MenuOption.RESUME:
 			_close()
 
@@ -254,6 +298,7 @@ func _refresh() -> void:
 		"Save Game (Slot %d)" % default_save_slot,
 		"Load Game (Slot %d)" % default_save_slot,
 		"Difficulty: < %s >" % GameState.get_difficulty_name(),
+		"Controls",
 		"Resume",
 	]
 

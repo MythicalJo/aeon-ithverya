@@ -129,5 +129,5 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.78, 0.92, 1)
 theme_override_font_sizes/font_size = 7
-text = "[Esc] Pause  [F6/F7] Save/Load  [P/Tab] Party  [F2] Battle  [F3] Heal  [F4] Phase  [F5] Slime"
+text = "[Esc] Pause  [F6/F7] Save/Load  [P/Tab] Party  [F2] Battle  [F3] Heal  [F4] Phase  [F5] Slime  [F9] Combo"
 autowrap_mode = 3
