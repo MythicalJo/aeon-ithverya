@@ -1,22 +1,46 @@
-[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3 uid="uid://bn488tbmavdc"]
+[gd_resource type="Resource" script_class="CharacterData" load_steps=13 format=3 uid="uid://bn488tbmavdc"]
 
 [ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_character_data"]
 [ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="2_attack_data"]
-[ext_resource type="Resource" uid="uid://b3al344f566vm" path="res://data/attacks/duelist_flurry.tres" id="3_personal_skill"]
+[ext_resource type="Script" path="res://scripts/resources/SkillUnlockEntry.gd" id="3_skill_unlock"]
+[ext_resource type="Resource" uid="uid://yj0gulgb334j" path="res://data/skills/_placeholders/jump_strike.tres" id="4_jump_strike"]
+[ext_resource type="Resource" uid="uid://cmgwn6ps0cm54" path="res://data/skills/_placeholders/heavy_hammer.tres" id="5_heavy_hammer"]
+[ext_resource type="Resource" uid="uid://b3al344f566vm" path="res://data/skills/_placeholders/duelist_flurry.tres" id="6_duelist_flurry"]
+[ext_resource type="Resource" uid="uid://ci5ln7jsh2oac" path="res://data/skills/_placeholders/tactician_aether_surge.tres" id="7_aether_surge"]
+[ext_resource type="Resource" uid="uid://bg45hvqesyxuu" path="res://data/skills/_placeholders/power_iron_breaker.tres" id="8_iron_breaker"]
+[ext_resource type="Resource" uid="uid://btytfs0n7b6gt" path="res://data/skills/_placeholders/placeholder_duo_rally.tres" id="9_duo_rally"]
+[ext_resource type="Resource" uid="uid://cbogqtbwqna3w" path="res://data/skills/_placeholders/placeholder_trio_cross.tres" id="10_trio_cross"]
+[ext_resource type="Resource" path="res://data/sprites/hero_base_config.tres" id="11_sprite_config"]
+[ext_resource type="SpriteFrames" uid="uid://d2lg62445c21w" path="res://data/sprites/hero_base_frames.tres" id="12_sprite_frames"]
 
 [resource]
 script = ExtResource("1_character_data")
 character_id = "hero_1"
 display_name = "Icron"
 power_tags = Array[String](["aether_spark", "iron_resolve"])
-personal_skills = Array[ExtResource("2_attack_data")]([ExtResource("3_personal_skill")])
-max_hp = 50
-max_sp = 20
-base_attack = 10
 defend_stance = 0
 defend_stance_label = "Focus Stance (+Parry/Dodge Window)"
 is_locked_in_party = true
+base_max_hp = 48
+base_max_sp = 20
+base_pow = 12
+base_def = 10
+base_speed = 15
+base_luck = 10
+stat_display_names = {
+"def": "DEF",
+"hp": "HP",
+"luck": "LUCK",
+"pow": "POW",
+"sp": "SP",
+"speed": "SPEED"
+}
+starting_skills = Array[ExtResource("2_attack_data")]([ExtResource("4_jump_strike"), ExtResource("5_heavy_hammer"), ExtResource("6_duelist_flurry"), ExtResource("7_aether_surge"), ExtResource("8_iron_breaker"), ExtResource("9_duo_rally"), ExtResource("10_trio_cross")])
+skill_learnset = Array[ExtResource("3_skill_unlock")]([])
 tunic_color = Color(0.18, 0.76, 0.84, 1)
 trim_color = Color(0.45, 0.92, 0.96, 1)
 accent_color = Color(0.95, 0.82, 0.38, 1)
 hair_color = Color(0.16, 0.24, 0.38, 1)
+sprite_frames = ExtResource("12_sprite_frames")
+sprite_tint = Color(1, 1, 1, 1)
+sprite_config = ExtResource("11_sprite_config")

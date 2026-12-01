@@ -4,10 +4,10 @@
 [ext_resource type="Resource" path="res://data/orbital_menu_config.tres" id="2_orbital_config"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus_pill"]
-content_margin_left = 6.0
-content_margin_top = 2.0
-content_margin_right = 6.0
-content_margin_bottom = 2.0
+content_margin_left = 5.0
+content_margin_top = 1.0
+content_margin_right = 5.0
+content_margin_bottom = 1.0
 bg_color = Color(0.06, 0.07, 0.13, 0.94)
 border_width_left = 1
 border_width_top = 1
@@ -68,43 +68,53 @@ anchors_preset = 0
 offset_left = -140.0
 offset_top = 0.0
 offset_right = 140.0
-offset_bottom = 36.0
+offset_bottom = 0.0
 mouse_filter = 2
 
 [node name="CenterBox" type="HBoxContainer" parent="FocusLabelAnchor/CenterWrap"]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 36.0
+offset_bottom = 0.0
 grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 alignment = 1
 
 [node name="FocusPanel" type="PanelContainer" parent="FocusLabelAnchor/CenterWrap/CenterBox"]
 layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_focus_pill")
 
 [node name="VBox" type="VBoxContainer" parent="FocusLabelAnchor/CenterWrap/CenterBox/FocusPanel"]
 layout_mode = 2
+size_flags_vertical = 0
 theme_override_constants/separation = 0
 
 [node name="TitleLabel" type="Label" parent="FocusLabelAnchor/CenterWrap/CenterBox/FocusPanel/VBox"]
 layout_mode = 2
+size_flags_vertical = 0
 theme_override_colors/font_color = Color(1, 0.94, 0.56, 1)
 theme_override_font_sizes/font_size = 8
 text = "Attack"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 0
+max_lines_visible = 1
 
 [node name="SubtitleLabel" type="Label" parent="FocusLabelAnchor/CenterWrap/CenterBox/FocusPanel/VBox"]
 visible = false
 layout_mode = 2
+size_flags_vertical = 0
 theme_override_colors/font_color = Color(0.62, 0.94, 0.86, 1)
 theme_override_font_sizes/font_size = 7
 text = "Focus Stance"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 0
+max_lines_visible = 1
 
 [node name="SubMenuRoot" type="Node2D" parent="."]
 visible = false

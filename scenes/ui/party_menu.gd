@@ -383,12 +383,22 @@ func _update_detail_text() -> void:
 	if inspected == null:
 		_detail_label.text = "Select Active Slot 2 or 3, then pick a Bench hero to swap or unequip."
 	else:
+		var stats: Dictionary = GameState.get_hero_effective_stats(inspected.character_id)
 		var lock_note: String = " | LOCKED in Slot 1" if inspected.is_locked_in_party else ""
-		_detail_label.text = "%s — HP %d  SP %d  ATK %d | Stance: %s%s" % [
+		_detail_label.text = "%s — %s %d  %s %d  %s %d  %s %d  %s %d  %s %d | Stance: %s%s" % [
 			inspected.display_name,
-			inspected.max_hp,
-			inspected.max_sp,
-			inspected.base_attack,
+			inspected.get_stat_label("hp"),
+			int(stats.get("max_hp", inspected.base_max_hp)),
+			inspected.get_stat_label("sp"),
+			int(stats.get("max_sp", inspected.base_max_sp)),
+			inspected.get_stat_label("pow"),
+			int(stats.get("pow", inspected.base_pow)),
+			inspected.get_stat_label("def"),
+			int(stats.get("def", inspected.base_def)),
+			inspected.get_stat_label("speed"),
+			int(stats.get("speed", inspected.base_speed)),
+			inspected.get_stat_label("luck"),
+			int(stats.get("luck", inspected.base_luck)),
 			inspected.defend_stance_label,
 			lock_note,
 		]

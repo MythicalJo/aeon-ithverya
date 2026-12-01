@@ -1,20 +1,24 @@
-[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3 uid="uid://cbogqtbwqna3w"]
 
 [ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="1_attack_data"]
 
 [resource]
 script = ExtResource("1_attack_data")
 move_name = "Trio Cross (PH)"
+description = ""
 category = 2
 required_power_tag = ""
-base_power = 10
+base_power = 4
 sp_cost = 9
 command_type = 2
+scaling_mode = 0
 approach_duration = 0.52
 excellent_window = 0.07
 good_window = 0.145
 max_chain_hits = 6
 requires_bond_rank = 0
+elemental_multiplier = 1.0
+elemental_trait = ""
 sp_gain = 0
 excellent_multiplier = 1.65
 good_multiplier = 1.25

@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="HeroSpriteConfig" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/HeroSpriteConfig.gd" id="1_hero_sprite_config"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/hero_base/16x32 Idle-Sheet.png" id="2_idle"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/hero_base/16x32 Walk-Sheet.png" id="3_walk"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/hero_base/16x32 Run-Sheet.png" id="4_run"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/hero_base/16x32 Interact-Sheet.png" id="5_interact"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/hero_base/16x32 Jump-Sheet.png" id="6_jump"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/hero_base/16x32 Punch-Sheet.png" id="7_punch"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/hero_base/16x32 Hit-Sheet.png" id="8_hit"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/hero_base/16x32 Rotate-Sheet.png" id="9_rotate"]
+
+[resource]
+script = ExtResource("1_hero_sprite_config")
+idle_sheet = ExtResource("2_idle")
+idle_cols = 4
+idle_rows = 5
+walk_sheet = ExtResource("3_walk")
+walk_cols = 4
+walk_rows = 5
+run_sheet = ExtResource("4_run")
+run_cols = 6
+run_rows = 5
+interact_sheet = ExtResource("5_interact")
+interact_cols = 4
+interact_rows = 5
+jump_sheet = ExtResource("6_jump")
+jump_cols = 5
+jump_rows = 5
+punch_sheet = ExtResource("7_punch")
+punch_cols = 7
+punch_rows = 5
+hit_sheet = ExtResource("8_hit")
+hit_cols = 7
+hit_rows = 5
+rotate_sheet = ExtResource("9_rotate")
+rotate_cols = 8
+rotate_rows = 1
+direction_row_names = PackedStringArray("down", "down_right", "right", "up_right", "up")
+battle_facing_row = 2
+idle_fps = 6.0
+walk_fps = 8.0
+run_fps = 12.0
+interact_fps = 10.0
+rotate_fps = 10.0
+battle_idle_fps = 6.0
+battle_attack_fps = 16.0
+battle_dodge_fps = 12.0
+battle_hit_fps = 14.0
+battle_run_fps = 12.0
+select_hold_fps = 10.0
+select_hold_start_col = 0
+select_hold_end_col = 2

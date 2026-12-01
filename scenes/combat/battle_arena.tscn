@@ -182,6 +182,12 @@ z_index = 4
 width = 1.5
 default_color = Color(1, 0.88, 0.24, 0.65)
 
+[node name="CarryTetherLine" type="Line2D" parent="."]
+visible = false
+z_index = 2
+width = 1.5
+default_color = Color(0.95, 0.68, 0.32, 0.5)
+
 [node name="Actors" type="Node2D" parent="."]
 y_sort_enabled = true
 
@@ -193,6 +199,10 @@ position = Vector2(0, 1)
 
 [node name="Sprite" type="Sprite2D" parent="Actors/PlayerActor"]
 position = Vector2(0, -16)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Actors/PlayerActor"]
+visible = false
+texture_filter = 1
 
 [node name="HammerSprite" type="Sprite2D" parent="Actors/PlayerActor"]
 visible = false
@@ -354,9 +364,9 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 6.0
-offset_top = 4.0
+offset_top = 3.0
 offset_right = -6.0
-offset_bottom = 50.0
+offset_bottom = 54.0
 grow_horizontal = 2
 theme_override_constants/separation = 6
 
@@ -396,7 +406,8 @@ show_percentage = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 6
-text = "HP50/50 SP20/20"
+text = "HP 50/50"
+text_overrun_behavior = 3
 
 [node name="SPBar" type="ProgressBar" parent="HUD/Root/TopBar/PartyCards/PlayerCard/VBox"]
 custom_minimum_size = Vector2(0, 4)
@@ -406,6 +417,13 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_sp_player")
 max_value = 20.0
 value = 20.0
 show_percentage = false
+
+[node name="SPLabel" type="Label" parent="HUD/Root/TopBar/PartyCards/PlayerCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 6
+text = "SP 20/20"
+text_overrun_behavior = 3
 
 [node name="StatusLabel" type="Label" parent="HUD/Root/TopBar/PartyCards/PlayerCard/VBox"]
 visible = false
@@ -462,9 +480,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -160.0
-offset_top = 53.0
+offset_top = 56.0
 offset_right = 160.0
-offset_bottom = 68.0
+offset_bottom = 70.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
 
@@ -475,6 +493,28 @@ theme_override_font_sizes/font_size = 7
 text = "BATTLE START!"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="TurnOrderPanel" type="PanelContainer" parent="HUD/Root"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -188.0
+offset_top = 72.0
+offset_right = 188.0
+offset_bottom = 85.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot_badge")
+
+[node name="TurnOrderLabel" type="Label" parent="HUD/Root/TurnOrderPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.94, 1, 0.96)
+theme_override_font_sizes/font_size = 6
+text = "QUEUE: Icron -> Slime -> Icron"
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
 
 [node name="BottomRow" type="HBoxContainer" parent="HUD/Root"]
 layout_mode = 1

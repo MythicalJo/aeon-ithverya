@@ -6,7 +6,7 @@
 script = ExtResource("1_orbital_menu_config")
 orbit_radius_x = 36.0
 orbit_radius_y = 12.0
-orbit_center_offset = Vector2(0, -20)
+orbit_center_offset = Vector2(0, -8)
 rotation_duration = 0.16
 ring_fade_duration = 0.14
 max_blur_strength = 2.2

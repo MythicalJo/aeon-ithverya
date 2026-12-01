@@ -20,8 +20,8 @@ config/icon="res://icon.svg"
 FlagManager="*res://autoload/FlagManager.gd"
 CalendarManager="*res://autoload/CalendarManager.gd"
 BondManager="*res://autoload/BondManager.gd"
-InputManager="*res://autoload/InputManager.gd"
 GameState="*res://autoload/GameState.gd"
+InputManager="*res://autoload/InputManager.gd"
 CrtOverlay="*res://autoload/crt_overlay.tscn"
 
 [display]
@@ -31,7 +31,6 @@ window/size/viewport_height=270
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
-window/vsync/vsync_mode=1
 
 [input]
 
@@ -192,5 +191,3 @@ common/physics_interpolation=true
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
-2d/snap/snap_2d_transforms_to_pixel=false
-2d/snap/snap_2d_vertices_to_pixel=false

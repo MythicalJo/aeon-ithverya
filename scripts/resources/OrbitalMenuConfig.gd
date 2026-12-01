@@ -8,7 +8,7 @@ extends Resource
 @export_group("Orbital Geometry & Motion")
 @export_range(16.0, 140.0, 1.0, "suffix:px") var orbit_radius_x: float = 36.0
 @export_range(6.0, 80.0, 1.0, "suffix:px") var orbit_radius_y: float = 14.0
-@export var orbit_center_offset: Vector2 = Vector2(0.0, -18.0)
+@export var orbit_center_offset: Vector2 = Vector2(0.0, -8.0)
 @export_range(0.04, 0.6, 0.01, "suffix:s") var rotation_duration: float = 0.16
 @export_range(0.04, 0.5, 0.01, "suffix:s") var ring_fade_duration: float = 0.14
 

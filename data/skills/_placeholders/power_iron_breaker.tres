@@ -1,20 +1,24 @@
-[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3 uid="uid://bg45hvqesyxuu"]
 
 [ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="1_attack_data"]
 
 [resource]
 script = ExtResource("1_attack_data")
 move_name = "Iron Breaker"
+description = ""
 category = 1
 required_power_tag = "iron_resolve"
-base_power = 19
+base_power = 13
 sp_cost = 5
 command_type = 1
+scaling_mode = 1
 approach_duration = 0.34
 excellent_window = 0.22
 good_window = 0.55
 max_chain_hits = 1
 requires_bond_rank = 0
+elemental_multiplier = 1.0
+elemental_trait = ""
 sp_gain = 0
 excellent_multiplier = 1.6
 good_multiplier = 1.15
@@ -25,3 +29,6 @@ charge_peak_duration = 0.24
 charge_overcharge_grace = 0.35
 applies_stagger = true
 prompt_hint = "Shared Power [Iron Resolve] (5 SP): Hold {btn} and release on PEAK to break armor!"
+required_party_size = 2
+beat_intervals = Array[float]([0.45, 0.45, 0.45])
+combo_participant_slots = Array[int]([0, 1, 0, 1])

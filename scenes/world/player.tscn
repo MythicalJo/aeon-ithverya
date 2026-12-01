@@ -9,8 +9,16 @@ size = Vector2(12, 8)
 motion_mode = 1
 script = ExtResource("1_player_script")
 
+[node name="Shadow" type="Sprite2D" parent="."]
+position = Vector2(0, 1)
+texture_filter = 1
+
 [node name="Sprite" type="Sprite2D" parent="."]
 position = Vector2(0, -16)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+visible = false
+texture_filter = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -4)

@@ -1,16 +1,19 @@
-[gd_resource type="Resource" script_class="EncounterData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="EncounterData" load_steps=6 format=3 uid="uid://dd76n5qxixw76"]
 
 [ext_resource type="Script" path="res://scripts/resources/EncounterData.gd" id="1_encounter_data"]
 [ext_resource type="Script" path="res://scripts/resources/EnemyMoveData.gd" id="2_enemy_move_data"]
 [ext_resource type="Resource" path="res://data/skills/_placeholders/boss_tri_beat_assault.tres" id="3_boss_combo"]
-[ext_resource type="Resource" path="res://data/attacks/enemy_low_sweep.tres" id="4_low_sweep"]
-[ext_resource type="Resource" path="res://data/attacks/enemy_direct_lunge.tres" id="5_direct_lunge"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/enemy_low_sweep.tres" id="4_low_sweep"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/enemy_direct_lunge.tres" id="5_direct_lunge"]
 
 [resource]
 script = ExtResource("1_encounter_data")
 enemy_name = "Warden Construct (Boss)"
-max_hp = 160
-base_attack = 12
+max_hp = 260
+enemy_pow = 14
+enemy_def = 12
+enemy_speed = 14
+enemy_luck = 10
 moves = Array[ExtResource("2_enemy_move_data")]([ExtResource("3_boss_combo"), ExtResource("4_low_sweep"), ExtResource("5_direct_lunge")])
 can_escape = true
 encounter_escape_multiplier = 2.0

@@ -30,6 +30,7 @@ const FRONT_FOCUS_ANGLE: float = PI * 0.5
 
 @onready var _ring_container: Node2D = $RingContainer
 @onready var _focus_label_anchor: Node2D = $FocusLabelAnchor
+@onready var _focus_panel: PanelContainer = $FocusLabelAnchor/CenterWrap/CenterBox/FocusPanel
 @onready var _focus_title_label: Label = $FocusLabelAnchor/CenterWrap/CenterBox/FocusPanel/VBox/TitleLabel
 @onready var _focus_subtitle_label: Label = $FocusLabelAnchor/CenterWrap/CenterBox/FocusPanel/VBox/SubtitleLabel
 
@@ -558,6 +559,8 @@ func _update_orbital_layout() -> void:
 		var subtitle: String = str(focused_opt.get("subtitle", ""))
 		_focus_subtitle_label.text = subtitle
 		_focus_subtitle_label.visible = not subtitle.is_empty()
+		if _focus_panel != null:
+			_focus_panel.reset_size()
 
 
 func _render_submenu_items() -> void:
@@ -619,9 +622,19 @@ func _update_target_cursor_visuals() -> void:
 func _apply_config_typography() -> void:
 	if config == null:
 		return
+	if _focus_panel != null:
+		_focus_panel.custom_minimum_size = Vector2.ZERO
+		_focus_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_focus_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	if _focus_title_label != null:
+		_focus_title_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_focus_title_label.max_lines_visible = 1
+		_focus_title_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_focus_title_label.add_theme_font_size_override("font_size", config.focus_label_font_size)
 	if _focus_subtitle_label != null:
+		_focus_subtitle_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_focus_subtitle_label.max_lines_visible = 1
+		_focus_subtitle_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_focus_subtitle_label.add_theme_font_size_override("font_size", config.stance_subtitle_font_size)
 	if _submenu_header_label != null:
 		_submenu_header_label.add_theme_font_size_override("font_size", config.submenu_title_font_size)

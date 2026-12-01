@@ -1,39 +1,11 @@
-[gd_resource type="Resource" load_steps=2 format=3 uid="uid://ccwxq48bj8p1x"]
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3 uid="uid://ccwxq48bj8p1x"]
 
-[sub_resource type="GDScript" id="GDScript_63iqj"]
-script/source = "# res://scripts/resources/CharacterData.gd
-class_name CharacterData
-extends Resource
-
-## Data-driven playable character stats, class identity, and class-specific Defend stance.
-
-enum DefendStanceType { REFLEX_BOOST, SP_BATTERY, EMPOWER_NEXT, ALLY_COVER }
-
-@export var character_id: String = \"hero\"
-@export var display_name: String = \"Hero\"
-@export var class_tag: String = \"duelist\"
-@export var max_hp: int = 50
-@export var max_sp: int = 20
-@export var base_attack: int = 10
-@export var defend_stance: DefendStanceType = DefendStanceType.REFLEX_BOOST
-@export var defend_stance_label: String = \"Focus Stance (+Parry/Dodge Window)\"
-@export var is_locked_in_party: bool = false
-
-@export_group(\"Placeholder Visuals\")
-@export var tunic_color: Color = Color(0.18, 0.76, 0.84, 1.0)
-@export var trim_color: Color = Color(0.45, 0.92, 0.96, 1.0)
-@export var accent_color: Color = Color(0.95, 0.82, 0.38, 1.0)
-@export var hair_color: Color = Color(0.16, 0.24, 0.38, 1.0)
-"
+[ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_character_data"]
 
 [resource]
-script = SubResource("GDScript_63iqj")
+script = ExtResource("1_character_data")
 character_id = "hero"
 display_name = "Hero"
-class_tag = "duelist"
-max_hp = 50
-max_sp = 20
-base_attack = 10
 defend_stance = 0
 defend_stance_label = "Focus Stance (+Parry/Dodge Window)"
 tunic_color = Color(0.18, 0.76, 0.84, 1)

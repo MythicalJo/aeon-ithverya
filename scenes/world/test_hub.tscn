@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://djhvxjwtd38it"]
+[gd_scene load_steps=19 format=3 uid="uid://djhvxjwtd38it"]
 
 [ext_resource type="Script" path="res://scenes/world/test_hub.gd" id="1_hub_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/player.tscn" id="2_player_scene"]
@@ -10,8 +10,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/calendar_hud.tscn" id="8_calendar_hud_scene"]
 [ext_resource type="PackedScene" path="res://scenes/world/rest_point.tscn" id="9_rest_point_scene"]
 [ext_resource type="PackedScene" path="res://scenes/world/chapter_portal.tscn" id="10_portal_scene"]
-[ext_resource type="Resource" path="res://data/encounters/boss_escapable_test.tres" id="11_boss_escapable"]
-[ext_resource type="Resource" path="res://data/encounters/boss_locked_test.tres" id="12_boss_locked"]
+[ext_resource type="Resource" uid="uid://dd76n5qxixw76" path="res://data/encounters/boss_escapable_test.tres" id="11_boss_escapable"]
+[ext_resource type="Resource" uid="uid://dyrhkmojwf5mp" path="res://data/encounters/boss_locked_test.tres" id="12_boss_locked"]
+[ext_resource type="Resource" path="res://data/encounters/slime_sentinel_test.tres" id="13_slime_sentinel"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(960, 32)
@@ -171,6 +172,7 @@ portal_name = "Chapter 1 Exit (Finale)"
 
 [node name="SlimeSentinel" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]
 position = Vector2(688, 416)
+encounter_data = ExtResource("13_slime_sentinel")
 patrol_waypoint_paths = Array[NodePath]([NodePath("../../SlimePatrolWaypoints/WP1"), NodePath("../../SlimePatrolWaypoints/WP2"), NodePath("../../SlimePatrolWaypoints/WP3"), NodePath("../../SlimePatrolWaypoints/WP4")])
 
 [node name="BossEscapableTrigger" parent="YSortRoot" instance=ExtResource("6_enemy_scene")]

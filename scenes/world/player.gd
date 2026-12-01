@@ -1,7 +1,8 @@
 extends CharacterBody2D
 
-## 8-directional top-down player controller (16x32 solo-dev scale) with
-## Inspector-driven OverworldConfig caterpillar follower trail & dynamic party refresh.
+## 8-directional top-down player controller (480x270 / 16x32 solo-dev scale) with
+## dynamic AnimatedSprite2D support (falling back to procedural Sprite2D for allies
+## without SpriteFrames), OverworldConfig caterpillar follower trail & dynamic party refresh.
 
 const FOLLOWER_SCENE := preload("res://scenes/world/party_follower.tscn")
 
@@ -12,17 +13,24 @@ const FOLLOWER_SCENE := preload("res://scenes/world/party_follower.tscn")
 @export_range(20.0, 400.0, 5.0) var move_speed: float = 115.0
 @export_range(100.0, 4000.0, 50.0) var acceleration: float = 1600.0
 @export_range(100.0, 4000.0, 50.0) var friction: float = 1800.0
+@export_range(1.0, 60.0, 1.0) var walk_anim_min_velocity: float = 8.0
+@export_range(40.0, 350.0, 5.0) var run_anim_min_velocity: float = 140.0
 
 @export_group("Camera")
 @export var camera_smoothing_enabled: bool = false
 @export_range(1.0, 30.0, 0.5) var camera_smoothing_speed: float = 8.0
 
+@onready var _shadow: Sprite2D = $Shadow
 @onready var _sprite: Sprite2D = $Sprite
+@onready var _animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var _camera: Camera2D = $Camera2D
 
 var _trail_points: Array[Vector2] = []
 var _followers: Array[Node2D] = []
 var _last_facing_dir: Vector2 = Vector2.DOWN
+var _facing_dir_suffix: String = "down"
+var _facing_flip_h: bool = false
+var _is_interacting: bool = false
 
 
 func _ready() -> void:
@@ -36,6 +44,9 @@ func _ready() -> void:
 		_camera.position_smoothing_enabled = camera_smoothing_enabled
 		_camera.position_smoothing_speed = camera_smoothing_speed
 
+	if _animated_sprite != null:
+		_animated_sprite.animation_finished.connect(_on_animated_sprite_finished)
+
 	_refresh_lead_visual()
 	reset_follower_trail()
 	call_deferred("_rebuild_followers")
@@ -43,6 +54,18 @@ func _ready() -> void:
 
 	GameState.party_changed.connect(_on_party_or_lead_changed)
 	GameState.overworld_lead_changed.connect(_on_overworld_lead_changed)
+
+
+func _input(event: InputEvent) -> void:
+	if (
+		GameState.is_in_dialogue
+		or GameState.is_in_battle
+		or GameState.is_in_party_menu
+		or GameState.is_paused
+	):
+		return
+	if event.is_action_pressed("interact") and _using_animated_sprite():
+		_trigger_interact_anim()
 
 
 func set_camera_limits(bounds: Rect2i) -> void:
@@ -90,20 +113,77 @@ func _physics_process(delta: float) -> void:
 	)
 	if locked:
 		velocity = Vector2.ZERO
+		_update_overworld_animation()
 		return
 
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if input_dir != Vector2.ZERO:
 		velocity = velocity.move_toward(input_dir * move_speed, acceleration * delta)
 		_last_facing_dir = input_dir.normalized()
-		if absf(input_dir.x) > 0.05:
-			_sprite.flip_h = input_dir.x < 0.0
+		_update_facing_from_vector(input_dir)
+		_is_interacting = false
 	else:
 		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
 
 	move_and_slide()
+	_update_overworld_animation()
 	_record_trail_point()
 	_update_followers(delta)
+
+
+func _using_animated_sprite() -> bool:
+	return _animated_sprite != null and _animated_sprite.visible and _animated_sprite.sprite_frames != null
+
+
+func _update_facing_from_vector(dir: Vector2) -> void:
+	if dir.length_squared() <= 0.0001:
+		return
+	var facing: Dictionary = HeroSpriteFramesBuilder.resolve_direction_from_vector(dir)
+	_facing_dir_suffix = str(facing["suffix"])
+	_facing_flip_h = bool(facing["flip_h"])
+	if _sprite != null and absf(dir.x) > 0.05:
+		_sprite.flip_h = dir.x < 0.0
+	if _animated_sprite != null:
+		_animated_sprite.flip_h = _facing_flip_h
+
+
+func _trigger_interact_anim() -> void:
+	if not _using_animated_sprite():
+		return
+	var anim_name := StringName("interact_%s" % _facing_dir_suffix)
+	if not _animated_sprite.sprite_frames.has_animation(anim_name):
+		return
+	_is_interacting = true
+	_animated_sprite.flip_h = _facing_flip_h
+	_animated_sprite.play(anim_name)
+
+
+func _on_animated_sprite_finished() -> void:
+	if _is_interacting:
+		_is_interacting = false
+		_update_overworld_animation()
+
+
+func _update_overworld_animation() -> void:
+	if not _using_animated_sprite():
+		return
+	_animated_sprite.flip_h = _facing_flip_h
+	if _is_interacting:
+		return
+
+	var speed: float = velocity.length()
+	var desired_prefix: String = "idle"
+	if speed >= run_anim_min_velocity and _animated_sprite.sprite_frames.has_animation(StringName("run_%s" % _facing_dir_suffix)):
+		desired_prefix = "run"
+	elif speed >= walk_anim_min_velocity:
+		desired_prefix = "walk"
+
+	var anim_name := StringName("%s_%s" % [desired_prefix, _facing_dir_suffix])
+	if not _animated_sprite.sprite_frames.has_animation(anim_name):
+		anim_name = StringName("idle_%s" % _facing_dir_suffix)
+	if _animated_sprite.sprite_frames.has_animation(anim_name):
+		if _animated_sprite.animation != anim_name or not _animated_sprite.is_playing():
+			_animated_sprite.play(anim_name)
 
 
 func _record_trail_point() -> void:
@@ -160,13 +240,14 @@ func _snap_followers_to_trail() -> void:
 	if _followers.is_empty() or overworld_config == null:
 		return
 	var spacing: float = overworld_config.follower_spacing_pixels
+	var face_left: bool = _facing_flip_h
 	for i: int in range(_followers.size()):
 		var follower: Node2D = _followers[i]
 		if follower == null or not is_instance_valid(follower):
 			continue
 		var target_pos: Vector2 = _sample_trail_position(spacing * float(i + 1))
 		if follower.has_method("snap_to"):
-			follower.call("snap_to", target_pos, _sprite.flip_h)
+			follower.call("snap_to", target_pos, face_left)
 
 
 func _on_party_or_lead_changed() -> void:
@@ -180,9 +261,29 @@ func _on_overworld_lead_changed(_lead_index: int) -> void:
 
 
 func _refresh_lead_visual() -> void:
+	HeroSpriteFramesBuilder.apply_contact_shadow(_shadow, overworld_config)
 	var order: Array[CharacterData] = GameState.get_overworld_order()
 	var lead_data: CharacterData = order[0] if not order.is_empty() else null
-	_sprite.texture = _create_placeholder_texture(lead_data)
+	var frames: SpriteFrames = lead_data.get_resolved_sprite_frames() if lead_data != null else null
+	if frames != null and _animated_sprite != null:
+		_is_interacting = false
+		_animated_sprite.sprite_frames = frames
+		_animated_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_animated_sprite.centered = true
+		_animated_sprite.position = Vector2.ZERO
+		_animated_sprite.offset = HeroSpriteFramesBuilder.compute_feet_offset(frames)
+		_animated_sprite.modulate = lead_data.sprite_tint
+		_animated_sprite.flip_h = _facing_flip_h
+		_animated_sprite.visible = true
+		if _sprite != null:
+			_sprite.visible = false
+		_update_overworld_animation()
+	else:
+		if _animated_sprite != null:
+			_animated_sprite.visible = false
+		if _sprite != null:
+			_sprite.texture = _create_placeholder_texture(lead_data)
+			_sprite.visible = true
 
 
 func _clear_followers() -> void:
@@ -216,7 +317,7 @@ func _rebuild_followers() -> void:
 			follower.call("setup", char_data)
 		var start_pos: Vector2 = _sample_trail_position(spacing * float(i))
 		if follower.has_method("snap_to"):
-			follower.call("snap_to", start_pos, _sprite.flip_h)
+			follower.call("snap_to", start_pos, _facing_flip_h)
 		follower.reset_physics_interpolation()
 		_followers.append(follower)
 

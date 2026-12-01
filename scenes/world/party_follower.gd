@@ -1,31 +1,90 @@
 extends Node2D
 
 ## Y-sorted 16x32 bottom-center overworld party follower.
-## Smoothly tracks a sampled breadcrumb position behind the lead hero.
+## Uses AnimatedSprite2D + character_data.sprite_tint when character_data has
+## sprite_frames assigned, falling back to procedural Sprite2D otherwise.
 
+@export var overworld_config: OverworldConfig = preload("res://data/overworld_config.tres")
+
+@onready var _shadow: Sprite2D = $Shadow
 @onready var _sprite: Sprite2D = $Sprite
+@onready var _animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 var character_data: CharacterData = null
 var _base_sprite_y: float = -16.0
 var _walk_clock: float = 0.0
+var _facing_dir_suffix: String = "down"
+var _facing_flip_h: bool = false
 
 
 func _ready() -> void:
 	if _sprite != null:
 		_base_sprite_y = _sprite.position.y
-		if character_data != null:
-			_sprite.texture = _create_character_texture(character_data)
+	HeroSpriteFramesBuilder.apply_contact_shadow(_shadow, overworld_config)
+	_apply_character_visual()
 
 
 func setup(data: CharacterData) -> void:
 	character_data = data
-	if _sprite != null and character_data != null:
-		_sprite.texture = _create_character_texture(character_data)
+	_apply_character_visual()
+
+
+func _using_animated_sprite() -> bool:
+	return _animated_sprite != null and _animated_sprite.visible and _animated_sprite.sprite_frames != null
+
+
+func _apply_character_visual() -> void:
+	if _shadow == null:
+		_shadow = get_node_or_null("Shadow") as Sprite2D
+	HeroSpriteFramesBuilder.apply_contact_shadow(_shadow, overworld_config)
+	if character_data == null:
+		return
+	if _sprite == null:
+		_sprite = get_node_or_null("Sprite") as Sprite2D
+	if _animated_sprite == null:
+		_animated_sprite = get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	var frames: SpriteFrames = character_data.get_resolved_sprite_frames()
+	if frames != null and _animated_sprite != null:
+		_animated_sprite.sprite_frames = frames
+		_animated_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_animated_sprite.centered = true
+		_animated_sprite.position = Vector2.ZERO
+		_animated_sprite.offset = HeroSpriteFramesBuilder.compute_feet_offset(frames)
+		_animated_sprite.modulate = character_data.sprite_tint
+		_animated_sprite.flip_h = _facing_flip_h
+		_animated_sprite.visible = true
+		if _sprite != null:
+			_sprite.visible = false
+		_play_follower_anim("idle")
+	else:
+		if _animated_sprite != null:
+			_animated_sprite.visible = false
+		if _sprite != null:
+			_sprite.texture = _create_character_texture(character_data)
+			_sprite.visible = true
+
+
+func _play_follower_anim(prefix: String) -> void:
+	if not _using_animated_sprite():
+		return
+	_animated_sprite.flip_h = _facing_flip_h
+	var anim_name := StringName("%s_%s" % [prefix, _facing_dir_suffix])
+	if not _animated_sprite.sprite_frames.has_animation(anim_name):
+		anim_name = StringName("idle_%s" % _facing_dir_suffix)
+	if _animated_sprite.sprite_frames.has_animation(anim_name):
+		if _animated_sprite.animation != anim_name or not _animated_sprite.is_playing():
+			_animated_sprite.play(anim_name)
 
 
 func snap_to(target_pos: Vector2, face_left: bool = false) -> void:
 	global_position = target_pos
-	if _sprite != null:
+	_facing_flip_h = face_left
+	if face_left:
+		_facing_dir_suffix = "right"
+	if _using_animated_sprite():
+		_animated_sprite.position = Vector2.ZERO
+		_play_follower_anim("idle")
+	elif _sprite != null:
 		_sprite.flip_h = face_left
 		_sprite.position.y = _base_sprite_y
 	reset_physics_interpolation()
@@ -43,7 +102,10 @@ func follow_target(
 	var dist: float = diff.length()
 	if dist <= snap_threshold:
 		global_position = target_pos
-		if _sprite != null:
+		if _using_animated_sprite():
+			_animated_sprite.position = Vector2.ZERO
+			_play_follower_anim("idle")
+		elif _sprite != null:
 			_sprite.position.y = _base_sprite_y
 		return
 
@@ -51,7 +113,13 @@ func follow_target(
 	var step: Vector2 = diff * weight
 	global_position += step
 
-	if _sprite != null:
+	if _using_animated_sprite():
+		var facing: Dictionary = HeroSpriteFramesBuilder.resolve_direction_from_vector(diff)
+		_facing_dir_suffix = str(facing["suffix"])
+		_facing_flip_h = bool(facing["flip_h"])
+		_animated_sprite.position = Vector2.ZERO
+		_play_follower_anim("walk")
+	elif _sprite != null:
 		if absf(diff.x) > 0.25:
 			_sprite.flip_h = diff.x < 0.0
 		_walk_clock += delta * bob_speed

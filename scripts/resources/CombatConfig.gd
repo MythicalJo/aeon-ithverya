@@ -3,6 +3,30 @@
 class_name CombatConfig
 extends Resource
 
+@export_group("Turn Order, Damage & Crits")
+@export_range(100.0, 10000.0, 50.0) var turn_delay_base_constant: float = 1000.0
+@export_range(0.0, 200.0, 5.0) var turn_delay_speed_floor: float = 60.0
+@export var prevent_ally_lap_before_all_act: bool = true
+@export_range(1.0, 3.0, 0.05) var lucky_crit_multiplier: float = 1.50
+@export_range(0.0, 1.0, 0.01) var lucky_base_rate: float = 0.10
+@export_range(0.0, 0.5, 0.01) var lucky_min_chance: float = 0.01
+@export_range(0.05, 1.0, 0.01) var lucky_max_chance: float = 0.60
+@export_range(0.1, 1.0, 0.05) var downed_partner_evasion_penalty: float = 0.75
+@export_range(0, 10, 1) var min_damage_floor: int = 1
+
+@export_group("Offense 5-Tier Windows (Seconds)")
+@export_range(0.01, 0.3, 0.005) var offense_excellent_window: float = 0.050
+@export_range(0.02, 0.4, 0.005) var offense_great_window: float = 0.095
+@export_range(0.03, 0.5, 0.005) var offense_good_window: float = 0.145
+@export_range(0.04, 0.6, 0.005) var offense_ok_window: float = 0.210
+
+@export_group("Offense 5-Tier Multipliers")
+@export_range(1.0, 3.5, 0.05) var rating_excellent_mult: float = 2.00
+@export_range(1.0, 3.0, 0.05) var rating_great_mult: float = 1.70
+@export_range(1.0, 2.5, 0.05) var rating_good_mult: float = 1.40
+@export_range(0.5, 2.0, 0.05) var rating_ok_mult: float = 1.15
+@export_range(0.1, 2.0, 0.05) var rating_miss_mult: float = 1.00
+
 @export_group("Defense Timing Windows (Seconds)")
 @export_range(0.01, 0.5, 0.005) var dodge_perfect_window: float = 0.065
 @export_range(0.02, 0.6, 0.005) var dodge_good_window: float = 0.150
@@ -33,20 +57,23 @@ extends Resource
 @export_range(0.0, 3.0, 0.05) var special_parry_good_counter_mult: float = 0.40
 
 @export_group("Offense Multipliers")
-@export_range(1.0, 3.0, 0.05) var timed_strike_excellent_mult: float = 1.50
-@export_range(1.0, 3.0, 0.05) var timed_strike_good_mult: float = 1.25
+@export_range(1.0, 3.0, 0.05) var timed_strike_excellent_mult: float = 2.00
+@export_range(1.0, 3.0, 0.05) var timed_strike_good_mult: float = 1.40
 @export_range(0.5, 2.0, 0.05) var timed_strike_miss_mult: float = 1.00
-@export_range(1.0, 3.0, 0.05) var charge_peak_excellent_mult: float = 1.60
-@export_range(1.0, 3.0, 0.05) var charge_early_good_mult: float = 1.15
-@export_range(0.1, 1.5, 0.05) var charge_overcharge_miss_mult: float = 0.75
+@export_range(1.0, 3.0, 0.05) var charge_peak_excellent_mult: float = 2.00
+@export_range(1.0, 3.0, 0.05) var charge_early_good_mult: float = 1.40
+@export_range(0.1, 1.5, 0.05) var charge_overcharge_miss_mult: float = 1.00
 @export_range(1.0, 2.5, 0.05) var armor_break_damage_mult: float = 1.20
+@export_range(0.1, 1.0, 0.05) var charge_great_threshold_ratio: float = 0.75
+@export_range(0.1, 1.0, 0.05) var charge_good_threshold_ratio: float = 0.45
+@export_range(0.0, 0.2, 0.01) var charge_post_peak_great_grace: float = 0.05
 
 @export_group("Duo & Trio Combos")
-@export_range(0.01, 0.4, 0.005) var rhythm_excellent_window: float = 0.070
+@export_range(0.01, 0.4, 0.005) var rhythm_excellent_window: float = 0.050
 @export_range(0.02, 0.5, 0.005) var rhythm_good_window: float = 0.145
-@export_range(1.0, 3.0, 0.05) var rhythm_excellent_mult: float = 1.65
-@export_range(1.0, 3.0, 0.05) var rhythm_good_mult: float = 1.25
-@export_range(0.1, 1.5, 0.05) var rhythm_miss_mult: float = 0.50
+@export_range(1.0, 3.0, 0.05) var rhythm_excellent_mult: float = 2.00
+@export_range(1.0, 3.0, 0.05) var rhythm_good_mult: float = 1.40
+@export_range(0.1, 1.5, 0.05) var rhythm_miss_mult: float = 1.00
 @export var rhythm_miss_breaks_chain: bool = true
 @export_range(0.0, 0.1, 0.005) var bond_duo_window_per_rank: float = 0.015
 @export_range(0.05, 0.6, 0.01) var rhythm_beat_pulse_scale: float = 0.24
@@ -88,7 +115,8 @@ extends Resource
 @export_range(0.15, 1.5, 0.05, "suffix:s") var escape_sprint_duration: float = 0.45
 
 @export_group("Game Feel (Hitstop & Shake)")
-@export_range(0.0, 0.3, 0.01) var hitstop_good: float = 0.05
+@export_range(0.0, 0.3, 0.01) var hitstop_good: float = 0.04
+@export_range(0.0, 0.3, 0.01) var hitstop_great: float = 0.065
 @export_range(0.0, 0.3, 0.01) var hitstop_excellent: float = 0.09
 @export_range(0.0, 20.0, 0.5) var camera_shake_strength: float = 4.0
 @export_range(0.05, 0.5, 0.01) var camera_shake_duration: float = 0.16
@@ -107,6 +135,7 @@ extends Resource
 @export_range(0.5, 1.5, 0.02) var battle_camera_zoom: float = 1.0
 @export var show_debug_target_tell: bool = true
 @export var show_debug_combat_text: bool = true
+@export_range(3, 8, 1) var turn_queue_preview_count: int = 5
 @export_range(0.0, 40.0, 1.0) var enemy_telegraph_pullback_distance: float = 20.0
 @export_range(0.0, 0.5, 0.02) var enemy_telegraph_aim_tilt_radians: float = 0.16
 @export_range(0.0, 20.0, 1.0) var enemy_telegraph_line_width: float = 2.0

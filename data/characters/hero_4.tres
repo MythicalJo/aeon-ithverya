@@ -1,22 +1,43 @@
-[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3 uid="uid://bnqprkgawnhib"]
+[gd_resource type="Resource" script_class="CharacterData" load_steps=11 format=3 uid="uid://bnqprkgawnhib"]
 
 [ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_character_data"]
 [ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="2_attack_data"]
-[ext_resource type="Resource" path="res://data/attacks/lucia_starlight_lance.tres" id="3_personal_skill"]
+[ext_resource type="Script" path="res://scripts/resources/SkillUnlockEntry.gd" id="3_skill_unlock"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/jump_strike.tres" id="4_jump_strike"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/heavy_hammer.tres" id="5_heavy_hammer"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/lucia_starlight_lance.tres" id="6_starlight_lance"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/power_gale_rush.tres" id="7_gale_rush"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/placeholder_duo_rally.tres" id="8_duo_rally"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/placeholder_trio_cross.tres" id="9_trio_cross"]
+[ext_resource type="SpriteFrames" uid="uid://d2lg62445c21w" path="res://data/sprites/hero_base_frames.tres" id="10_sprite_frames"]
 
 [resource]
 script = ExtResource("1_character_data")
 character_id = "hero_Ignis"
 display_name = "Lucy"
 power_tags = Array[String](["gale_pulse"])
-personal_skills = Array[ExtResource("2_attack_data")]([ExtResource("3_personal_skill")])
-max_hp = 45
-max_sp = 26
-base_attack = 10
 defend_stance = 1
 defend_stance_label = "SP Battery (+8 SP, -15% Dmg)"
 is_locked_in_party = false
+base_max_hp = 40
+base_max_sp = 28
+base_pow = 12
+base_def = 9
+base_speed = 16
+base_luck = 12
+stat_display_names = {
+"def": "Ward",
+"hp": "Essence",
+"luck": "Fate",
+"pow": "Spark",
+"sp": "Aether",
+"speed": "Tempo"
+}
+starting_skills = Array[ExtResource("2_attack_data")]([ExtResource("4_jump_strike"), ExtResource("5_heavy_hammer"), ExtResource("6_starlight_lance"), ExtResource("7_gale_rush"), ExtResource("8_duo_rally"), ExtResource("9_trio_cross")])
+skill_learnset = Array[ExtResource("3_skill_unlock")]([])
 tunic_color = Color(0.26, 0.54, 0.86, 1)
 trim_color = Color(0.64, 0.84, 1, 1)
 accent_color = Color(0.95, 0.88, 0.56, 1)
 hair_color = Color(0.9, 0.82, 0.68, 1)
+sprite_frames = ExtResource("10_sprite_frames")
+sprite_tint = Color(0.74, 0.88, 1, 1)

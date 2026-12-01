@@ -1,20 +1,24 @@
-[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3 uid="uid://yj0gulgb334j"]
 
 [ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="1_attack_data"]
 
 [resource]
 script = ExtResource("1_attack_data")
 move_name = "Jump Strike"
+description = ""
 category = 0
 required_power_tag = ""
-base_power = 12
+base_power = 5
 sp_cost = 0
 command_type = 0
+scaling_mode = 0
 approach_duration = 0.48
 excellent_window = 0.06
 good_window = 0.13
 max_chain_hits = 2
 requires_bond_rank = 0
+elemental_multiplier = 1.0
+elemental_trait = ""
 sp_gain = 3
 excellent_multiplier = 1.5
 good_multiplier = 1.25
@@ -25,3 +29,6 @@ charge_peak_duration = 0.22
 charge_overcharge_grace = 0.35
 applies_stagger = false
 prompt_hint = "Press {btn} right on impact! Excellent chains a bounce! (+3 SP)"
+required_party_size = 2
+beat_intervals = Array[float]([0.45, 0.45, 0.45])
+combo_participant_slots = Array[int]([0, 1, 0, 1])

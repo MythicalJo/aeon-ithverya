@@ -6,7 +6,7 @@
 script = ExtResource("1_enemy_move_data")
 move_name = "Tri-Beat Onslaught (PH)"
 attack_tier = 2
-base_power = 11
+base_power = 7
 telegraph_duration = 0.65
 telegraph_color = Color(1, 0.62, 0.18, 1)
 telegraph_label = "BOSS COMBO!"

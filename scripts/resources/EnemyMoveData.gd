@@ -9,6 +9,7 @@ enum AttackTier { REGULAR, SPECIAL, BOSS_DUO_TRIO }
 @export var move_name: String = "Slime Lunge"
 @export var attack_tier: AttackTier = AttackTier.REGULAR
 @export var base_power: int = 10
+@export_range(0.1, 10.0, 0.05) var attack_multiplier: float = 1.0
 @export var telegraph_duration: float = 0.65
 @export var telegraph_color: Color = Color.YELLOW
 @export var telegraph_label: String = "ATTACK!"

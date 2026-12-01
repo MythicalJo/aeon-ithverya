@@ -16,7 +16,11 @@ enum AIState {
 @export var encounter_data: EncounterData = null
 @export var label_override: String = ""
 @export var enemy_name: String = "Slime Sentinel"
-@export var enemy_hp: int = 75
+@export var enemy_hp: int = 95
+@export_range(1, 999, 1) var enemy_pow: int = 11
+@export_range(1, 999, 1) var enemy_def: int = 10
+@export_range(1, 999, 1) var enemy_speed: int = 11
+@export_range(1, 999, 1) var enemy_luck: int = 9
 @export var can_escape: bool = true
 @export_range(0.1, 5.0, 0.1) var encounter_escape_multiplier: float = 1.0
 
@@ -69,6 +73,10 @@ func _ready() -> void:
 	if encounter_data != null:
 		enemy_name = encounter_data.enemy_name
 		enemy_hp = encounter_data.max_hp
+		enemy_pow = encounter_data.enemy_pow
+		enemy_def = encounter_data.enemy_def
+		enemy_speed = encounter_data.enemy_speed
+		enemy_luck = encounter_data.enemy_luck
 		can_escape = encounter_data.can_escape
 		encounter_escape_multiplier = encounter_data.encounter_escape_multiplier
 
@@ -246,7 +254,10 @@ func _on_body_entered(body: Node2D) -> void:
 		"encounter_id": encounter_id,
 		"enemy_name": encounter_data.enemy_name if encounter_data != null else enemy_name,
 		"enemy_hp": encounter_data.max_hp if encounter_data != null else enemy_hp,
-		"base_attack": encounter_data.base_attack if encounter_data != null else 10,
+		"enemy_pow": encounter_data.enemy_pow if encounter_data != null else enemy_pow,
+		"enemy_def": encounter_data.enemy_def if encounter_data != null else enemy_def,
+		"enemy_speed": encounter_data.enemy_speed if encounter_data != null else enemy_speed,
+		"enemy_luck": encounter_data.enemy_luck if encounter_data != null else enemy_luck,
 		"can_escape": encounter_data.can_escape if encounter_data != null else can_escape,
 		"encounter_escape_multiplier": encounter_data.encounter_escape_multiplier if encounter_data != null else encounter_escape_multiplier,
 		"source": "overworld_contact",

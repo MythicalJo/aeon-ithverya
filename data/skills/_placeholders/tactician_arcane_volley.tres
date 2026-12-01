@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3 uid="uid://cidwflbny50eb"]
+
+[ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="1_attack_data"]
+
+[resource]
+script = ExtResource("1_attack_data")
+move_name = "Arcane Volley"
+category = 1
+required_power_tag = ""
+base_power = 5
+sp_cost = 6
+command_type = 0
+scaling_mode = 0
+approach_duration = 0.44
+excellent_window = 0.065
+good_window = 0.135
+max_chain_hits = 3
+requires_bond_rank = 0
+elemental_multiplier = 1.0
+elemental_trait = ""
+sp_gain = 0
+excellent_multiplier = 1.5
+good_multiplier = 1.25
+miss_multiplier = 1.0
+bounce_duration = 0.38
+charge_low_duration = 0.55
+charge_peak_duration = 0.22
+charge_overcharge_grace = 0.35
+applies_stagger = false
+prompt_hint = "Personal Skill (6 SP): Press {btn} on impact to chain up to 3 arcane strikes!"
+required_party_size = 2
+beat_intervals = Array[float]([0.45, 0.45, 0.45])
+combo_participant_slots = Array[int]([0, 1, 0, 1])

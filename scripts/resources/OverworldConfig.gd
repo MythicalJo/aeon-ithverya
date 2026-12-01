@@ -13,6 +13,11 @@ extends Resource
 @export_range(1.0, 20.0, 0.5) var follower_walk_bob_speed: float = 10.0
 @export_range(0.25, 8.0, 0.25, "suffix:px") var follower_snap_threshold: float = 0.75
 
+@export_group("Character Shadow")
+@export var shadow_size: Vector2 = Vector2(22.0, 7.0)
+@export var shadow_offset: Vector2 = Vector2(0.0, 1.0)
+@export var shadow_color: Color = Color(0.0, 0.0, 0.0, 0.38)
+
 @export_group("Enemy AI")
 @export_range(10.0, 200.0, 2.0, "suffix:px/s") var enemy_patrol_speed: float = 42.0
 @export_range(10.0, 260.0, 2.0, "suffix:px/s") var enemy_chase_speed: float = 88.0

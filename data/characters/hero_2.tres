@@ -1,22 +1,44 @@
-[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3 uid="uid://x14a8dhe2wkf"]
+[gd_resource type="Resource" script_class="CharacterData" load_steps=12 format=3 uid="uid://x14a8dhe2wkf"]
 
 [ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_character_data"]
 [ext_resource type="Script" path="res://scripts/resources/AttackData.gd" id="2_attack_data"]
-[ext_resource type="Resource" path="res://data/attacks/striker_flash_step.tres" id="3_personal_skill"]
+[ext_resource type="Script" path="res://scripts/resources/SkillUnlockEntry.gd" id="3_skill_unlock"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/jump_strike.tres" id="4_jump_strike"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/heavy_hammer.tres" id="5_heavy_hammer"]
+[ext_resource type="Resource" uid="uid://vdv3fpehds4o" path="res://data/skills/_placeholders/striker_flash_step.tres" id="6_flash_step"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/tactician_aether_surge.tres" id="7_aether_surge"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/power_gale_rush.tres" id="8_gale_rush"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/placeholder_duo_rally.tres" id="9_duo_rally"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/placeholder_trio_cross.tres" id="10_trio_cross"]
+[ext_resource type="SpriteFrames" uid="uid://d2lg62445c21w" path="res://data/sprites/hero_base_frames.tres" id="11_sprite_frames"]
 
 [resource]
 script = ExtResource("1_character_data")
 character_id = "hero_2"
 display_name = "Kara"
 power_tags = Array[String](["aether_spark", "gale_pulse"])
-personal_skills = Array[ExtResource("2_attack_data")]([ExtResource("3_personal_skill")])
-max_hp = 46
-max_sp = 22
-base_attack = 11
 defend_stance = 0
 defend_stance_label = "Focus Stance (+Parry/Dodge Window)"
 is_locked_in_party = false
+base_max_hp = 42
+base_max_sp = 22
+base_pow = 11
+base_def = 8
+base_speed = 18
+base_luck = 14
+stat_display_names = {
+"def": "Poise",
+"hp": "Vitality",
+"luck": "Fortune",
+"pow": "Edge",
+"sp": "Focus",
+"speed": "Agility"
+}
+starting_skills = Array[ExtResource("2_attack_data")]([ExtResource("4_jump_strike"), ExtResource("5_heavy_hammer"), ExtResource("6_flash_step"), ExtResource("7_aether_surge"), ExtResource("8_gale_rush"), ExtResource("9_duo_rally"), ExtResource("10_trio_cross")])
+skill_learnset = Array[ExtResource("3_skill_unlock")]([])
 tunic_color = Color(0.22, 0.68, 0.42, 1)
 trim_color = Color(0.54, 0.94, 0.68, 1)
 accent_color = Color(0.96, 0.88, 0.42, 1)
 hair_color = Color(0.14, 0.22, 0.18, 1)
+sprite_frames = ExtResource("11_sprite_frames")
+sprite_tint = Color(0.74, 1, 0.8, 1)

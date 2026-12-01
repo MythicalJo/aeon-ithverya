@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/EncounterData.gd" id="1_encounter_data"]
+[ext_resource type="Script" path="res://scripts/resources/EnemyMoveData.gd" id="2_enemy_move_data"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/enemy_low_sweep.tres" id="3_low_sweep"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/enemy_direct_lunge.tres" id="4_direct_lunge"]
+
+[resource]
+script = ExtResource("1_encounter_data")
+enemy_name = "Slime Sentinel"
+max_hp = 95
+enemy_pow = 11
+enemy_def = 10
+enemy_speed = 11
+enemy_luck = 9
+moves = Array[ExtResource("2_enemy_move_data")]([ExtResource("3_low_sweep"), ExtResource("4_direct_lunge")])
+can_escape = true
+encounter_escape_multiplier = 1.0
+is_boss = false
+body_color = Color(0.76, 0.2, 0.32, 1)
+accent_color = Color(0.94, 0.42, 0.5, 1)
+eye_color = Color(1, 0.94, 0.4, 1)

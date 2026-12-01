@@ -109,6 +109,10 @@ var overworld_lead_index: int = 0:
 		overworld_lead_index = clamped
 		overworld_lead_changed.emit(overworld_lead_index)
 var party_vitals: Dictionary = {}
+var hero_levels: Dictionary = {}
+var hero_stat_bonuses: Dictionary = {}
+var unlocked_skills: Dictionary = {}
+var equipped_skills: Dictionary = {}
 var locked_allies: Array[String] = []
 var inventory: Array[String] = []
 var unlocked_skill_trees: Array[String] = []
@@ -255,9 +259,10 @@ func _ensure_character_vitals(char_data: CharacterData) -> void:
 	if char_data == null or char_data.character_id.is_empty():
 		return
 	if not party_vitals.has(char_data.character_id):
+		var stats: Dictionary = get_hero_effective_stats(char_data.character_id)
 		party_vitals[char_data.character_id] = {
-			"hp": char_data.max_hp,
-			"sp": char_data.max_sp,
+			"hp": int(stats.get("max_hp", char_data.base_max_hp)),
+			"sp": int(stats.get("max_sp", char_data.base_max_sp)),
 		}
 
 
@@ -265,10 +270,13 @@ func get_vitals(char_data: CharacterData) -> Dictionary:
 	if char_data == null:
 		return {"hp": 0, "sp": 0}
 	_ensure_character_vitals(char_data)
+	var stats: Dictionary = get_hero_effective_stats(char_data.character_id)
+	var eff_max_hp: int = maxi(1, int(stats.get("max_hp", char_data.base_max_hp)))
+	var eff_max_sp: int = maxi(0, int(stats.get("max_sp", char_data.base_max_sp)))
 	var raw: Dictionary = party_vitals.get(char_data.character_id, {}) as Dictionary
 	return {
-		"hp": clampi(int(raw.get("hp", char_data.max_hp)), 0, char_data.max_hp),
-		"sp": clampi(int(raw.get("sp", char_data.max_sp)), 0, char_data.max_sp),
+		"hp": clampi(int(raw.get("hp", eff_max_hp)), 0, eff_max_hp),
+		"sp": clampi(int(raw.get("sp", eff_max_sp)), 0, eff_max_sp),
 	}
 
 
@@ -279,8 +287,11 @@ func set_vitals(character_id: String, hp: int, sp: int) -> void:
 	var clamped_hp: int = maxi(0, hp)
 	var clamped_sp: int = maxi(0, sp)
 	if char_data != null:
-		clamped_hp = clampi(hp, 0, char_data.max_hp)
-		clamped_sp = clampi(sp, 0, char_data.max_sp)
+		var stats: Dictionary = get_hero_effective_stats(char_data.character_id)
+		var eff_max_hp: int = maxi(1, int(stats.get("max_hp", char_data.base_max_hp)))
+		var eff_max_sp: int = maxi(0, int(stats.get("max_sp", char_data.base_max_sp)))
+		clamped_hp = clampi(hp, 0, eff_max_hp)
+		clamped_sp = clampi(sp, 0, eff_max_sp)
 	party_vitals[character_id] = {
 		"hp": clamped_hp,
 		"sp": clamped_sp,
@@ -292,12 +303,111 @@ func heal_all_party() -> void:
 	for member: CharacterData in recruited_roster:
 		if member == null or member.character_id.is_empty():
 			continue
+		var stats: Dictionary = get_hero_effective_stats(member.character_id)
 		party_vitals[member.character_id] = {
-			"hp": member.max_hp,
-			"sp": member.max_sp,
+			"hp": maxi(1, int(stats.get("max_hp", member.base_max_hp))),
+			"sp": maxi(0, int(stats.get("max_sp", member.base_max_sp))),
 		}
 	party_vitals_changed.emit()
 	party_healed.emit()
+
+
+func _find_character_data(hero_id: String) -> CharacterData:
+	var roster_match: CharacterData = _find_in_roster(hero_id)
+	if roster_match != null:
+		return roster_match
+	var resolved_path: String = _resolve_character_path(hero_id)
+	if not resolved_path.is_empty() and ResourceLoader.exists(resolved_path):
+		var loaded: Resource = ResourceLoader.load(resolved_path)
+		if loaded is CharacterData:
+			return loaded as CharacterData
+	return null
+
+
+func get_hero_level(hero_id: String) -> int:
+	var char_data: CharacterData = _find_character_data(hero_id)
+	var key: String = char_data.character_id if char_data != null else normalize_character_id(hero_id)
+	if key.is_empty():
+		return 1
+	return maxi(1, int(hero_levels.get(key, 1)))
+
+
+func get_hero_effective_stats(hero_id: String) -> Dictionary:
+	var char_data: CharacterData = _find_character_data(hero_id)
+	if char_data == null:
+		return {
+			"max_hp": 50,
+			"max_sp": 20,
+			"pow": 12,
+			"def": 10,
+			"speed": 20,
+			"luck": 10,
+		}
+	var bonus_var: Variant = hero_stat_bonuses.get(char_data.character_id, {})
+	var bonus: Dictionary = bonus_var as Dictionary if bonus_var is Dictionary else {}
+	return {
+		"max_hp": maxi(1, char_data.base_max_hp + int(bonus.get("max_hp", 0))),
+		"max_sp": maxi(0, char_data.base_max_sp + int(bonus.get("max_sp", 0))),
+		"pow": maxi(1, char_data.base_pow + int(bonus.get("pow", 0))),
+		"def": maxi(1, char_data.base_def + int(bonus.get("def", 0))),
+		"speed": maxi(1, char_data.base_speed + int(bonus.get("speed", 0))),
+		"luck": maxi(1, char_data.base_luck + int(bonus.get("luck", 0))),
+	}
+
+
+func get_unlocked_skills(hero_id: String) -> Array[AttackData]:
+	var result: Array[AttackData] = []
+	var char_data: CharacterData = _find_character_data(hero_id)
+	if char_data == null:
+		return result
+
+	var seen: Dictionary = {}
+	var hero_level: int = get_hero_level(char_data.character_id)
+
+	# 1. Starting skills assigned in CharacterData Inspector
+	for skill: AttackData in char_data.starting_skills:
+		if skill == null:
+			continue
+		if not skill.required_power_tag.is_empty() and not char_data.power_tags.has(skill.required_power_tag):
+			continue
+		var key: String = skill.resource_path if not skill.resource_path.is_empty() else skill.move_name
+		if not seen.has(key):
+			seen[key] = true
+			result.append(skill)
+
+	# 2. Data-driven skill_learnset entries whose level, power_tag, and story flag gates are met
+	for entry: SkillUnlockEntry in char_data.skill_learnset:
+		if entry == null or entry.skill == null:
+			continue
+		if hero_level < entry.required_level:
+			continue
+		if not entry.required_power_tag.is_empty() and not char_data.power_tags.has(entry.required_power_tag):
+			continue
+		if not entry.required_flag.is_empty() and not bool(FlagManager.get_flag(entry.required_flag, false)):
+			continue
+		if not entry.skill.required_power_tag.is_empty() and not char_data.power_tags.has(entry.skill.required_power_tag):
+			continue
+		var key: String = entry.skill.resource_path if not entry.skill.resource_path.is_empty() else entry.skill.move_name
+		if not seen.has(key):
+			seen[key] = true
+			result.append(entry.skill)
+
+	# 3. Runtime-persisted explicit skill unlocks (for Phase 3B skill point unlocks / saves)
+	var extra_var: Variant = unlocked_skills.get(char_data.character_id, [])
+	if extra_var is Array:
+		for path_var: Variant in extra_var:
+			var skill_path: String = str(path_var)
+			if skill_path.is_empty() or seen.has(skill_path) or not ResourceLoader.exists(skill_path):
+				continue
+			var loaded: Resource = ResourceLoader.load(skill_path)
+			if loaded is AttackData:
+				var extra_skill: AttackData = loaded as AttackData
+				if not extra_skill.required_power_tag.is_empty() and not char_data.power_tags.has(extra_skill.required_power_tag):
+					continue
+				seen[skill_path] = true
+				result.append(extra_skill)
+
+	return result
 
 
 func _mount_debug_overlay() -> void:
@@ -459,8 +569,13 @@ func is_ally_locked(character_id: String) -> bool:
 
 
 func _find_in_roster(character_id: String) -> CharacterData:
+	var normalized: String = normalize_character_id(character_id)
 	for member: CharacterData in recruited_roster:
-		if member != null and member.character_id == character_id:
+		if member == null:
+			continue
+		if member.character_id == character_id or member.character_id == normalized:
+			return member
+		if not member.resource_path.is_empty() and member.resource_path.get_file().get_basename() == normalized:
 			return member
 	return null
 
@@ -813,6 +928,10 @@ func reset_for_new_run() -> void:
 	active_party.clear()
 	overworld_lead_index = 0
 	party_vitals.clear()
+	hero_levels.clear()
+	hero_stat_bonuses.clear()
+	unlocked_skills.clear()
+	equipped_skills.clear()
 	locked_allies.clear()
 	inventory.clear()
 	unlocked_skill_trees.clear()
@@ -941,6 +1060,10 @@ func serialize() -> Dictionary:
 		"overworld_lead_index": overworld_lead_index,
 		"locked_allies": locked_allies.duplicate(),
 		"party_vitals": party_vitals.duplicate(true),
+		"hero_levels": hero_levels.duplicate(true),
+		"hero_stat_bonuses": hero_stat_bonuses.duplicate(true),
+		"unlocked_skills": unlocked_skills.duplicate(true),
+		"equipped_skills": equipped_skills.duplicate(true),
 		"inventory": inventory.duplicate(),
 		"unlocked_skill_trees": unlocked_skill_trees.duplicate(),
 		"defeated_encounter_ids": defeated_encounter_ids.duplicate(),
@@ -993,6 +1116,46 @@ func deserialize(data: Dictionary) -> void:
 		_ensure_locked_hero_at_slot_zero()
 	overworld_lead_index = int(data.get("overworld_lead_index", 0))
 
+	hero_levels.clear()
+	var saved_levels: Variant = data.get("hero_levels", {})
+	if saved_levels is Dictionary:
+		for lv_key: Variant in (saved_levels as Dictionary).keys():
+			hero_levels[normalize_character_id(str(lv_key))] = maxi(1, int((saved_levels as Dictionary)[lv_key]))
+
+	hero_stat_bonuses.clear()
+	var saved_bonuses: Variant = data.get("hero_stat_bonuses", {})
+	if saved_bonuses is Dictionary:
+		for b_key: Variant in (saved_bonuses as Dictionary).keys():
+			var b_val: Variant = (saved_bonuses as Dictionary)[b_key]
+			if b_val is Dictionary:
+				hero_stat_bonuses[normalize_character_id(str(b_key))] = (b_val as Dictionary).duplicate(true)
+
+	unlocked_skills.clear()
+	var saved_unlocked_skills: Variant = data.get("unlocked_skills", {})
+	if saved_unlocked_skills is Dictionary:
+		for sk_key: Variant in (saved_unlocked_skills as Dictionary).keys():
+			var sk_val: Variant = (saved_unlocked_skills as Dictionary)[sk_key]
+			if sk_val is Array:
+				var cleaned_paths: Array[String] = []
+				for p: Variant in sk_val:
+					var spath: String = str(p)
+					if not spath.is_empty():
+						cleaned_paths.append(spath)
+				unlocked_skills[normalize_character_id(str(sk_key))] = cleaned_paths
+
+	equipped_skills.clear()
+	var saved_equipped_skills: Variant = data.get("equipped_skills", {})
+	if saved_equipped_skills is Dictionary:
+		for eq_key: Variant in (saved_equipped_skills as Dictionary).keys():
+			var eq_val: Variant = (saved_equipped_skills as Dictionary)[eq_key]
+			if eq_val is Array:
+				var cleaned_eq: Array[String] = []
+				for p: Variant in eq_val:
+					var epath: String = str(p)
+					if not epath.is_empty():
+						cleaned_eq.append(epath)
+				equipped_skills[normalize_character_id(str(eq_key))] = cleaned_eq
+
 	party_vitals.clear()
 	var saved_vitals: Variant = data.get("party_vitals", {})
 	if saved_vitals is Dictionary:
@@ -1002,11 +1165,14 @@ func deserialize(data: Dictionary) -> void:
 			if entry_var is Dictionary:
 				var entry: Dictionary = entry_var as Dictionary
 				var char_data: CharacterData = _find_in_roster(char_id)
-				var raw_hp: int = int(entry.get("hp", char_data.max_hp if char_data != null else 50))
-				var raw_sp: int = int(entry.get("sp", char_data.max_sp if char_data != null else 20))
+				var stats: Dictionary = get_hero_effective_stats(char_data.character_id) if char_data != null else {"max_hp": 50, "max_sp": 20}
+				var eff_max_hp: int = maxi(1, int(stats.get("max_hp", 50)))
+				var eff_max_sp: int = maxi(0, int(stats.get("max_sp", 20)))
+				var raw_hp: int = int(entry.get("hp", eff_max_hp))
+				var raw_sp: int = int(entry.get("sp", eff_max_sp))
 				if char_data != null:
-					raw_hp = clampi(raw_hp, 0, char_data.max_hp)
-					raw_sp = clampi(raw_sp, 0, char_data.max_sp)
+					raw_hp = clampi(raw_hp, 0, eff_max_hp)
+					raw_sp = clampi(raw_sp, 0, eff_max_sp)
 				party_vitals[char_id] = {
 					"hp": maxi(0, raw_hp),
 					"sp": maxi(0, raw_sp),

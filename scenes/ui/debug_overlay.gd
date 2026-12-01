@@ -116,16 +116,23 @@ func _refresh() -> void:
 		for member: CharacterData in GameState.active_party:
 			if member != null:
 				var lock_suffix: String = "*" if member.is_locked_in_party else ""
+				var stats: Dictionary = GameState.get_hero_effective_stats(member.character_id)
+				var eff_hp: int = int(stats.get("max_hp", member.base_max_hp))
+				var eff_sp: int = int(stats.get("max_sp", member.base_max_sp))
 				var vitals: Dictionary = GameState.get_vitals(member)
 				var powers_text: String = ", ".join(PackedStringArray(member.power_tags)) if not member.power_tags.is_empty() else "none"
-				party_lines.append("  %s%s [%s] HP %d/%d SP %d/%d" % [
+				party_lines.append("  %s%s [%s] %s %d/%d %s %d/%d %s:%d" % [
 					member.display_name,
 					lock_suffix,
 					powers_text,
-					int(vitals.get("hp", member.max_hp)),
-					member.max_hp,
-					int(vitals.get("sp", member.max_sp)),
-					member.max_sp,
+					member.get_stat_label("hp"),
+					int(vitals.get("hp", eff_hp)),
+					eff_hp,
+					member.get_stat_label("sp"),
+					int(vitals.get("sp", eff_sp)),
+					eff_sp,
+					member.get_stat_label("speed"),
+					int(stats.get("speed", member.base_speed)),
 				])
 		_party_label.text = "\n".join(party_lines)
 

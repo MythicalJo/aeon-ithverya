@@ -1,15 +1,18 @@
-[gd_resource type="Resource" script_class="EncounterData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="EncounterData" load_steps=5 format=3 uid="uid://dyrhkmojwf5mp"]
 
 [ext_resource type="Script" path="res://scripts/resources/EncounterData.gd" id="1_encounter_data"]
 [ext_resource type="Script" path="res://scripts/resources/EnemyMoveData.gd" id="2_enemy_move_data"]
 [ext_resource type="Resource" path="res://data/skills/_placeholders/boss_tri_beat_assault.tres" id="3_boss_combo"]
-[ext_resource type="Resource" path="res://data/attacks/enemy_direct_lunge.tres" id="4_direct_lunge"]
+[ext_resource type="Resource" path="res://data/skills/_placeholders/enemy_direct_lunge.tres" id="4_direct_lunge"]
 
 [resource]
 script = ExtResource("1_encounter_data")
 enemy_name = "Dread Warden (Boss)"
-max_hp = 180
-base_attack = 14
+max_hp = 300
+enemy_pow = 16
+enemy_def = 14
+enemy_speed = 13
+enemy_luck = 12
 moves = Array[ExtResource("2_enemy_move_data")]([ExtResource("3_boss_combo"), ExtResource("4_direct_lunge")])
 can_escape = false
 encounter_escape_multiplier = 1.0
