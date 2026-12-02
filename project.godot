@@ -188,6 +188,10 @@ debug_setup_combo_party={
 
 common/physics_interpolation=true
 
+[gui]
+
+common/snap_controls_to_pixels=false
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0

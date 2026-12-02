@@ -11,6 +11,7 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var lucky_base_rate: float = 0.10
 @export_range(0.0, 0.5, 0.01) var lucky_min_chance: float = 0.01
 @export_range(0.05, 1.0, 0.01) var lucky_max_chance: float = 0.60
+@export_range(0, 4, 1) var lucky_min_rating_tier: int = 2
 @export_range(0.1, 1.0, 0.05) var downed_partner_evasion_penalty: float = 0.75
 @export_range(0, 10, 1) var min_damage_floor: int = 1
 
@@ -26,6 +27,13 @@ extends Resource
 @export_range(1.0, 2.5, 0.05) var rating_good_mult: float = 1.40
 @export_range(0.5, 2.0, 0.05) var rating_ok_mult: float = 1.15
 @export_range(0.1, 2.0, 0.05) var rating_miss_mult: float = 1.00
+
+@export_group("Offense 5-Tier Flavor Text Labels")
+@export var rating_miss_label: String = "oof.."
+@export var rating_ok_label: String = "nice!"
+@export var rating_good_label: String = "awesome!"
+@export var rating_great_label: String = "extreme!"
+@export var rating_excellent_label: String = "outstanding!"
 
 @export_group("Defense Timing Windows (Seconds)")
 @export_range(0.01, 0.5, 0.005) var dodge_perfect_window: float = 0.065
@@ -79,6 +87,11 @@ extends Resource
 @export_range(0.05, 0.6, 0.01) var rhythm_beat_pulse_scale: float = 0.24
 @export var rhythm_strike_lunge_offset: Vector2 = Vector2(-52.0, 0.0)
 @export_range(0.05, 0.6, 0.01) var rhythm_return_duration: float = 0.28
+
+@export_group("Team Blast Escalating Chain & Tempo")
+@export_range(1, 4, 1) var team_blast_hits_per_tier_step: int = 1
+@export_range(0.50, 0.98, 0.02) var team_blast_tempo_decay_per_hit: float = 0.84
+@export_range(0.12, 0.60, 0.02) var team_blast_min_beat_interval: float = 0.22
 
 @export_group("Boss Multi-Beat Attacks")
 @export_range(0.05, 0.8, 0.01) var boss_beat_return_duration: float = 0.20

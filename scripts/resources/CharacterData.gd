@@ -33,6 +33,10 @@ enum DefendStanceType { REFLEX_BOOST, SP_BATTERY, EMPOWER_NEXT, ALLY_COVER }
 }
 
 @export_group("Modular Skills & Learnset")
+@export var primary_attack: AttackData = null
+@export var secondary_attack: AttackData = null
+@export var secondary_attack_label: String = "Hammer"
+@export var secondary_attack_unlocked_by_default: bool = false
 @export var starting_skills: Array[AttackData] = []
 @export var skill_learnset: Array[SkillUnlockEntry] = []
 

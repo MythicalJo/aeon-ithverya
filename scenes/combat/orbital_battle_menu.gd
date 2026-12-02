@@ -687,6 +687,11 @@ func _create_badge_texture(icon_id: String) -> ImageTexture:
 			border_col = Color(0.98, 0.48, 0.44, 1.0)
 			icon_main = Color(0.95, 0.96, 1.0, 1.0)
 			icon_accent = Color(1.0, 0.82, 0.28, 1.0)
+		"secondary_attack":
+			bg_col = Color(0.26, 0.14, 0.07, 0.96)
+			border_col = Color(1.0, 0.68, 0.30, 1.0)
+			icon_main = Color(0.96, 0.88, 0.72, 1.0)
+			icon_accent = Color(0.74, 0.46, 0.24, 1.0)
 		"special":
 			bg_col = Color(0.14, 0.10, 0.28, 0.96)
 			border_col = Color(0.54, 0.84, 1.0, 1.0)
@@ -741,6 +746,10 @@ func _create_badge_texture(icon_id: String) -> ImageTexture:
 			img.fill_rect(Rect2i(7, 11, 4, 2), icon_accent)
 			img.fill_rect(Rect2i(9, 10, 2, 4), icon_accent)
 			img.fill_rect(Rect2i(6, 14, 3, 2), icon_accent)
+		"secondary_attack":
+			img.fill_rect(Rect2i(7, 6, 8, 4), icon_main)
+			img.fill_rect(Rect2i(7, 6, 8, 1), Color.WHITE)
+			img.fill_rect(Rect2i(10, 10, 2, 6), icon_accent)
 		"special":
 			img.fill_rect(Rect2i(10, 6, 2, 10), icon_main)
 			img.fill_rect(Rect2i(6, 10, 10, 2), icon_main)

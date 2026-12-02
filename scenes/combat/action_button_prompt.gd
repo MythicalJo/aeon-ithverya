@@ -18,6 +18,7 @@ var _hold_pressed: bool = false
 var _press_flash_timer: float = 0.0
 var _pulse_clock: float = 0.0
 var _pulse_enabled: bool = false
+var _pulse_speed_scale: float = 1.0
 var _parry_held: bool = false
 var _action_name: String = "combat_hero_1"
 
@@ -69,10 +70,11 @@ func get_visual_half_size() -> Vector2:
 	return Vector2.ONE * (float(BASE_CAP_TEXTURE_SIZE) * 0.5 * _prompt_scale)
 
 
-func show_cue(action_name: String, pulse: bool = true, allow_parry_indicator: bool = false) -> void:
+func show_cue(action_name: String, pulse: bool = true, allow_parry_indicator: bool = false, pulse_speed_scale: float = 1.0) -> void:
 	_action_name = action_name
 	_is_active = true
 	_pulse_enabled = pulse
+	_pulse_speed_scale = maxf(0.1, pulse_speed_scale)
 	_hold_pressed = false
 	_press_flash_timer = 0.0
 	_pulse_clock = 0.0
@@ -107,6 +109,7 @@ func hide_prompt() -> void:
 	_is_pressed = false
 	_hold_pressed = false
 	_press_flash_timer = 0.0
+	_pulse_speed_scale = 1.0
 	_parry_held = false
 	visible = false
 	position = _base_offset
@@ -116,7 +119,7 @@ func _process(delta: float) -> void:
 	if not _is_active:
 		return
 
-	_pulse_clock += delta
+	_pulse_clock += delta * _pulse_speed_scale
 	if _press_flash_timer > 0.0:
 		_press_flash_timer = maxf(0.0, _press_flash_timer - delta)
 		if _press_flash_timer <= 0.0 and not _hold_pressed:

@@ -34,6 +34,10 @@ stat_display_names = {
 "sp": "Focus",
 "speed": "Agility"
 }
+primary_attack = ExtResource("4_jump_strike")
+secondary_attack = ExtResource("5_heavy_hammer")
+secondary_attack_label = "Hammer"
+secondary_attack_unlocked_by_default = false
 starting_skills = Array[ExtResource("2_attack_data")]([ExtResource("4_jump_strike"), ExtResource("5_heavy_hammer"), ExtResource("6_flash_step"), ExtResource("7_aether_surge"), ExtResource("8_gale_rush"), ExtResource("9_duo_rally"), ExtResource("10_trio_cross")])
 skill_learnset = Array[ExtResource("3_skill_unlock")]([])
 tunic_color = Color(0.22, 0.68, 0.42, 1)

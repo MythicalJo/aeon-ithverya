@@ -219,21 +219,25 @@ class PartyUnit:
 	func set_visual_delta_pos(delta_offset: Vector2, menu_config: OrbitalMenuConfig) -> void:
 		set_visual_position(get_visual_base_offset(menu_config) + delta_offset)
 
-	func play_battle_anim(anim_name: String) -> void:
+	func play_battle_anim(anim_name: String, speed_scale: float = 1.0) -> void:
 		current_battle_anim = anim_name
 		anim_elapsed = 0.0
 		using_node_anim = false
 
+		var clamped_speed: float = maxf(0.1, speed_scale)
 		if anim_player != null and anim_player.has_animation(anim_name):
+			anim_player.speed_scale = clamped_speed
 			anim_player.play(anim_name)
 			using_node_anim = true
 			return
 		if has_animated_sprite():
+			animated_sprite.speed_scale = clamped_speed
 			if animated_sprite.sprite_frames.has_animation(anim_name):
 				animated_sprite.play(anim_name)
 				using_node_anim = true
 				return
 			if anim_name == "menu_cancel" and animated_sprite.sprite_frames.has_animation(&"battle_idle"):
+				animated_sprite.speed_scale = 1.0
 				animated_sprite.play(&"battle_idle")
 				using_node_anim = true
 				return
@@ -477,6 +481,9 @@ var _rhythm_press_recorded: bool = false
 var _rhythm_press_offset: float = 999.0
 var _rhythm_press_too_early: bool = false
 var _rhythm_hits_landed: int = 0
+var _rhythm_consecutive_hits: int = 0
+var _rhythm_base_beat_interval: float = 0.46
+var _rhythm_current_beat_interval: float = 0.46
 var _rhythm_chain_broken: bool = false
 var _rhythm_bond_window_bonus: float = 0.0
 var _rhythm_beat_start_pos: Vector2 = Vector2.ZERO
@@ -782,6 +789,8 @@ func _spawn_party_from_gamestate() -> void:
 
 		unit.sprite.texture = _create_character_texture(char_data)
 		unit.shadow.texture = _shadow_texture
+		unit.shadow.z_as_relative = false
+		unit.shadow.z_index = -1
 		unit.hammer.texture = _hammer_texture
 		unit.target_reticle.texture = _target_reticle_texture
 		unit.target_arrow.texture = _target_arrow_texture
@@ -1508,42 +1517,76 @@ func _get_safe_submenu_world_rect() -> Rect2:
 
 func _build_primary_orbital_options() -> Array[Dictionary]:
 	var options: Array[Dictionary] = []
-	if _active_unit == null:
+	if _active_unit == null or _active_unit.data == null:
 		return options
 
+	var hero_data: CharacterData = _active_unit.data
 	var hero_btn: String = _get_hero_badge(_active_unit.index)
-	var sp_name: String = _active_unit.data.get_stat_label("sp")
+	var sp_name: String = hero_data.get_stat_label("sp")
 	var regular_moves: Array[AttackData] = _get_regular_attacks(_active_unit)
+	var primary_atk: AttackData = hero_data.primary_attack
+	if primary_atk == null and not regular_moves.is_empty():
+		primary_atk = regular_moves[0]
+	var secondary_atk: AttackData = hero_data.secondary_attack
+	var show_secondary: bool = secondary_atk != null and GameState.is_secondary_attack_unlocked(hero_data.character_id)
 	var special_moves: Array[AttackData] = _get_special_skills(_active_unit)
 	var all_duo_trio_moves: Array[AttackData] = _get_duo_trio_skills(_active_unit)
 	var runnable_duo_trio: Array[AttackData] = _get_unlocked_duo_trio_skills()
+	var living_active_count: int = _get_living_party_units().size()
 	var escape_allowed: bool = GameState.can_escape
 
+	# 1. Attack (always shown — executes primary_attack directly into target selection)
+	var atk_hint: String = (
+		"%s (0 %s, builds %s). %s" % [primary_atk.move_name, sp_name, sp_name, _format_attack_hint(primary_atk, _active_unit.index)]
+		if primary_atk != null
+		else "Regular Attack (0 %s, builds %s). Action button: %s" % [sp_name, sp_name, hero_btn]
+	)
 	options.append({
 		"id": "attack",
 		"icon_id": "attack",
 		"label": "Attack",
 		"subtitle": "",
-		"kind": "open_attacks",
-		"hint": "Regular Attacks (0 %s, builds %s). Action button: %s" % [sp_name, sp_name, hero_btn],
-		"enabled": not regular_moves.is_empty(),
+		"kind": "primary_attack",
+		"attack": primary_atk,
+		"hint": atk_hint,
+		"enabled": primary_atk != null,
 	})
+
+	# 2. [Secondary Attack] (shown only when unlocked and assigned)
+	if show_secondary:
+		var sec_label: String = hero_data.secondary_attack_label.strip_edges()
+		if sec_label.is_empty():
+			sec_label = secondary_atk.move_name
+		options.append({
+			"id": "secondary_attack",
+			"icon_id": "secondary_attack",
+			"label": sec_label,
+			"subtitle": "",
+			"kind": "secondary_attack",
+			"attack": secondary_atk,
+			"hint": "%s (0 %s, builds %s). %s" % [secondary_atk.move_name, sp_name, sp_name, _format_attack_hint(secondary_atk, _active_unit.index)],
+			"enabled": true,
+		})
+
+	# 3. Ídeos (unlocked special abilities sub-menu)
 	options.append({
 		"id": "special",
 		"icon_id": "special",
-		"label": "Special",
+		"label": "Ídeos",
 		"subtitle": "",
 		"kind": "open_specials",
-		"hint": "%s's Unlocked Skills (uses %s)." % [_active_unit.data.display_name, sp_name],
+		"hint": "%s's Unlocked Ídeos (uses %s)." % [hero_data.display_name, sp_name],
 		"enabled": not special_moves.is_empty(),
 	})
-	if _party_units.size() >= 2 and not all_duo_trio_moves.is_empty():
+
+	# 4. Team Blast (shown only when >= 2 living, non-escaped party members are active)
+	if living_active_count >= 2 and not all_duo_trio_moves.is_empty():
 		var any_duo_runnable: bool = not runnable_duo_trio.is_empty()
 		var team_blast_subtitle: String = "" if any_duo_runnable else ("LOCKED (Partner Downed)" if _has_downed_partner() else "LOCKED")
 		var team_blast_hint: String = (
 			"Team Blast Combos (%d/%d ready, uses %s & party buttons)." % [runnable_duo_trio.size(), all_duo_trio_moves.size(), sp_name]
 			if any_duo_runnable
-			else "Team Blasts locked! Revive downed partners or meet Bond Rank."
+			else "Team Blasts locked! Meet Bond Rank or SP requirements."
 		)
 		options.append({
 			"id": "duo_trio",
@@ -1554,15 +1597,19 @@ func _build_primary_orbital_options() -> Array[Dictionary]:
 			"hint": team_blast_hint,
 			"enabled": any_duo_runnable,
 		})
+
+	# 5. Defend
 	options.append({
 		"id": "defend",
 		"icon_id": "defend",
 		"label": "Defend",
-		"subtitle": _active_unit.data.defend_stance_label,
+		"subtitle": hero_data.defend_stance_label,
 		"kind": "defend_stance",
-		"hint": _get_stance_description(_active_unit.data),
+		"hint": _get_stance_description(hero_data),
 		"enabled": true,
 	})
+
+	# 6. Item
 	options.append({
 		"id": "item",
 		"icon_id": "item",
@@ -1572,6 +1619,8 @@ func _build_primary_orbital_options() -> Array[Dictionary]:
 		"hint": "Use a consumable item from your shared pack.",
 		"enabled": true,
 	})
+
+	# 7. Escape
 	options.append({
 		"id": "escape",
 		"icon_id": "escape",
@@ -1625,7 +1674,7 @@ func _open_compact_submenu(page: MenuPage) -> void:
 					"enabled": true,
 				})
 		MenuPage.SPECIAL_LIST:
-			title = "SPECIAL (%s)" % _active_unit.data.display_name.to_upper()
+			title = "ÍDEOS (%s)" % _active_unit.data.display_name.to_upper()
 			for attack: AttackData in _get_special_skills(_active_unit):
 				var enough_sp: bool = _active_unit.sp >= attack.sp_cost
 				var hint_suffix: String = "" if enough_sp else " [Not enough %s!]" % sp_name
@@ -1764,6 +1813,17 @@ func _on_orbital_option_confirmed(opt: Dictionary) -> void:
 	_active_unit.play_battle_anim("select_hold")
 
 	match kind:
+		"primary_attack", "secondary_attack":
+			var chosen_atk: AttackData = opt.get("attack") as AttackData
+			if chosen_atk == null:
+				var regular_moves: Array[AttackData] = _get_regular_attacks(_active_unit)
+				if not regular_moves.is_empty():
+					chosen_atk = regular_moves[0]
+			if chosen_atk != null:
+				_pending_action_kind = "attack"
+				_pending_attack = chosen_atk
+				_target_return_page = MenuPage.ORBITAL_ROOT
+				_open_enemy_target_select()
 		"open_attacks":
 			var regular_moves: Array[AttackData] = _get_regular_attacks(_active_unit)
 			if regular_moves.size() == 1:
@@ -1944,7 +2004,7 @@ func _get_stance_description(char_data: CharacterData) -> String:
 			var dr_pct: int = roundi((1.0 - combat_config.sp_battery_damage_scale) * 100.0)
 			return "%s — Restores +%d SP and reduces incoming damage by %d%% until next turn." % [char_data.defend_stance_label, combat_config.sp_battery_regen_amount, dr_pct]
 		CharacterData.DefendStanceType.EMPOWER_NEXT:
-			return "%s — Next Attack or Special deals %.2fx damage with a wider Excellent window." % [char_data.defend_stance_label, combat_config.empower_next_damage_mult]
+			return "%s — Next Attack or Ídeos deals %.2fx damage with a wider Excellent window." % [char_data.defend_stance_label, combat_config.empower_next_damage_mult]
 		CharacterData.DefendStanceType.ALLY_COVER:
 			var cover_pct: int = roundi((1.0 - combat_config.ally_cover_damage_scale) * 100.0)
 			return "%s — Intercepts incoming hits for allies and grants +%d%% bonus guard reduction." % [char_data.defend_stance_label, cover_pct]
@@ -2213,7 +2273,7 @@ func _get_offense_rating_info(rating: OffenseRating) -> Dictionary:
 			return {
 				"rating": rating,
 				"mult": combat_config.rating_excellent_mult,
-				"label": "EXCELLENT!",
+				"label": combat_config.rating_excellent_label,
 				"color": Color(1.0, 0.88, 0.22, 1.0),
 				"hitstop": combat_config.hitstop_excellent,
 				"shake_scale": 1.15,
@@ -2224,7 +2284,7 @@ func _get_offense_rating_info(rating: OffenseRating) -> Dictionary:
 			return {
 				"rating": rating,
 				"mult": combat_config.rating_great_mult,
-				"label": "GREAT!",
+				"label": combat_config.rating_great_label,
 				"color": Color(1.0, 0.68, 0.26, 1.0),
 				"hitstop": combat_config.hitstop_great,
 				"shake_scale": 0.85,
@@ -2235,7 +2295,7 @@ func _get_offense_rating_info(rating: OffenseRating) -> Dictionary:
 			return {
 				"rating": rating,
 				"mult": combat_config.rating_good_mult,
-				"label": "GOOD!",
+				"label": combat_config.rating_good_label,
 				"color": Color(0.45, 0.94, 0.56, 1.0),
 				"hitstop": combat_config.hitstop_good,
 				"shake_scale": 0.55,
@@ -2246,7 +2306,7 @@ func _get_offense_rating_info(rating: OffenseRating) -> Dictionary:
 			return {
 				"rating": rating,
 				"mult": combat_config.rating_ok_mult,
-				"label": "OK!",
+				"label": combat_config.rating_ok_label,
 				"color": Color(0.62, 0.84, 1.0, 1.0),
 				"hitstop": combat_config.hitstop_good * 0.5,
 				"shake_scale": 0.30,
@@ -2257,7 +2317,7 @@ func _get_offense_rating_info(rating: OffenseRating) -> Dictionary:
 			return {
 				"rating": OffenseRating.MISS,
 				"mult": combat_config.rating_miss_mult,
-				"label": "MISS",
+				"label": combat_config.rating_miss_label,
 				"color": Color(0.75, 0.78, 0.85, 1.0),
 				"hitstop": 0.0,
 				"shake_scale": 0.0,
@@ -2279,7 +2339,8 @@ func _rating_from_cumulative_score(avg_score: float) -> OffenseRating:
 
 
 func _spawn_hit_callouts(world_pos: Vector2, rating_info: Dictionary, dmg: int, is_lucky: bool) -> void:
-	var label_text: String = str(rating_info.get("label", "MISS"))
+	var fallback_miss: String = combat_config.rating_miss_label if combat_config != null else "oof.."
+	var label_text: String = str(rating_info.get("label", fallback_miss))
 	var label_color: Color = rating_info.get("color", Color.WHITE) as Color
 	_spawn_floating_text(world_pos + combat_config.floating_text_head_offset, label_text, label_color, 11)
 	if is_lucky:
@@ -2510,7 +2571,7 @@ func _resolve_timed_strike_hit() -> void:
 			combat_config.camera_zoom_punch * zoom_scale
 		)
 
-	var hit_result: Dictionary = _apply_damage_to_enemy(_active_attack.base_power, multiplier, _active_unit, _active_attack)
+	var hit_result: Dictionary = _apply_damage_to_enemy(_active_attack.base_power, multiplier, _active_unit, _active_attack, int(applied_info["rating"]))
 	var dmg: int = int(hit_result["damage"])
 	var is_lucky: bool = bool(hit_result["is_lucky"])
 	_spawn_hit_callouts(_enemy_home, applied_info, dmg, is_lucky)
@@ -2693,7 +2754,7 @@ func _resolve_hammer_hit() -> void:
 			combat_config.camera_zoom_punch * zoom_scale * 1.15
 		)
 
-	var hit_result: Dictionary = _apply_damage_to_enemy(_active_attack.base_power, multiplier, _active_unit, _active_attack)
+	var hit_result: Dictionary = _apply_damage_to_enemy(_active_attack.base_power, multiplier, _active_unit, _active_attack, int(rating_info["rating"]))
 	var dmg: int = int(hit_result["damage"])
 	var is_lucky: bool = bool(hit_result["is_lucky"])
 	if applied_stagger:
@@ -2774,12 +2835,19 @@ func _get_rhythm_ok_window() -> float:
 	return float(_get_rhythm_windows()["ok"])
 
 
+func _get_rhythm_tempo_scale(beat_dur: float) -> float:
+	if _rhythm_base_beat_interval <= 0.05:
+		return 1.0
+	return maxf(1.0, _rhythm_base_beat_interval / maxf(0.05, beat_dur))
+
+
 func _start_rhythm_combo() -> void:
 	_rhythm_slots.clear()
 	_rhythm_intervals.clear()
 	_rhythm_return_starts.clear()
 	_rhythm_beat_index = 0
 	_rhythm_hits_landed = 0
+	_rhythm_consecutive_hits = 0
 	_rhythm_chain_broken = false
 
 	var initiator_slot: int = _active_unit.index if _active_unit != null else 0
@@ -2790,16 +2858,14 @@ func _start_rhythm_combo() -> void:
 
 	var total_beats: int = _rhythm_slots.size()
 	var intervals_src: Array[float] = _active_attack.beat_intervals
-	var lead_in: float = maxf(0.15, _active_attack.approach_duration)
-	for i: int in range(total_beats):
-		var beat_dur: float = lead_in
-		if intervals_src.size() >= total_beats:
-			beat_dur = maxf(0.15, intervals_src[i])
-		elif i == 0:
-			beat_dur = lead_in
-		elif not intervals_src.is_empty():
-			beat_dur = maxf(0.15, intervals_src[mini(i - 1, intervals_src.size() - 1)])
-		_rhythm_intervals.append(beat_dur)
+	var min_beat: float = combat_config.team_blast_min_beat_interval if combat_config != null else 0.22
+	var initial_beat: float = maxf(min_beat, _active_attack.approach_duration)
+	if not intervals_src.is_empty():
+		initial_beat = maxf(min_beat, intervals_src[0])
+	_rhythm_base_beat_interval = initial_beat
+	_rhythm_current_beat_interval = initial_beat
+	for _i: int in range(total_beats):
+		_rhythm_intervals.append(initial_beat)
 
 	_rhythm_bond_window_bonus = _get_combo_bond_window_bonus(_rhythm_slots)
 	_begin_rhythm_beat(0)
@@ -2826,10 +2892,11 @@ func _begin_rhythm_beat(beat_idx: int) -> void:
 	var hero_btn: String = _get_hero_badge(slot_idx)
 	var total_beats: int = _rhythm_slots.size()
 	var beat_dur: float = _rhythm_intervals[beat_idx]
+	var tempo_scale: float = _get_rhythm_tempo_scale(beat_dur)
 	var eff_exc: float = _get_rhythm_excellent_window()
 	var accent_col: Color = beat_unit.data.trim_color
 
-	beat_unit.play_battle_anim("battle_dodge")
+	beat_unit.play_battle_anim("battle_dodge", tempo_scale)
 	beat_unit.target_reticle.visible = true
 	beat_unit.target_reticle.modulate = accent_col
 	beat_unit.target_reticle.scale = Vector2.ONE
@@ -2854,7 +2921,7 @@ func _begin_rhythm_beat(beat_idx: int) -> void:
 	beat_unit.charge_stage_label.text = "PRESS %s!" % hero_btn
 	beat_unit.charge_stage_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.56, 1.0))
 	if _action_prompt != null:
-		_action_prompt.show_cue(_get_hero_input_action(slot_idx), true, false)
+		_action_prompt.show_cue(_get_hero_input_action(slot_idx), true, false, tempo_scale)
 
 	var bond_ms: int = roundi(_rhythm_bond_window_bonus * 1000.0)
 	var bond_suffix: String = "  |  Bond Bonus: +%dms" % bond_ms if bond_ms > 0 else ""
@@ -3046,34 +3113,40 @@ func _resolve_rhythm_beat() -> void:
 
 	var slot_idx: int = _rhythm_slots[_rhythm_beat_index]
 	var beat_unit: PartyUnit = _party_units[slot_idx]
+	var beat_dur: float = _rhythm_intervals[_rhythm_beat_index]
+	var tempo_scale: float = _get_rhythm_tempo_scale(beat_dur)
 	beat_unit.set_visual_scale(_get_hero_base_scale())
 	beat_unit.set_visual_modulate(Color.WHITE)
-	beat_unit.play_battle_anim("battle_attack")
+	beat_unit.play_battle_anim("battle_attack", tempo_scale)
 	_hide_all_unit_overlays()
 
 	var r_windows: Dictionary = _get_rhythm_windows()
 	var abs_offset: float = absf(_rhythm_press_offset) if _rhythm_press_recorded else 999.0
-	var rating: OffenseRating = _evaluate_offense_timing(abs_offset, r_windows) if _rhythm_press_recorded else OffenseRating.MISS
-	var rating_info: Dictionary = _get_offense_rating_info(rating)
-	var is_hit: bool = rating != OffenseRating.MISS
+	var raw_rating: OffenseRating = _evaluate_offense_timing(abs_offset, r_windows) if _rhythm_press_recorded else OffenseRating.MISS
+	var is_hit: bool = raw_rating != OffenseRating.MISS
 
-	_cumulative_rating_score_sum += float(rating_info["score"])
+	# Team Blast progressive tier climb: nice! -> awesome! -> extreme! -> outstanding!
+	var applied_rating: OffenseRating = OffenseRating.MISS
+	if is_hit:
+		var hits_per_step: int = maxi(1, combat_config.team_blast_hits_per_tier_step if combat_config != null else 1)
+		var tier_step: int = floori(float(_rhythm_consecutive_hits) / float(hits_per_step))
+		var tier_idx: int = mini(int(OffenseRating.EXCELLENT), int(OffenseRating.OK) + tier_step)
+		applied_rating = tier_idx as OffenseRating
+		_rhythm_consecutive_hits += 1
+		_rhythm_hits_landed += 1
+	else:
+		_rhythm_consecutive_hits = 0
+
+	var applied_info: Dictionary = _get_offense_rating_info(applied_rating)
+	_cumulative_rating_score_sum += float(applied_info["score"])
 	_cumulative_rating_hits += 1
-
-	var is_last_beat: bool = (_rhythm_beat_index + 1 >= _rhythm_slots.size()) or (not is_hit and combat_config.rhythm_miss_breaks_chain)
-	var applied_info: Dictionary = rating_info
-	if _active_attack.scaling_mode == AttackData.ScalingMode.CUMULATIVE_FINISHER and is_last_beat and _cumulative_rating_hits > 0:
-		var cum_rating: OffenseRating = _rating_from_cumulative_score(_cumulative_rating_score_sum / float(_cumulative_rating_hits))
-		applied_info = _get_offense_rating_info(cum_rating)
 
 	var multiplier: float = float(applied_info["mult"])
 	var hitstop: float = float(applied_info["hitstop"])
 	var shake_scale: float = float(applied_info["shake_scale"])
 	var zoom_scale: float = float(applied_info["zoom_scale"])
 
-	if is_hit:
-		_rhythm_hits_landed += 1
-	if rating == OffenseRating.EXCELLENT:
+	if applied_rating == OffenseRating.EXCELLENT:
 		_attack_had_excellent = true
 		_excellent_count += 1
 	if shake_scale > 0.0:
@@ -3083,7 +3156,7 @@ func _resolve_rhythm_beat() -> void:
 			combat_config.camera_zoom_punch * zoom_scale
 		)
 
-	var hit_result: Dictionary = _apply_damage_to_enemy(_active_attack.base_power, multiplier, beat_unit, _active_attack)
+	var hit_result: Dictionary = _apply_damage_to_enemy(_active_attack.base_power, multiplier, beat_unit, _active_attack, int(applied_info["rating"]))
 	var dmg: int = int(hit_result["damage"])
 	var is_lucky: bool = bool(hit_result["is_lucky"])
 	_spawn_hit_callouts(_enemy_home, applied_info, dmg, is_lucky)
@@ -3094,13 +3167,17 @@ func _resolve_rhythm_beat() -> void:
 		_begin_rhythm_return()
 		return
 
-	if not is_hit and combat_config.rhythm_miss_breaks_chain:
+	if not is_hit:
 		_rhythm_chain_broken = true
 		_spawn_floating_text(beat_unit.actor_root.position + combat_config.floating_text_torso_offset, "CHAIN BROKEN!", Color(1.0, 0.46, 0.42, 1.0), 9)
 		_begin_rhythm_return()
 		return
 
 	if _rhythm_beat_index + 1 < _rhythm_slots.size():
+		var decay: float = combat_config.team_blast_tempo_decay_per_hit if combat_config != null else 0.84
+		var min_beat: float = combat_config.team_blast_min_beat_interval if combat_config != null else 0.22
+		_rhythm_current_beat_interval = maxf(min_beat, _rhythm_current_beat_interval * decay)
+		_rhythm_intervals[_rhythm_beat_index + 1] = _rhythm_current_beat_interval
 		_begin_rhythm_beat(_rhythm_beat_index + 1)
 	else:
 		if _rhythm_hits_landed == _rhythm_slots.size():
@@ -3112,6 +3189,8 @@ func _begin_rhythm_return() -> void:
 	_hide_all_unit_overlays()
 	_rhythm_return_starts.clear()
 	for unit: PartyUnit in _party_units:
+		if unit.has_animated_sprite():
+			unit.animated_sprite.speed_scale = 1.0
 		_rhythm_return_starts[unit.index] = unit.actor_root.position
 	_offense_phase = OffensePhase.RHYTHM_RETURN
 	_offense_timer = 0.0
@@ -3915,7 +3994,9 @@ func _resolve_enemy_impact() -> void:
 	# Execute Parry Counter damage back to enemy — scales off defending hero's POW (not DEF)
 	if counter_mult > 0.0 and _defender_unit.is_alive():
 		var bulwark_mult: float = 1.0 + (combat_config.bulwark_counter_damage_bonus if _has_bulwark_tree() else 0.0)
-		var counter_lucky: bool = _roll_lucky_crit(defender_luck, _enemy_luck)
+		var parry_tier: int = int(OffenseRating.EXCELLENT) if _defense_grade == DefenseGrade.PERFECT else int(OffenseRating.GOOD)
+		var min_lucky_tier: int = combat_config.lucky_min_rating_tier if combat_config != null else 2
+		var counter_lucky: bool = parry_tier >= min_lucky_tier and _roll_lucky_crit(defender_luck, _enemy_luck)
 		var counter_crit_mult: float = combat_config.lucky_crit_multiplier if counter_lucky else 1.0
 		var counter_dmg: int = maxi(
 			combat_config.min_damage_floor,
@@ -3985,13 +4066,15 @@ func _apply_damage_to_enemy(
 	move_base_power: int,
 	rating_mult: float,
 	attacker_unit: PartyUnit = null,
-	attack_data: AttackData = null
+	attack_data: AttackData = null,
+	rating_tier: int = OffenseRating.EXCELLENT
 ) -> Dictionary:
 	var attacker: PartyUnit = attacker_unit if attacker_unit != null else _active_unit
 	var hero_pow: float = float(_get_unit_stat(attacker, "pow"))
 	var hero_luck: int = _get_unit_stat(attacker, "luck")
 	var enemy_def: float = maxf(1.0, float(_enemy_def))
-	var is_lucky: bool = _roll_lucky_crit(hero_luck, _enemy_luck)
+	var min_lucky_tier: int = combat_config.lucky_min_rating_tier if combat_config != null else 2
+	var is_lucky: bool = rating_tier >= min_lucky_tier and _roll_lucky_crit(hero_luck, _enemy_luck)
 	var crit_mult: float = combat_config.lucky_crit_multiplier if is_lucky else 1.0
 	var elemental_mult: float = attack_data.elemental_multiplier if attack_data != null else 1.0
 	var stagger_bonus: float = combat_config.armor_break_damage_mult if _enemy_staggered else 1.0

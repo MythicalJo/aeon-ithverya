@@ -112,6 +112,7 @@ var party_vitals: Dictionary = {}
 var hero_levels: Dictionary = {}
 var hero_stat_bonuses: Dictionary = {}
 var unlocked_skills: Dictionary = {}
+var unlocked_secondary_attacks: Dictionary = {}
 var equipped_skills: Dictionary = {}
 var locked_allies: Array[String] = []
 var inventory: Array[String] = []
@@ -408,6 +409,21 @@ func get_unlocked_skills(hero_id: String) -> Array[AttackData]:
 				result.append(extra_skill)
 
 	return result
+
+
+func is_secondary_attack_unlocked(hero_id: String) -> bool:
+	var char_data: CharacterData = _find_character_data(hero_id)
+	var canon_id: String = char_data.character_id if char_data != null else normalize_character_id(hero_id)
+	if unlocked_secondary_attacks.has(canon_id):
+		return bool(unlocked_secondary_attacks[canon_id])
+	return char_data != null and char_data.secondary_attack_unlocked_by_default
+
+
+func unlock_secondary_attack(hero_id: String) -> void:
+	var char_data: CharacterData = _find_character_data(hero_id)
+	var canon_id: String = char_data.character_id if char_data != null else normalize_character_id(hero_id)
+	if not canon_id.is_empty():
+		unlocked_secondary_attacks[canon_id] = true
 
 
 func _mount_debug_overlay() -> void:
@@ -931,6 +947,7 @@ func reset_for_new_run() -> void:
 	hero_levels.clear()
 	hero_stat_bonuses.clear()
 	unlocked_skills.clear()
+	unlocked_secondary_attacks.clear()
 	equipped_skills.clear()
 	locked_allies.clear()
 	inventory.clear()
@@ -1063,6 +1080,7 @@ func serialize() -> Dictionary:
 		"hero_levels": hero_levels.duplicate(true),
 		"hero_stat_bonuses": hero_stat_bonuses.duplicate(true),
 		"unlocked_skills": unlocked_skills.duplicate(true),
+		"unlocked_secondary_attacks": unlocked_secondary_attacks.duplicate(true),
 		"equipped_skills": equipped_skills.duplicate(true),
 		"inventory": inventory.duplicate(),
 		"unlocked_skill_trees": unlocked_skill_trees.duplicate(),
@@ -1142,6 +1160,12 @@ func deserialize(data: Dictionary) -> void:
 					if not spath.is_empty():
 						cleaned_paths.append(spath)
 				unlocked_skills[normalize_character_id(str(sk_key))] = cleaned_paths
+
+	unlocked_secondary_attacks.clear()
+	var saved_sec_atks: Variant = data.get("unlocked_secondary_attacks", {})
+	if saved_sec_atks is Dictionary:
+		for sec_key: Variant in (saved_sec_atks as Dictionary).keys():
+			unlocked_secondary_attacks[normalize_character_id(str(sec_key))] = bool((saved_sec_atks as Dictionary)[sec_key])
 
 	equipped_skills.clear()
 	var saved_equipped_skills: Variant = data.get("equipped_skills", {})

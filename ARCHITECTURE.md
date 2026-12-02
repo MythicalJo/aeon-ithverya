@@ -1,4 +1,4 @@
-# Project Architecture — Raw Gameplay Prototype (Godot 4.3 / GDScript)
+	# Project Architecture — Raw Gameplay Prototype (Godot 4.3 / GDScript)
 
 ## Core Rules for AI Development
 1. **Placeholders Only:** Use pure 2D nodes (`Node2D`, `CharacterBody2D`, `StaticBody2D`, `TileMapLayer`, `ColorRect`, procedural `Sprite2D` textures) and default Godot UI controls. Do not spend time on art, shaders, or lighting polish until gameplay loops work.

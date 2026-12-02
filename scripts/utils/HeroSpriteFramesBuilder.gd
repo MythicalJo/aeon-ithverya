@@ -115,8 +115,8 @@ static func compute_feet_offset(frames: SpriteFrames, fallback_anim: StringName 
 
 
 static func create_contact_shadow_texture(
-	shadow_size: Vector2 = Vector2(22.0, 7.0),
-	shadow_color: Color = Color(0.0, 0.0, 0.0, 0.38)
+	shadow_size: Vector2 = Vector2(10.0, 4.0),
+	shadow_color: Color = Color(0.0, 0.0, 0.0, 0.35)
 ) -> ImageTexture:
 	var w: int = maxi(2, roundi(shadow_size.x))
 	var h: int = maxi(2, roundi(shadow_size.y))
@@ -141,6 +141,8 @@ static func apply_contact_shadow(shadow_node: Sprite2D, config: OverworldConfig)
 	var cfg: OverworldConfig = config if config != null else OverworldConfig.new()
 	shadow_node.texture = create_contact_shadow_texture(cfg.shadow_size, cfg.shadow_color)
 	shadow_node.position = cfg.shadow_offset
+	shadow_node.z_as_relative = false
+	shadow_node.z_index = -1
 	shadow_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shadow_node.visible = true
 
